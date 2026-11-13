@@ -22,6 +22,7 @@ test_e2e.js - 端到端逻辑测试（3 个用户画像用例的动作生成验�
 test_timeline.js - 时间预算与循证专项测试（85 断言：天数→日程、分化表、语义分支、证据完整性）
 PLAN.md - 产品化计划书（技术方案/功能路线图/部署方案决策记录）
 DEPLOY.md - GitHub 推送 + Vercel 导入执行清单、验证项与已知约束
+specs/2026-11-13-training-loop/ - 训练记录闭环功能契约（待审查）：requirements.md / plan.md / validation.md
 </config>
 
 法则: 极简·稳定·导航·版本精确
@@ -51,6 +52,12 @@ DEPLOY.md - GitHub 推送 + Vercel 导入执行清单、验证项与已知约束
 
 ## Supabase 初始化
 建表 SQL 见 db.js 头部注释。配置填入 db.js 的 SUPABASE_CONFIG。
+
+## 待批准规格（SDD）
+`specs/2026-11-13-training-loop/` 训练记录闭环 P0 规格，状态「待审查」。
+**规格未批准前不得写实现代码**。核心约束：新增逻辑进独立 `tracker.js`（app.js 已超 800 行）、
+训练记录与方案快照分离存储、保持纯静态站、Supabase 未配置时本地完整可用、不引入新 CDN。
+裁决歧义 D1~D4 见 requirements.md 第 6 节，B2 见 validation.md 第 3 节。
 
 ## 测试
 ```
