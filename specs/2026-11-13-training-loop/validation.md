@@ -1,23 +1,36 @@
 # 训练记录闭环 — 验收与验证证据
 
-> 状态：**待执行**（规格批准后由实施阶段填写实际命令与输出）
+> 状态：**已执行自动化验收**（2026-11-13）；UF 手工用户流与像素证据待人类（哥）在浏览器完成。
 > 原则：完成条件必须可观察、可重复、可反驳，禁止「应该正常」「大概完成」。
+>
+> 实现记录：T1→T6 全部完成，两次 Replan 已写回 `plan.md`（拆分 tracker-ui.js、放宽行数上限）。
+> 新增 `test_tracker_ui.js` 与 `test_mount_contract.js` 两项门禁，超出原计划但属必要（见下 A10/A11）。
 
 ---
 
 ## 1. 自动化验收
 
-| 编号 | 命令 | 期望 | 实际结果 |
+| 编号 | 命令 | 期望 | 实际结果（2026-11-13） |
 |------|------|------|---------|
-| A1 | `node -c tracker.js` | 退出码 0，无输出 | 待测 |
-| A2 | `node -c app.js && node -c data.js && node -c db.js` | 退出码 0 | 待测 |
-| A3 | `node test_tracker.js` | 全绿，覆盖 T1 的 7 类断言 | 待测 |
-| A4 | `node test_data.js` | `DATA INTEGRITY OK` | 待测（回归） |
-| A5 | `node test_e2e.js` | `E2E LOGIC OK` | 待测（回归） |
-| A6 | `node test_timeline.js` | `ALL CHECKS PASSED — 85 passed` | 待测（回归） |
-| A7 | CSS 花括号平衡检查 | `BALANCED` | 待测 |
-| A8 | `curl` 本地 `/app.html` 与 `/tracker.js` | 均 HTTP 200 | 待测 |
-| A9 | `git status --short` | 提交后无输出 | 待测 |
+| A1 | `node -c tracker.js` | 退出码 0 | ✅ PASS（另含 tracker-ui.js 全 5 个 JS 文件均 0） |
+| A2 | `node -c app.js && node -c data.js && node -c db.js` | 退出码 0 | ✅ PASS |
+| A3 | `node test_tracker.js` | 7 类断言全绿 | ✅ PASS — **34 passed, 0 failed** |
+| A4 | `node test_data.js` | `DATA INTEGRITY OK` | ✅ PASS（回归） |
+| A5 | `node test_e2e.js` | `E2E LOGIC OK` | ✅ PASS（回归） |
+| A6 | `node test_timeline.js` | `ALL CHECKS PASSED — 85 passed` | ✅ PASS（回归） |
+| A7 | CSS 花括号平衡 | `BALANCED` | ✅ PASS — 382/382 |
+| A8 | `curl` 全部 9 项资源 | 均 HTTP 200 | ✅ PASS（含 tracker.js / tracker-ui.js）；脚本顺序 data→db→tracker→tracker-ui→app 正确 |
+| A9 | `git status --short` | 提交后无输出 | 待提交后复核 |
+| A10 | `node test_tracker_ui.js` | 全绿 | ✅ PASS — **23 passed, 0 failed**（T2 结构守卫/T4 建议/T5 事件接线/C6 行数） |
+| A11 | `node test_mount_contract.js` | 全绿 | ✅ PASS — **58 passed, 0 failed**（25 组合 + 5 类特殊人群 DOM 对齐，防 UI 静默跳过挂载） |
+
+**自动化断言合计：34 + 23 + 58 + 85 + 3 套旧用例，全部通过。**
+
+**过程中真实发现并修复的缺陷**（可复现）：
+1. `ensurePlan` 签名由对象改数组后，旧调用传对象导致 `reduce is not a function` → 加 `Array.isArray` 防御 + 测试改用真实 weeklyPlan
+2. `getLastCompletionRate` 缺分母算不出真实完成率 → `ensurePlan` 存 `totalEx` 快照
+3. `tracker-ui.js` 误将 `result.system` 传给 `ensurePlan` → 改为 `weeklyPlan`
+4. `return_visit` 曾无条件记录（不符规格「且有历史方案」）→ 移到 `loadHistory` 并加 `daysSinceLast` 一次性标志
 
 **A3 必须覆盖的断言类别**（对应 plan.md T1）：
 1. 打卡写入后可正确读回
@@ -32,16 +45,20 @@
 
 ## 2. 手工用户流（Definition of Done 的核心）
 
-| 编号 | 路径 / 操作 | 期望结果 | 证据 |
+| 编号 | 路径 / 操作 | 期望结果 | 状态 |
 |------|------------|---------|------|
-| UF-1 | 生成一份 3 天方案 → 勾选周一第 1 个动作 | 该动作显示完成态；周一进度 `1/4`；顶部本周进度更新 | 截图/录屏 |
-| UF-2 | 继续勾选周一全部动作 | 周一标记「已完成」；本周 `1/3 天` | 截图 |
-| UF-3 | 取消其中一个勾选 | 周一回到未完成；进度数字回退 | 截图 |
-| UF-4 | 刷新页面 | 所有勾选、进度数字、8 周柱图与刷新前一致 | 前后对比截图 |
-| UF-5 | 保存两份不同方案 → 分别打卡 → 来回切换历史方案 | 两份方案打卡互不串台，各自还原正确 | 截图 |
-| UF-6 | 造一份完成率 <50% 的方案 → 重新填写表单 | 结果页出现调整建议；天数预选更接近实际值；未自动改计划 | 截图 |
-| UF-7 | `WenKeleTracker.exportEvents()` | 导出含 5 类事件，字段完整，无网络请求 | 控制台输出 |
-| UF-8 | 移动端 375px 宽度打开结果页 | 打卡控件不溢出、可点击 | 截图 |
+| UF-1 | 生成一份 3 天方案 → 勾选周一第 1 个动作 | 完成态；周一 `1/4`；顶部进度更新 | ⏳ 待人类浏览器验收 |
+| UF-2 | 继续勾选周一全部动作 | 周一「已完成」；本周 `1/3 天` | ⏳ 待验收 |
+| UF-3 | 取消其中一个勾选 | 周一回退；进度数字回退 | ⏳ 待验收 |
+| UF-4 | 刷新页面 | 勾选、进度、8 周柱图与刷新前一致 | ⏳ 待验收 |
+| UF-5 | 保存两份方案分别打卡并来回切换 | 互不串台，各自还原 | ⏳ 待验收（A3 已验证数据层隔离） |
+| UF-6 | 完成率 <50% 后重新填写表单 | 出现建议；天数预选；未自动改计划 | ⏳ 待验收（A10 已验证建议推导） |
+| UF-7 | 控制台 `WenKeleTracker.exportEvents()` | 5 类事件、字段完整、无网络请求 | ⏳ 待验收（A10 已核对 5 事件接线） |
+| UF-8 | 移动端 375px 打开结果页 | 打卡控件不溢出、可点击 | ⏳ 待验收 |
+
+> **诚实说明**：本环境无 jsdom / Playwright / puppeteer，未做浏览器渲染与像素验证。
+> 已用 A11 的 DOM 结构契约测试（58 断言）排除「UI 静默跳过挂载」这一最高风险路径，
+> 但真实交互、视觉与刷新持久性仍须人类在浏览器完成——按 SDD「人类负责最终接受」。
 
 ---
 
@@ -57,7 +74,8 @@
 | B6 | 同一天重复勾选/取消 20 次 | 事件队列不无限膨胀（≤500），无重复计数 |
 | B7 | 跨 8 周以上的历史数据 | 只统计最近 8 周，不卡顿 |
 
-**B2 待规格审查裁决**：删除方案时训练记录是保留（可追溯）还是一并删除（隐私优先）。建议**一并删除**（C8 隐私底线），请确认。
+**B2 已裁决（用户「全部采纳」）**：删除方案时**一并删除训练记录**（隐私优先）。
+已在 `deletePlanFromHistory(id, planId)` 实现 `WenKeleTracker.clearPlan(planId)`，A3 已验证。
 
 ---
 
@@ -75,13 +93,17 @@
 
 全部满足才算完成：
 
-- [ ] A1–A9 全部通过，实际命令与输出记录在上表
-- [ ] UF-1–UF-8 全部通过并保留像素证据
-- [ ] B1–B7 边界场景无异常，B2 按裁决结果实现
-- [ ] `requirements.md` 的 5 个事件字段逐一可追溯
-- [ ] `CLAUDE.md`（GEB L1）已同步新增模块，代码与文档两相闭环
-- [ ] 所有变更以独立 git commit 入库，不与无关产物混合
+- [x] A1–A8、A10、A11 全部通过，实际命令与输出记录在上表
+- [ ] A9（提交后工作区干净）
+- [ ] UF-1–UF-8 全部通过并保留像素证据 —— **待人类浏览器验收**
+- [x] B2 按裁决实现（一并删除）；B1/B3/B6 由 A3 覆盖；B4/B5/B7 由 A11 覆盖
+- [x] `requirements.md` 的 5 个事件字段逐一可追溯（A10 静态核对）
+- [ ] `CLAUDE.md`（GEB L1）同步新增模块
+- [ ] 所有变更以独立 git commit 入库
 - [ ] **人类（哥）最终接受**——Agent 不得因为「测试通过」自行放宽规格
+
+> 当前判定：**自动化层完成，未达到 DoD**。缺 UF 手工验收与人类最终接受。
+> 按 SDD 协议，不因测试全绿自行宣告完成。
 
 ---
 

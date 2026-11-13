@@ -1677,3 +1677,224 @@ body {
 
 .gap-list li { color: var(--text-2); }
 .gap-list li::before { background: var(--accent); }
+
+/* ============================================================
+ * 训练记录闭环（specs/2026-11-13-training-loop T2）
+ * ============================================================ */
+.wk-card { border: 2px solid var(--primary-light); }
+
+.wk-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.wk-metric {
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 14px 12px;
+  text-align: center;
+}
+
+.wk-metric strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--primary-dark);
+}
+
+.wk-metric span { font-size: 12px; color: var(--text-3); }
+
+.wk-bar-wrap { margin-bottom: 20px; }
+.wk-bar-label { font-size: 12px; color: var(--text-2); margin-bottom: 6px; }
+
+.wk-bar {
+  height: 10px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.wk-bar-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.wk-weeks-title { font-size: 12px; color: var(--text-2); margin-bottom: 12px; }
+
+.wk-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 92px;
+  padding: 0 4px;
+}
+
+.wk-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.wk-col-val { font-size: 11px; color: var(--text-3); height: 16px; }
+
+.wk-col-bar {
+  width: 100%;
+  max-width: 34px;
+  background: var(--primary-light);
+  border: 1px solid var(--primary);
+  border-radius: 4px 4px 0 0;
+  transition: height 0.3s ease;
+}
+
+.wk-col-label { font-size: 10px; color: var(--text-3); margin-top: 6px; white-space: nowrap; }
+
+.wk-hint {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--text-3);
+  background: var(--surface-2);
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.wk-hint i { color: var(--primary); margin-right: 4px; }
+
+/* 训练日进度徽标 */
+.wk-day-progress {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.wk-day-progress.is-full { color: var(--primary-dark); background: var(--primary-light); border-color: var(--primary); }
+.wk-day-progress.is-rest { color: var(--text-3); }
+
+/* 动作勾选行 */
+.wk-check-row {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wk-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.wk-check input { position: absolute; opacity: 0; width: 0; height: 0; }
+
+.wk-check-box {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  font-size: 11px;
+  transition: all 0.2s;
+}
+
+.wk-check input:checked + .wk-check-box {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.wk-check-text { font-size: 12px; color: var(--text-2); font-weight: 500; }
+.wk-check-row.is-done .wk-check-text { color: var(--primary-dark); }
+
+.wk-detail-toggle {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 11px;
+  font-family: var(--font);
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.wk-detail-toggle:hover, .wk-detail-toggle.open { color: var(--primary-dark); border-color: var(--primary); }
+
+.wk-detail {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 4px;
+}
+
+.wk-detail[hidden] { display: none; }
+
+.wk-detail label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.wk-detail input {
+  width: 82px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: var(--font);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.wk-detail input:focus { outline: none; border-color: var(--primary); }
+
+@media (max-width: 480px) {
+  .wk-summary { grid-template-columns: repeat(2, 1fr); }
+  .wk-col-label { font-size: 9px; }
+  .wk-detail input { width: 68px; }
+}
+
+/* T4：完成率回读建议 */
+.adjust-hint {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--accent-light);
+  color: #92400e;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.advice-card { border: 2px solid var(--accent-light); background: #fffdf7; }
+.advice-card h2 i { color: var(--accent); }
+.advice-card p { font-size: 14px; color: var(--text); line-height: 1.8; margin-bottom: 8px; }
+
+.advice-note {
+  font-size: 12px !important;
+  color: var(--text-3) !important;
+  margin-bottom: 0 !important;
+}

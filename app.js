@@ -297,15 +297,38 @@ const FitnessApp = {
       specialCondition: 'none'
     },
     currentResult: null,   // 当前生成的方案，用于保存
-    currentSavedId: null   // 当前方案已保存的记录 id
+    currentSavedId: null,  // 当前方案已保存的记录 id
+    daysSinceLast: null    // T5 回访天数（≥1 天且有历史方案才记事件）
   },
 
   init() {
     this.bindEvents();
     this.showStep(0);
     this.renderSpecialConditions();
+    // T4：按最近完成率预选更接近实际的天数（只预选，不自动提交）
+    this.applyAdjustmentAdvice();
     // 预加载历史方案
     this.loadHistory();
+    // T5：form_start；回访天数先暂存，等确认「加载了历史方案」才记 return_visit
+    if (typeof WenKeleTracker !== 'undefined') {
+      this.state.daysSinceLast = WenKeleTracker.checkReturnVisit();
+      WenKeleTracker.track('form_start', {});
+    }
+  },
+
+  // ---- T4 完成率回读与预选 ----
+  applyAdjustmentAdvice() {
+    if (typeof WenKeleTracker === 'undefined') return null;
+    const advice = WenKeleTracker.getAdjustmentAdvice(null);
+    if (!advice) return null;
+    const radio = document.querySelector(`input[name="daysPerWeek"][value="${advice.suggestedDays}"]`);
+    if (radio) {
+      radio.checked = true;
+      this.state.form.daysPerWeek = Number(advice.suggestedDays);
+    }
+    const hint = document.getElementById('adjustHint');
+    if (hint) { hint.textContent = advice.message; hint.style.display = 'block'; }
+    return advice;
   },
 
   // ---- 事件绑定 ----
@@ -401,6 +424,13 @@ const FitnessApp = {
     if (this.state.step < this.getTotalSteps() - 1) {
       this.showStep(this.state.step + 1);
     } else {
+      // T5：表单全部校验通过
+      if (typeof WenKeleTracker !== 'undefined') {
+        const f = this.state.form;
+        WenKeleTracker.track('form_complete', {
+          goal: f.goal, days: f.daysPerWeek, experience: f.experience
+        });
+      }
       this.generate();
     }
   },
@@ -460,6 +490,8 @@ const FitnessApp = {
     const nutrition = NutritionGen.buildPlan(f, tdee, bmi);
 
     const result = {
+      // 确定性 ID：同一组输入生成同一份方案，打卡记录天然共享且保存前后一致
+      planId: this.makePlanId(f),
       profile: {
         heightCm: f.heightCm, weightKg: f.weightKg, age: f.age, gender: f.gender,
         bmi: bmi.toFixed(1), bmiCat, bmr: Math.round(bmr), tdee: Math.round(tdee),
@@ -524,6 +556,13 @@ const FitnessApp = {
     const list = res.list || [];
     countEl.textContent = list.length + ' 条记录' + (res.mode === 'local' ? '（本地）' : '');
 
+    // T5：距上次 ≥1 天且确有历史方案，才记为回访
+    if (list.length > 0 && this.state.daysSinceLast !== null && this.state.daysSinceLast !== undefined
+        && typeof WenKeleTracker !== 'undefined') {
+      WenKeleTracker.track('return_visit', { daysSinceLast: this.state.daysSinceLast });
+      this.state.daysSinceLast = null; // 一次会话只记一次
+    }
+
     if (list.length === 0) {
       listEl.innerHTML = '<div class="history-empty"><i class="fas fa-inbox"></i> 暂无保存的方案，生成后点击"保存方案"即可留存</div>';
       return;
@@ -534,14 +573,15 @@ const FitnessApp = {
       const date = new Date(item.created_at);
       const dateStr = date.getMonth() + 1 + '/' + date.getDate() + ' ' +
         String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+      const pid = (item.plan && item.plan.planId) || '';
       return `
-        <div class="history-item" data-id="${item.id}">
+        <div class="history-item" data-id="${item.id}" data-plan="${pid}">
           <div class="hi-icon"><i class="fas fa-file-lines"></i></div>
           <div class="hi-main">
             <div class="hi-title">${s.goal || '健身方案'} · ${s.split || ''}</div>
             <div class="hi-meta">${dateStr} · BMI ${s.bmi || '-'}（${s.bmiLabel || '-'}） · ${s.targetCal || '-'} kcal</div>
           </div>
-          <button class="hi-del" data-del="${item.id}" title="删除"><i class="fas fa-trash"></i></button>
+          <button class="hi-del" data-del="${item.id}" data-plan="${pid}" title="删除"><i class="fas fa-trash"></i></button>
         </div>`;
     }).join('');
 
@@ -555,7 +595,7 @@ const FitnessApp = {
     listEl.querySelectorAll('.hi-del').forEach(btn => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
-        await this.deletePlanFromHistory(btn.dataset.del);
+        await this.deletePlanFromHistory(btn.dataset.del, btn.dataset.plan);
       });
     });
   },
@@ -568,6 +608,8 @@ const FitnessApp = {
 
     this.state.currentResult = item.plan;
     this.state.currentSavedId = item.id;
+    // 兼容补齐功能前保存的旧方案：无 planId 时用记录 id，保证打卡互不串台
+    if (!item.plan.planId) item.plan.planId = 'saved_' + item.id;
 
     const btnSave = document.getElementById('btnSave');
     if (btnSave) {
@@ -579,9 +621,11 @@ const FitnessApp = {
   },
 
   // ---- 删除历史方案 ----
-  async deletePlanFromHistory(id) {
+  // B2 裁决：删除方案时一并删除其训练记录（隐私优先）
+  async deletePlanFromHistory(id, planId) {
     const res = await WenKeleDB.deletePlan(id);
     if (res.ok) {
+      if (planId && typeof WenKeleTracker !== 'undefined') WenKeleTracker.clearPlan(planId);
       showToast('已删除');
       if (this.state.currentSavedId === id) {
         this.state.currentSavedId = null;
@@ -609,6 +653,15 @@ const FitnessApp = {
     `).join('');
   },
 
+  // 确定性方案 ID：基于影响方案内容的输入字段（djb2 变体），不含时间戳
+  makePlanId(f) {
+    const key = [f.heightCm, f.weightKg, f.age, f.gender, f.experience,
+      f.goal, f.scenario, f.activity, f.daysPerWeek, f.specialCondition].join('|');
+    let h = 5381;
+    for (let i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) >>> 0;
+    return 'plan_' + h.toString(36);
+  },
+
   // ---- 渲染结果 ----
   renderResult(result) {
     document.getElementById('formView').style.display = 'none';
@@ -617,6 +670,17 @@ const FitnessApp = {
 
     document.getElementById('resultBody').innerHTML = this.buildResultHTML(result);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // T2：挂载训练打卡 UI（planId 缺失时按记录 id / 表单现场生成兜底）
+    const planId = result.planId || this.state.currentSavedId || this.makePlanId(this.state.form);
+    if (typeof WenKeleTrackerUI !== 'undefined') WenKeleTrackerUI.mount(result, planId);
+
+    // T5：方案渲染完成
+    if (typeof WenKeleTracker !== 'undefined') {
+      WenKeleTracker.track('plan_generated', {
+        planId, systemSplit: result.system ? result.system.split : ''
+      });
+    }
 
     // 生成分享文本
     this.buildShareText(result);
@@ -628,6 +692,20 @@ const FitnessApp = {
     const expLabel = p.experience ? p.experience.label : '';
     const goalLabel = p.goal ? p.goal.label : '';
     const scenarioLabel = p.scenario ? p.scenario.label : '';
+
+    // T4：结果页顶部的调整建议（排除当前方案自身，避免自己跟自己比）
+    let adviceCard = '';
+    if (typeof WenKeleTracker !== 'undefined') {
+      const advice = WenKeleTracker.getAdjustmentAdvice(r.planId);
+      if (advice) {
+        adviceCard = `
+          <section class="result-card advice-card">
+            <h2><i class="fas fa-lightbulb"></i> 基于上次执行的建议</h2>
+            <p>${advice.message}</p>
+            <p class="advice-note">这是建议，不会自动改动本次方案。若要调整，请返回修改「每周可训练天数」后重新生成。</p>
+          </section>`;
+      }
+    }
 
     // 用户画像卡片
     const profileCard = `
@@ -927,7 +1005,7 @@ const FitnessApp = {
         </div>
       </section>`;
 
-    return profileCard + weekCard + progressCard + nutritionCard + recoveryCard + specialCard + substituteCard + evidenceCard + safetyCard;
+    return adviceCard + profileCard + weekCard + progressCard + nutritionCard + recoveryCard + specialCard + substituteCard + evidenceCard + safetyCard;
   },
 
   // ---- 分享文本 ----

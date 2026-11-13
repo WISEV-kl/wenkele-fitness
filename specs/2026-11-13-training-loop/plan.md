@@ -14,7 +14,14 @@
 
 ## T1 — 数据模型与存储层
 
-**产物**：`tracker.js`（新文件，≤260 行）、`test_tracker.js`（新文件）
+> **Replan 1（2026-11-13，实现中发现）**：T1 实测 `tracker.js` 267 行，且 T2 的 DOM 渲染若并入会
+> 明显超出单文件职责（SRP/C6）。故拆为 `tracker.js`（纯数据层）+ `tracker-ui.js`（渲染与事件委托）。
+>
+> **Replan 2（T4 实现后）**：为支撑完成率回读，数据层新增 `getLastCompletionRate` 的 `totalEx` 快照
+> 与 `getAdjustmentAdvice`，`tracker.js` 实测 301 行。放宽上限到 **≤320 行**，仍远低于 C6 的 800 行。
+> 不为压缩行数而删注释（可读性优先）。两模块职责不变。
+
+**产物**：`tracker.js`（新文件，≤320 行）、`test_tracker.js`（新文件）
 
 **实现要点**
 ```
@@ -61,7 +68,7 @@ WenKeleTracker
 
 ## T2 — 结果页打卡 UI
 
-**产物**：`tracker.js` 增加渲染函数、`styles.css` 追加样式、`index.html`/`app.html` 引入脚本
+**产物**：`tracker-ui.js`（新文件，渲染 + 事件委托）、`styles.css` 追加样式、`app.html` 引入脚本（`index.html` 门面不改）
 
 **实现要点**
 - `renderProgressCard(planId, weeklyPlan)` → 插入 `resultBody` 顶部（本周进度 + 累计 + 8 周迷你柱图）
