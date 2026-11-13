@@ -1,0 +1,10 @@
+{
+  "name": "wenkele-fitness",
+  "version": "1.0.0",
+  "description": "温可乐健身 — 全阶段科学健身私教，生成个性化训练+饮食+恢复闭环方案",
+  "private": true,
+  "scripts": {
+    "dev": "npx serve .",
+    "start": "npx serve ."
+  }
+}

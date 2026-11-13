@@ -1,0 +1,883 @@
+/**
+ * [INPUT]: 依赖 data.js 的 FITNESS_DATA 全局对象
+ * [OUTPUT]: 对外提供 FitnessApp 全局对象，包含表单逻辑、计算引擎、计划生成与渲染
+ * [POS]: fitness-coach 的应用逻辑层，连接数据层与 UI 层
+ * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+ */
+
+// ============================================================
+// 计算引擎
+// ============================================================
+const Calc = {
+  // BMI
+  bmi(weightKg, heightCm) {
+    const h = heightCm / 100;
+    return weightKg / (h * h);
+  },
+
+  // BMR - Mifflin-St Jeor
+  bmr(weightKg, heightCm, age, gender) {
+    const base = 10 * weightKg + 6.25 * heightCm - 5 * age;
+    return gender === 'male' ? base + 5 : base - 161;
+  },
+
+  // TDEE
+  tdee(bmrValue, activityFactor) {
+    return bmrValue * activityFactor;
+  },
+
+  // 目标热量
+  targetCalories(tdeeValue, goal, bmiValue) {
+    if (goal === 'muscle') return tdeeValue + 250;
+    if (goal === 'fatloss') return tdeeValue - 400;
+    if (goal === 'maintain') return tdeeValue;
+    return tdeeValue; // strength/conditioning/posture 默认维持
+  },
+
+  // BMI 分类
+  bmiCategory(bmiValue) {
+    const ranges = FITNESS_DATA.assessment.bmiRanges;
+    for (const r of ranges) {
+      if (bmiValue >= r.min && bmiValue < r.max) return r;
+    }
+    return ranges[0];
+  }
+};
+
+// ============================================================
+// 训练计划生成引擎
+// ============================================================
+const PlanGen = {
+  // 根据目标+经验选择训练体系
+  getSystem(goal, experience, bmiValue, specialCondition) {
+    // 体态矫正优先
+    if (goal === 'posture') return FITNESS_DATA.trainingSystems.posture.default;
+
+    // 肥胖优先减脂
+    if (bmiValue >= 28 && goal !== 'fatloss' && goal !== 'muscle') {
+      return FITNESS_DATA.trainingSystems.fatloss.default;
+    }
+
+    switch (goal) {
+      case 'muscle':
+        return FITNESS_DATA.trainingSystems.muscle[experience] || FITNESS_DATA.trainingSystems.muscle.novice;
+      case 'fatloss':
+        return FITNESS_DATA.trainingSystems.fatloss.default;
+      case 'strength':
+        return FITNESS_DATA.trainingSystems.strength[experience] || FITNESS_DATA.trainingSystems.strength.beginner;
+      case 'conditioning':
+        return FITNESS_DATA.trainingSystems.conditioning.default;
+      default:
+        return FITNESS_DATA.trainingSystems.muscle.novice;
+    }
+  },
+
+  // 选择训练日的动作
+  getDayExercises(dayFocus, scenario, specialCondition) {
+    const exercises = [];
+    const isGym = scenario === 'gym' || scenario === 'mixed';
+    const isHome = scenario === 'home_none' || scenario === 'home_simple' || scenario === 'mixed';
+
+    const push = (group, variant) => {
+      const lib = FITNESS_DATA.exerciseLibrary[group];
+      if (!lib) return;
+      const pool = variant === 'gym' ? lib.gym : lib.home;
+      if (pool && pool.length > 0) exercises.push({ group: lib.name, ...pool[0] });
+    };
+
+    const focus = dayFocus.toLowerCase();
+
+    // 根据训练日重点选择动作
+    if (focus.includes('推') || focus.includes('胸') || focus.includes('上肢')) {
+      if (isGym) { push('chest', 'gym'); push('shoulders', 'gym'); push('core', 'gym'); }
+      else { push('chest', 'home'); push('shoulders', 'home'); push('core', 'home'); }
+    } else if (focus.includes('拉') || focus.includes('背')) {
+      if (isGym) { push('back', 'gym'); push('core', 'gym'); }
+      else { push('back', 'home'); push('core', 'home'); }
+    } else if (focus.includes('腿')) {
+      if (isGym) { push('legs', 'gym'); }
+      else { push('legs', 'home'); }
+      if (focus.includes('有氧') === false && exercises.length < 2) push('core', isGym ? 'gym' : 'home');
+    } else if (focus.includes('全身') || focus.includes('力量训练')) {
+      // 全身训练：腿 + 推 + 拉
+      const legGroup = isGym ? FITNESS_DATA.exerciseLibrary.legs.gym[0] : FITNESS_DATA.exerciseLibrary.legs.home[1];
+      const pushGroup = isGym ? FITNESS_DATA.exerciseLibrary.chest.gym[1] : FITNESS_DATA.exerciseLibrary.chest.home[3];
+      const pullGroup = isGym ? FITNESS_DATA.exerciseLibrary.back.gym[1] : FITNESS_DATA.exerciseLibrary.back.home[1];
+      const coreGroup = isGym ? FITNESS_DATA.exerciseLibrary.core.gym[0] : FITNESS_DATA.exerciseLibrary.core.home[2];
+      exercises.push({ group: '腿部', ...legGroup });
+      exercises.push({ group: '胸部', ...pushGroup });
+      exercises.push({ group: '背部', ...pullGroup });
+      exercises.push({ group: '核心', ...coreGroup });
+    } else if (focus.includes('深蹲') || focus.includes('卧推') || focus.includes('硬拉')) {
+      // 力量训练日
+      if (focus.includes('深蹲')) { exercises.push({ group: '腿部', ...(isGym ? FITNESS_DATA.exerciseLibrary.legs.gym[1] : FITNESS_DATA.exerciseLibrary.legs.home[1]) }); }
+      if (focus.includes('卧推')) { exercises.push({ group: '胸部', ...(isGym ? FITNESS_DATA.exerciseLibrary.chest.gym[2] : FITNESS_DATA.exerciseLibrary.chest.home[3]) }); }
+      if (focus.includes('硬拉')) { exercises.push({ group: '背部', ...(isGym ? FITNESS_DATA.exerciseLibrary.back.gym[3] : FITNESS_DATA.exerciseLibrary.back.home[1]) }); }
+      if (exercises.length < 2) { exercises.push({ group: '核心', ...(isGym ? FITNESS_DATA.exerciseLibrary.core.gym[0] : FITNESS_DATA.exerciseLibrary.core.home[2]) }); }
+    } else if (focus.includes('循环')) {
+      // 循环训练：多动作
+      const groups = ['legs', 'chest', 'back', 'core', 'shoulders'];
+      const used = [];
+      for (const g of groups) {
+        if (used.length >= 6) break;
+        const lib = FITNESS_DATA.exerciseLibrary[g];
+        const pool = isGym ? (lib.gym || []) : (lib.home || []);
+        if (pool.length > 0 && !used.includes(g)) {
+          exercises.push({ group: lib.name, ...pool[0] });
+          used.push(g);
+        }
+      }
+    } else if (focus.includes('HIIT') || focus.includes('有氧')) {
+      // 有氧日：取前两个不同动作，避免重复
+      const lib = FITNESS_DATA.exerciseLibrary.cardio;
+      const pool = isGym ? (lib.gym || []) : (lib.home || []);
+      pool.slice(0, 2).forEach(ex => exercises.push({ group: lib.name, ...ex }));
+    } else if (focus.includes('矫正') || focus.includes('松解') || focus.includes('激活')) {
+      if (isGym) { push('shoulders', 'gym'); push('core', 'gym'); }
+      else { push('shoulders', 'home'); push('core', 'home'); }
+    } else if (focus.includes('休息')) {
+      return exercises; // 休息日无动作
+    }
+
+    // 特殊人群适配
+    if (specialCondition && specialCondition !== 'none' && exercises.length > 0) {
+      PlanGen.adaptForSpecial(exercises, specialCondition, isGym);
+    }
+
+    return exercises.slice(0, 5);
+  },
+
+  // 特殊人群动作替换
+  adaptForSpecial(exercises, condition, isGym) {
+    const adaptation = {
+      elderly: { push: { home: '墙壁俯卧撑', gym: '史密斯机卧推（轻重量）' }, legs: '坐站训练（椅子深蹲）', core: '死虫式（Dead Bug）' },
+      office: { shoulders: '俯身反向飞鸟', core: '鸟狗式（Bird Dog）' },
+      postpartum: { core: '死虫式（Dead Bug）', push: '墙壁俯卧撑', legs: '臀桥' },
+      youth: { push: '标准俯卧撑', legs: '徒手深蹲' },
+      obese: { push: '墙壁俯卧撑', legs: '坐站训练（椅子深蹲）', cardio: '快走' },
+      injury: { push: '墙壁俯卧撑', legs: '臀桥', core: '死虫式（Dead Bug）' }
+    };
+    const map = adaptation[condition];
+    if (!map) return;
+    exercises.forEach(ex => {
+      const key = ex.group.includes('胸') ? 'push' :
+                  ex.group.includes('腿') ? 'legs' :
+                  ex.group.includes('背') ? 'back' :
+                  ex.group.includes('肩') ? 'shoulders' :
+                  ex.group.includes('核心') ? 'core' : 'cardio';
+      if (map[key]) {
+        // 找到替换动作
+        const lib = FITNESS_DATA.exerciseLibrary[key === 'push' ? 'chest' :
+          key === 'legs' ? 'legs' :
+          key === 'back' ? 'back' :
+          key === 'shoulders' ? 'shoulders' :
+          key === 'core' ? 'core' : 'cardio'];
+        const pool = isGym ? (lib.gym || []) : (lib.home || []);
+        const replacement = pool.find(e => e.name === map[key]) || pool[0];
+        if (replacement) { ex.name = replacement.name; ex.target = replacement.target; ex.sets = replacement.sets; ex.reps = replacement.reps; ex.rest = replacement.rest; ex.cue = replacement.cue; ex.progress = replacement.progress; }
+      }
+    });
+  },
+
+  // 完整周计划
+  buildWeeklyPlan(system, scenario, specialCondition) {
+    return system.schedule.map(day => ({
+      day: day.day,
+      focus: day.focus,
+      duration: day.duration,
+      exercises: PlanGen.getDayExercises(day.focus, scenario, specialCondition)
+    }));
+  }
+};
+
+// ============================================================
+// 营养方案生成引擎
+// ============================================================
+const NutritionGen = {
+  buildPlan(user, tdeeValue, bmiValue) {
+    const goal = user.goal;
+    const data = FITNESS_DATA.nutrition;
+
+    // 目标热量
+    let targetCal;
+    let calDesc;
+    if (goal === 'muscle') { targetCal = tdeeValue + 250; calDesc = data.calorieAdjust.muscle; }
+    else if (goal === 'fatloss') { targetCal = bmiValue >= 28 ? tdeeValue - 600 : tdeeValue - 400; calDesc = bmiValue >= 28 ? data.calorieAdjust.fast_fatloss : data.calorieAdjust.fatloss; }
+    else { targetCal = tdeeValue; calDesc = data.calorieAdjust.maintain; }
+
+    // 最低热量红线
+    const minCal = user.gender === 'male' ? data.minCalories.male : data.minCalories.female;
+    if (targetCal < minCal) targetCal = minCal;
+
+    // 宏量营养素
+    const macroKey = goal === 'muscle' ? 'muscle' : goal === 'fatloss' ? 'fatloss' : 'maintain';
+    const macros = data.macros[macroKey];
+    const proteinG = Math.round(user.weightKg * macros.protein.min);
+    const proteinMaxG = Math.round(user.weightKg * macros.protein.max);
+    const fatG = Math.round(user.weightKg * macros.fat.min);
+    const carbG = Math.max(0, Math.round((targetCal - proteinG * 4 - fatG * 9) / 4));
+
+    return {
+      tdee: Math.round(tdeeValue),
+      targetCal: Math.round(targetCal),
+      calDesc,
+      minCal,
+      protein: { min: proteinG, max: proteinMaxG, formula: macros.protein },
+      fat: { g: fatG, formula: macros.fat },
+      carb: { g: carbG, formula: macros.carb },
+      meals: data.meals,
+      hydration: data.hydration,
+      supplements: data.supplements
+    };
+  }
+};
+
+// ============================================================
+// 主应用控制器
+// ============================================================
+const FitnessApp = {
+  state: {
+    step: 0,
+    form: {
+      heightCm: null,
+      weightKg: null,
+      age: null,
+      gender: null,
+      experience: null,
+      goal: null,
+      scenario: null,
+      activity: null,
+      daysPerWeek: null,
+      specialCondition: 'none'
+    },
+    currentResult: null,   // 当前生成的方案，用于保存
+    currentSavedId: null   // 当前方案已保存的记录 id
+  },
+
+  init() {
+    this.bindEvents();
+    this.showStep(0);
+    this.renderSpecialConditions();
+    // 预加载历史方案
+    this.loadHistory();
+  },
+
+  // ---- 事件绑定 ----
+  bindEvents() {
+    // 下一步 / 上一步
+    document.getElementById('btnNext').addEventListener('click', () => this.nextStep());
+    document.getElementById('btnPrev').addEventListener('click', () => this.prevStep());
+    document.getElementById('btnRegenerate').addEventListener('click', () => this.regenerate());
+    document.getElementById('btnEdit').addEventListener('click', () => this.backToForm());
+    const btnSave = document.getElementById('btnSave');
+    if (btnSave) btnSave.addEventListener('click', () => this.saveCurrentPlan());
+
+    // 输入实时保存
+    const bindInput = (id, key) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener(el.type === 'radio' ? 'change' : 'input', () => {
+        this.state.form[key] = el.type === 'number' ? parseFloat(el.value) || null : el.value;
+      });
+    };
+    bindInput('height', 'heightCm');
+    bindInput('weight', 'weightKg');
+    bindInput('age', 'age');
+    bindInput('experience', 'experience');
+
+    // 性别、目标、场景、活动系数、特殊人群 - 使用事件委托
+    document.querySelectorAll('.option-group').forEach(group => {
+      group.addEventListener('change', (e) => {
+        const name = group.dataset.field;
+        if (name && e.target.type === 'radio') {
+          this.state.form[name] = e.target.value;
+        }
+      });
+    });
+
+    // 键盘事件
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') this.nextStep();
+    });
+  },
+
+  // ---- 表单步骤导航 ----
+  getTotalSteps() { return 4; },
+
+  showStep(index) {
+    this.state.step = index;
+    document.querySelectorAll('.form-step').forEach((s, i) => {
+      s.classList.toggle('active', i === index);
+    });
+    const prev = document.getElementById('btnPrev');
+    const next = document.getElementById('btnNext');
+    prev.style.visibility = index === 0 ? 'hidden' : 'visible';
+    next.textContent = index === this.getTotalSteps() - 1 ? '生成我的方案 →' : '下一步 →';
+    this.updateProgress(index);
+    // 最后一步显示信息回顾
+    if (index === this.getTotalSteps() - 1) this.renderReview();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+
+  // ---- 回顾已填信息 ----
+  renderReview() {
+    const box = document.getElementById('reviewBox');
+    const f = this.state.form;
+    const rows = [];
+    const add = (label, value) => {
+      if (value) rows.push(`<div class="review-row"><span class="review-label">${label}</span><span class="review-value">${value}</span></div>`);
+    };
+    add('身高', f.heightCm ? `${f.heightCm} cm` : null);
+    add('体重', f.weightKg ? `${f.weightKg} kg` : null);
+    add('年龄', f.age ? `${f.age} 岁` : null);
+    add('性别', f.gender === 'male' ? '男' : f.gender === 'female' ? '女' : null);
+    add('训练经验', f.experience ? (FITNESS_DATA.assessment.experienceLevels.find(e => e.value === f.experience) || {}).label : null);
+    add('训练目标', f.goal ? (FITNESS_DATA.assessment.goals.find(g => g.value === f.goal) || {}).label : null);
+    add('训练场景', f.scenario ? (FITNESS_DATA.assessment.scenarios.find(s => s.value === f.scenario) || {}).label : null);
+    add('活动水平', f.activity ? (FITNESS_DATA.assessment.activityFactors.find(a => String(a.value) === String(f.activity)) || {}).label : null);
+    const sc = f.specialCondition && f.specialCondition !== 'none'
+      ? (FITNESS_DATA.assessment.specialConditions.find(c => c.value === f.specialCondition) || {}).label : null;
+    add('特殊情况', sc);
+    box.innerHTML = rows.length
+      ? `<div class="review-list">${rows.join('')}</div>`
+      : '<p class="review-placeholder">请返回前面步骤填写信息</p>';
+  },
+
+  updateProgress(index) {
+    document.querySelectorAll('.step-dot').forEach((d, i) => {
+      d.classList.toggle('active', i <= index);
+      d.classList.toggle('done', i < index);
+    });
+  },
+
+  nextStep() {
+    if (!this.validateStep(this.state.step)) return;
+    if (this.state.step < this.getTotalSteps() - 1) {
+      this.showStep(this.state.step + 1);
+    } else {
+      this.generate();
+    }
+  },
+
+  prevStep() {
+    if (this.state.step > 0) this.showStep(this.state.step - 1);
+  },
+
+  backToForm() {
+    document.getElementById('resultView').style.display = 'none';
+    document.getElementById('formView').style.display = 'block';
+    this.showStep(0);
+  },
+
+  regenerate() {
+    this.generate(true);
+  },
+
+  // ---- 表单校验 ----
+  validateStep(step) {
+    const f = this.state.form;
+    const showError = (msg) => {
+      const el = document.getElementById('formError');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 3000);
+    };
+
+    if (step === 0) {
+      if (!f.heightCm || !f.weightKg || !f.age) { showError('请填写完整的身高、体重和年龄'); return false; }
+      if (f.heightCm < 100 || f.heightCm > 250) { showError('身高需要在 100-250cm 之间'); return false; }
+      if (f.weightKg < 30 || f.weightKg > 250) { showError('体重需要在 30-250kg 之间'); return false; }
+      if (f.age < 12 || f.age > 90) { showError('年龄需要在 12-90 岁之间'); return false; }
+      if (!f.gender) { showError('请选择性别'); return false; }
+    } else if (step === 1) {
+      if (!f.experience) { showError('请选择训练经验'); return false; }
+      if (!f.goal) { showError('请选择训练目标'); return false; }
+      if (!f.scenario) { showError('请选择训练场景'); return false; }
+    } else if (step === 2) {
+      if (!f.activity) { showError('请选择活动水平'); return false; }
+    }
+    return true;
+  },
+
+  // ---- 生成方案 ----
+  generate(regenerate) {
+    const f = this.state.form;
+    const bmi = Calc.bmi(f.weightKg, f.heightCm);
+    const bmr = Calc.bmr(f.weightKg, f.heightCm, f.age, f.gender);
+    const tdee = Calc.tdee(bmr, parseFloat(f.activity));
+    const bmiCat = Calc.bmiCategory(bmi);
+
+    const system = PlanGen.getSystem(f.goal, f.experience, bmi, f.specialCondition);
+    const weeklyPlan = PlanGen.buildWeeklyPlan(system, f.scenario, f.specialCondition);
+    const nutrition = NutritionGen.buildPlan(f, tdee, bmi);
+
+    const result = {
+      profile: {
+        heightCm: f.heightCm, weightKg: f.weightKg, age: f.age, gender: f.gender,
+        bmi: bmi.toFixed(1), bmiCat, bmr: Math.round(bmr), tdee: Math.round(tdee),
+        experience: FITNESS_DATA.assessment.experienceLevels.find(e => e.value === f.experience),
+        goal: FITNESS_DATA.assessment.goals.find(g => g.value === f.goal),
+        scenario: FITNESS_DATA.assessment.scenarios.find(s => s.value === f.scenario)
+      },
+      system,
+      weeklyPlan,
+      nutrition,
+      special: f.specialCondition !== 'none' ? FITNESS_DATA.specialPopulations[f.specialCondition] : null
+    };
+
+    this.state.currentResult = result;
+    this.state.currentSavedId = null;
+    // 重置保存按钮状态
+    const btnSave = document.getElementById('btnSave');
+    if (btnSave) {
+      btnSave.classList.remove('saved');
+      btnSave.innerHTML = '<i class="fas fa-cloud-arrow-up"></i> 保存方案';
+    }
+
+    this.renderResult(result);
+  },
+
+  // ============================================================
+  // 云端方案保存 / 历史
+  // ============================================================
+
+  // ---- 保存当前方案 ----
+  async saveCurrentPlan() {
+    const result = this.state.currentResult;
+    if (!result) { showToast('请先生成方案'); return; }
+    if (this.state.currentSavedId) { showToast('该方案已保存过'); return; }
+
+    const btnSave = document.getElementById('btnSave');
+    btnSave.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 保存中…';
+
+    const res = await WenKeleDB.savePlan(result);
+    if (res.ok) {
+      this.state.currentSavedId = res.id;
+      btnSave.classList.add('saved');
+      btnSave.innerHTML = '<i class="fas fa-check"></i> 已保存';
+      showToast(res.mode === 'supabase' ? '方案已同步到云端 ✓' : '方案已保存到本地（未配置云端）');
+      this.loadHistory();
+    } else {
+      btnSave.innerHTML = '<i class="fas fa-cloud-arrow-up"></i> 保存方案';
+      showToast('保存失败：' + (res.error || '未知错误'));
+    }
+  },
+
+  // ---- 加载历史方案列表 ----
+  async loadHistory() {
+    const panel = document.getElementById('historyPanel');
+    const listEl = document.getElementById('historyList');
+    const countEl = document.getElementById('historyCount');
+    if (!panel || !listEl) return;
+
+    listEl.innerHTML = '<div class="history-loading"><i class="fas fa-spinner fa-spin"></i> 加载中…</div>';
+
+    const res = await WenKeleDB.listPlans();
+    const list = res.list || [];
+    countEl.textContent = list.length + ' 条记录' + (res.mode === 'local' ? '（本地）' : '');
+
+    if (list.length === 0) {
+      listEl.innerHTML = '<div class="history-empty"><i class="fas fa-inbox"></i> 暂无保存的方案，生成后点击"保存方案"即可留存</div>';
+      return;
+    }
+
+    listEl.innerHTML = list.map(item => {
+      const s = item.summary || {};
+      const date = new Date(item.created_at);
+      const dateStr = date.getMonth() + 1 + '/' + date.getDate() + ' ' +
+        String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+      return `
+        <div class="history-item" data-id="${item.id}">
+          <div class="hi-icon"><i class="fas fa-file-lines"></i></div>
+          <div class="hi-main">
+            <div class="hi-title">${s.goal || '健身方案'} · ${s.split || ''}</div>
+            <div class="hi-meta">${dateStr} · BMI ${s.bmi || '-'}（${s.bmiLabel || '-'}） · ${s.targetCal || '-'} kcal</div>
+          </div>
+          <button class="hi-del" data-del="${item.id}" title="删除"><i class="fas fa-trash"></i></button>
+        </div>`;
+    }).join('');
+
+    // 绑定点击加载 / 删除
+    listEl.querySelectorAll('.history-item').forEach(el => {
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('.hi-del')) return;
+        this.loadPlanFromHistory(el.dataset.id);
+      });
+    });
+    listEl.querySelectorAll('.hi-del').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await this.deletePlanFromHistory(btn.dataset.del);
+      });
+    });
+  },
+
+  // ---- 从历史加载方案 ----
+  async loadPlanFromHistory(id) {
+    const res = await WenKeleDB.listPlans();
+    const item = (res.list || []).find(r => r.id === id);
+    if (!item) { showToast('未找到该方案'); return; }
+
+    this.state.currentResult = item.plan;
+    this.state.currentSavedId = item.id;
+
+    const btnSave = document.getElementById('btnSave');
+    if (btnSave) {
+      btnSave.classList.add('saved');
+      btnSave.innerHTML = '<i class="fas fa-check"></i> 已保存';
+    }
+    this.renderResult(item.plan);
+    showToast('已加载历史方案');
+  },
+
+  // ---- 删除历史方案 ----
+  async deletePlanFromHistory(id) {
+    const res = await WenKeleDB.deletePlan(id);
+    if (res.ok) {
+      showToast('已删除');
+      if (this.state.currentSavedId === id) {
+        this.state.currentSavedId = null;
+        const btnSave = document.getElementById('btnSave');
+        if (btnSave) {
+          btnSave.classList.remove('saved');
+          btnSave.innerHTML = '<i class="fas fa-cloud-arrow-up"></i> 保存方案';
+        }
+      }
+      this.loadHistory();
+    } else {
+      showToast('删除失败：' + (res.error || '未知错误'));
+    }
+  },
+
+  // ---- 渲染特殊人群选项 ----
+  renderSpecialConditions() {
+    const container = document.getElementById('specialConditions');
+    if (!container) return;
+    container.innerHTML = FITNESS_DATA.assessment.specialConditions.map(c => `
+      <label class="option-card small">
+        <input type="radio" name="specialCondition" value="${c.value}">
+        <span>${c.label}</span>
+      </label>
+    `).join('');
+  },
+
+  // ---- 渲染结果 ----
+  renderResult(result) {
+    document.getElementById('formView').style.display = 'none';
+    const view = document.getElementById('resultView');
+    view.style.display = 'block';
+
+    document.getElementById('resultBody').innerHTML = this.buildResultHTML(result);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // 生成分享文本
+    this.buildShareText(result);
+  },
+
+  buildResultHTML(r) {
+    const p = r.profile;
+    const genderLabel = p.gender === 'male' ? '男' : '女';
+    const expLabel = p.experience ? p.experience.label : '';
+    const goalLabel = p.goal ? p.goal.label : '';
+    const scenarioLabel = p.scenario ? p.scenario.label : '';
+
+    // 用户画像卡片
+    const profileCard = `
+      <section class="result-card profile-card">
+        <h2><i class="fas fa-user"></i> 用户画像</h2>
+        <div class="profile-grid">
+          <div class="profile-item"><span class="label">身高</span><span class="value">${p.heightCm} cm</span></div>
+          <div class="profile-item"><span class="label">体重</span><span class="value">${p.weightKg} kg</span></div>
+          <div class="profile-item"><span class="label">年龄</span><span class="value">${p.age} 岁</span></div>
+          <div class="profile-item"><span class="label">性别</span><span class="value">${genderLabel}</span></div>
+          <div class="profile-item"><span class="label">经验</span><span class="value">${expLabel}</span></div>
+          <div class="profile-item"><span class="label">目标</span><span class="value">${goalLabel}</span></div>
+          <div class="profile-item"><span class="label">场景</span><span class="value">${scenarioLabel}</span></div>
+        </div>
+        <div class="bmi-display" style="--bmi-color: ${p.bmiCat.color}">
+          <div class="bmi-big">BMI <strong>${p.bmi}</strong></div>
+          <div class="bmi-tag" style="background: ${p.bmiCat.color}">${p.bmiCat.label}</div>
+          <div class="bmi-advice">${p.bmiCat.advice}</div>
+          <div class="bmi-calc">
+            <span>BMR（基础代谢）<strong>${p.bmr} kcal</strong></span>
+            <span>TDEE（每日消耗）<strong>${p.tdee} kcal</strong></span>
+          </div>
+        </div>
+      </section>`;
+
+    // 周计划卡片
+    const weekCard = `
+      <section class="result-card">
+        <h2><i class="fas fa-calendar-week"></i> 每周训练计划 — ${r.system.split}</h2>
+        <div class="system-info">
+          <span><i class="fas fa-clock"></i> ${r.system.frequency}</span>
+          <span><i class="fas fa-layer-group"></i> 训练量：${r.system.volume}</span>
+          <span><i class="fas fa-sync-alt"></i> 组次：${r.system.reps}</span>
+          <span><i class="fas fa-pause-circle"></i> 休息：${r.system.rest}</span>
+        </div>
+        ${r.system.note ? `<div class="system-note"><i class="fas fa-lightbulb"></i> ${r.system.note}</div>` : ''}
+        ${r.weeklyPlan.map((day, i) => `
+          <div class="day-block">
+            <div class="day-header">
+              <span class="day-name">${day.day}</span>
+              <span class="day-focus">${day.focus}</span>
+              <span class="day-duration"><i class="fas fa-clock"></i> ${day.duration}</span>
+            </div>
+            ${day.exercises.length > 0 ? `
+            <div class="exercise-list">
+              ${day.exercises.map((ex, j) => `
+                <div class="exercise-item">
+                  <div class="exercise-main">
+                    <span class="exercise-num">${j + 1}</span>
+                    <div class="exercise-info">
+                      <div class="exercise-name">${ex.name} <span class="exercise-group">${ex.group}</span></div>
+                      <div class="exercise-detail">
+                        <span><i class="fas fa-layer-group"></i> ${ex.sets} x ${ex.reps}</span>
+                        <span><i class="fas fa-hourglass-half"></i> 休息 ${ex.rest}</span>
+                      </div>
+                      <div class="exercise-cue"><i class="fas fa-check-circle"></i> ${ex.cue}</div>
+                      ${ex.errors ? `<div class="exercise-error"><i class="fas fa-exclamation-triangle"></i> 常见错误：${ex.errors}</div>` : ''}
+                      <div class="exercise-progress"><i class="fas fa-arrow-up"></i> 进阶：${ex.progress}</div>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>` : `<div class="rest-day"><i class="fas fa-coffee"></i> 休息日，好好恢复</div>`}
+          </div>
+        `).join('')}
+      </section>`;
+
+    // 进阶标准卡片
+    const progressCard = `
+      <section class="result-card">
+        <h2><i class="fas fa-chart-line"></i> 动作进阶判定标准</h2>
+        <div class="progress-criteria">
+          <div class="criteria-grid">
+            ${FITNESS_DATA.progressionCriteria.items.map(item => `
+              <div class="criteria-item">
+                <div class="criteria-title">${item.dimension}</div>
+                <div class="criteria-standard">${item.standard}</div>
+                <div class="criteria-detail">${item.detail}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="criteria-note">
+            <i class="fas fa-lightbulb"></i> 四项中满足三项即可进阶。${FITNESS_DATA.progressionCriteria.progressionAmount}
+          </div>
+          <div class="rpe-scale">
+            <div class="rpe-title">RPE 自感用力程度量表</div>
+            <div class="rpe-row">
+              ${FITNESS_DATA.progressionCriteria.rpeScale.map(r => `
+                <div class="rpe-item"><span class="rpe-num">${r.rpe}</span><span class="rpe-desc">${r.desc}</span></div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </section>`;
+
+    // 营养方案卡片
+    const n = r.nutrition;
+    const nutritionCard = `
+      <section class="result-card">
+        <h2><i class="fas fa-utensils"></i> 营养方案</h2>
+        <div class="nutrition-summary">
+          <div class="calorie-box">
+            <div class="cal-big">目标热量 <strong>${n.targetCal} kcal/天</strong></div>
+            <div class="cal-desc">${n.calDesc.label}：${n.calDesc.formula}</div>
+            <div class="cal-safe"><i class="fas fa-shield-alt"></i> 安全红线：不低于 ${n.minCal} kcal/天</div>
+          </div>
+          <div class="macro-grid">
+            <div class="macro-item protein">
+              <div class="macro-icon"><i class="fas fa-drumstick-bite"></i></div>
+              <div class="macro-name">蛋白质</div>
+              <div class="macro-value">${n.protein.min}~${n.protein.max} g</div>
+              <div class="macro-desc">${n.protein.formula.desc}（${n.protein.formula.min}-${n.protein.formula.max}g/kg）</div>
+            </div>
+            <div class="macro-item fat">
+              <div class="macro-icon"><i class="fas fa-pepper-hot"></i></div>
+              <div class="macro-name">脂肪</div>
+              <div class="macro-value">${n.fat.g} g</div>
+              <div class="macro-desc">${n.fat.formula.desc}（${n.fat.formula.min}-${n.fat.formula.max}g/kg）</div>
+            </div>
+            <div class="macro-item carb">
+              <div class="macro-icon"><i class="fas fa-bread-slice"></i></div>
+              <div class="macro-name">碳水</div>
+              <div class="macro-value">${n.carb.g} g</div>
+              <div class="macro-desc">剩余热量分配（${n.carb.formula.min}-${n.carb.formula.max}g/kg）</div>
+            </div>
+          </div>
+        </div>
+        <div class="meal-plan">
+          <div class="meal-title"><i class="fas fa-calendar-day"></i> 每日三餐框架</div>
+          <div class="meal-grid">
+            ${n.meals.map(m => `
+              <div class="meal-card">
+                <div class="meal-header"><span>${m.name}</span><span class="meal-percent">${m.percent}</span></div>
+                <ul class="meal-items">
+                  ${m.items.map(item => `<li>${item}</li>`).join('')}
+                </ul>
+                <div class="meal-example"><i class="fas fa-star"></i> ${m.example}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="hydration-box">
+          <div class="meal-title"><i class="fas fa-tint"></i> 补水建议</div>
+          <ul>
+            <li>每日基础：${n.hydration.daily}（如 70kg → 2100-2450ml）</li>
+            <li>训练中：${n.hydration.duringTraining}</li>
+            <li>训练后：${n.hydration.afterTraining}</li>
+            <li>判断标准：${n.hydration.indicator}</li>
+          </ul>
+        </div>
+        <div class="supplement-box">
+          <div class="meal-title"><i class="fas fa-pills"></i> 补剂说明（非必需）</div>
+          <div class="supplement-grid">
+            ${n.supplements.map(s => `
+              <div class="supplement-item"><strong>${s.name}</strong>：${s.desc}</div>
+            `).join('')}
+          </div>
+        </div>
+      </section>`;
+
+    // 恢复建议卡片
+    const recoveryCard = `
+      <section class="result-card">
+        <h2><i class="fas fa-moon"></i> 恢复与休息</h2>
+        <div class="recovery-grid">
+          <div class="recovery-col">
+            <div class="recovery-title"><i class="fas fa-bed"></i> 睡眠</div>
+            <ul>
+              <li>时长：${FITNESS_DATA.recovery.sleep.duration}</li>
+              <li>${FITNESS_DATA.recovery.sleep.trainingDay}</li>
+            </ul>
+            <div class="recovery-sub">提升睡眠质量：</div>
+            <ul>
+              ${FITNESS_DATA.recovery.sleep.tips.map(t => `<li>${t}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="recovery-col">
+            <div class="recovery-title"><i class="fas fa-spa"></i> 主动恢复</div>
+            <ul>
+              ${FITNESS_DATA.recovery.activeRecovery.map(r => `<li><strong>${r.method}</strong>：${r.detail}</li>`).join('')}
+            </ul>
+            <div class="recovery-title"><i class="fas fa-download"></i> Deload 减载周</div>
+            <ul>
+              <li>何时：${FITNESS_DATA.recovery.deload.when}</li>
+              ${FITNESS_DATA.recovery.deload.method.map(m => `<li>${m}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+        <div class="overtraining-box">
+          <div class="recovery-title"><i class="fas fa-exclamation-triangle"></i> 过度训练信号（出现即减量）</div>
+          <div class="signal-grid">
+            ${FITNESS_DATA.recovery.overtrainingSignals.map(s => `<span class="signal-tag">${s}</span>`).join('')}
+          </div>
+        </div>
+      </section>`;
+
+    // 特殊人群适配
+    const specialCard = r.special ? `
+      <section class="result-card special-card">
+        <h2><i class="fas fa-user-cog"></i> 特殊人群适配 — ${r.special.name}</h2>
+        ${r.special.adjustments ? `
+          <div class="special-title">训练调整</div>
+          <ul>${r.special.adjustments.map(a => `<li>${a}</li>`).join('')}</ul>
+        ` : ''}
+        ${r.special.focus ? `
+          <div class="special-title">训练重点</div>
+          <div class="signal-grid">${r.special.focus.map(f => `<span class="signal-tag">${f}</span>`).join('')}</div>
+        ` : ''}
+        ${r.special.principles ? `
+          <div class="special-title">核心原则</div>
+          <ul>${r.special.principles.map(p => `<li>${p}</li>`).join('')}</ul>
+        ` : ''}
+        ${r.special.禁忌 ? `
+          <div class="special-title danger">⚠️ 禁忌与注意</div>
+          <ul class="danger-list">${r.special.禁忌.map(t => `<li>${t}</li>`).join('')}</ul>
+        ` : ''}
+        ${r.special.microHabits ? `
+          <div class="special-title">每日微习惯（工作中）</div>
+          <ul>${r.special.microHabits.map(m => `<li>${m}</li>`).join('')}</ul>
+        ` : ''}
+      </section>
+    ` : '';
+
+    // 动作替换速查表
+    const substituteCard = `
+      <section class="result-card">
+        <h2><i class="fas fa-exchange-alt"></i> 居家 ↔ 健身房动作替换</h2>
+        <table class="substitute-table">
+          <thead><tr><th>健身房动作</th><th>居家替代</th><th>备注</th></tr></thead>
+          <tbody>
+            ${FITNESS_DATA.exerciseSubstitutes.map(s => `
+              <tr><td>${s.gym}</td><td>${s.home}</td><td>${s.note}</td></tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </section>`;
+
+    // 安全提示
+    const safetyCard = `
+      <section class="result-card safety-card">
+        <h2><i class="fas fa-shield-alt"></i> 安全提示</h2>
+        <ul class="safety-list">
+          ${FITNESS_DATA.safety.map(s => `<li>${s}</li>`).join('')}
+        </ul>
+        <div class="disclaimer">
+          <i class="fas fa-info-circle"></i> 本方案基于科学健身文献生成，仅供参考。如有伤病、慢性疾病或术后恢复情况，请务必咨询专业医师或物理治疗师。
+        </div>
+      </section>`;
+
+    return profileCard + weekCard + progressCard + nutritionCard + recoveryCard + specialCard + substituteCard + safetyCard;
+  },
+
+  // ---- 分享文本 ----
+  buildShareText(r) {
+    const p = r.profile;
+    const text = `我的健身方案
+身高${p.heightCm}cm | 体重${p.weightKg}kg | BMI ${p.bmi}（${p.bmiCat.label}）
+目标：${p.goal ? p.goal.label : ''} | ${r.system.split}
+训练频率：${r.system.frequency}
+目标热量：${r.nutrition.targetCal} kcal/天
+来自 温可乐健身`;
+    const el = document.getElementById('shareText');
+    if (el) el.value = text;
+  }
+};
+
+// 复制分享文本（供 HTML onclick 调用）
+function copyShareText() {
+  const el = document.getElementById('shareText');
+  if (!el || !el.value) return;
+  el.select();
+  el.setSelectionRange(0, 99999);
+  try {
+    navigator.clipboard.writeText(el.value).then(() => {
+      showToast('已复制分享文本 ✓');
+    }).catch(() => {
+      document.execCommand('copy');
+      showToast('已复制分享文本 ✓');
+    });
+  } catch (e) {
+    document.execCommand('copy');
+    showToast('已复制分享文本 ✓');
+  }
+}
+
+// 轻提示
+function showToast(msg) {
+  let toast = document.getElementById('toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast';
+    toast.style.cssText = 'position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;font-weight:500;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.2);transition:opacity 0.3s;opacity:0;';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.opacity = '1';
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 2200);
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', () => FitnessApp.init());
