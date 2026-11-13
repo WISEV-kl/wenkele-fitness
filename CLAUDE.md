@@ -20,6 +20,7 @@ package.json - 项目元数据 + serve 脚本
 test_data.js - 数据完整性测试（BMI/BMR/TDEE 计算验证 + 全库字段检查）
 test_e2e.js - 端到端逻辑测试（3 个用户画像用例的动作生成验证）
 PLAN.md - 产品化计划书（技术方案/功能路线图/部署方案决策记录）
+DEPLOY.md - GitHub 推送 + Vercel 导入执行清单、验证项与已知约束
 </config>
 
 法则: 极简·稳定·导航·版本精确
