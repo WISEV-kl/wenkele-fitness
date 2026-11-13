@@ -48,7 +48,7 @@ const Calc = {
 // 训练计划生成引擎
 // ============================================================
 const PlanGen = {
-  // 根据目标+经验选择训练体系
+  // 根据目标 + 经验选择训练体系：经验决定「周容量」，即练多少
   getSystem(goal, experience, bmiValue, specialCondition) {
     // 体态矫正优先
     if (goal === 'posture') return FITNESS_DATA.trainingSystems.posture.default;
@@ -72,6 +72,39 @@ const PlanGen = {
     }
   },
 
+  // 时间预算：天数决定「怎么摊」（分化与周日程），不改周容量（Schoenfeld 2018）
+  // 分化表仅对增肌严格适用（skill「按时间预算选择」表的适用目标列）；
+  // 其余目标只借用天数维度重排训练日，保留各自体系的 split / volume / reps / rest。
+  applyTimeBudget(system, goal, days) {
+    const tb = FITNESS_DATA.timeBudget;
+    const opt = tb.options.find(o => o.days === Number(days));
+    const templates = tb.focusTemplates[goal];
+    if (!opt || !templates || !templates[days]) return system;
+
+    const focuses = templates[days];
+    const schedule = opt.weekdays.map((day, i) => ({
+      day,
+      focus: focuses[i] || focuses[focuses.length - 1],
+      duration: opt.duration
+    }));
+
+    return {
+      ...system,
+      split: goal === 'muscle' ? opt.split : system.split,
+      frequency: `每周 ${days} 次`,
+      schedule,
+      timeBudget: {
+        days: Number(days),
+        originalFrequency: system.frequency,
+        capacityNote: opt.capacity,
+        applies: opt.applies,
+        weekdaysSource: tb.weekdaysSource,
+        principle: tb.principle,
+        capacityByExperience: system.volume
+      }
+    };
+  },
+
   // 选择训练日的动作
   getDayExercises(dayFocus, scenario, specialCondition) {
     const exercises = [];
@@ -87,8 +120,24 @@ const PlanGen = {
 
     const focus = dayFocus.toLowerCase();
 
-    // 根据训练日重点选择动作
-    if (focus.includes('推') || focus.includes('胸') || focus.includes('上肢')) {
+    // 分支顺序原则：整体性/专项目 → 局部，否则复合 focus 会被首个关键词截胡。
+    // 1) 矫正：focus 含「胸肌/上斜方」，排在「推/胸」后会被误判为胸部训练日
+    // 2) 整合/全身补强：focus 含「推举/深蹲」，排在「推」后会被误判为推日
+    // 3) HIIT 判断必须用小写：focus 已 toLowerCase，旧代码 includes('HIIT') 恒为 false（既有缺陷）
+    if (focus.includes('矫正') || focus.includes('松解') || focus.includes('激活')) {
+      if (isGym) { push('shoulders', 'gym'); push('core', 'gym'); }
+      else { push('shoulders', 'home'); push('core', 'home'); }
+    } else if (focus.includes('整合') || focus.includes('补强') || focus.includes('技术日')) {
+      // 整合动作模式：走全身组合，覆盖腿/推/拉/核心
+      const legGroup = isGym ? FITNESS_DATA.exerciseLibrary.legs.gym[0] : FITNESS_DATA.exerciseLibrary.legs.home[1];
+      const pushGroup = isGym ? FITNESS_DATA.exerciseLibrary.chest.gym[1] : FITNESS_DATA.exerciseLibrary.chest.home[3];
+      const pullGroup = isGym ? FITNESS_DATA.exerciseLibrary.back.gym[1] : FITNESS_DATA.exerciseLibrary.back.home[1];
+      const coreGroup = isGym ? FITNESS_DATA.exerciseLibrary.core.gym[0] : FITNESS_DATA.exerciseLibrary.core.home[2];
+      exercises.push({ group: '腿部', ...legGroup });
+      exercises.push({ group: '胸部', ...pushGroup });
+      exercises.push({ group: '背部', ...pullGroup });
+      exercises.push({ group: '核心', ...coreGroup });
+    } else if (focus.includes('推') || focus.includes('胸') || focus.includes('上肢')) {
       if (isGym) { push('chest', 'gym'); push('shoulders', 'gym'); push('core', 'gym'); }
       else { push('chest', 'home'); push('shoulders', 'home'); push('core', 'home'); }
     } else if (focus.includes('拉') || focus.includes('背')) {
@@ -127,14 +176,11 @@ const PlanGen = {
           used.push(g);
         }
       }
-    } else if (focus.includes('HIIT') || focus.includes('有氧')) {
+    } else if (focus.includes('hiit') || focus.includes('有氧')) {
       // 有氧日：取前两个不同动作，避免重复
       const lib = FITNESS_DATA.exerciseLibrary.cardio;
       const pool = isGym ? (lib.gym || []) : (lib.home || []);
       pool.slice(0, 2).forEach(ex => exercises.push({ group: lib.name, ...ex }));
-    } else if (focus.includes('矫正') || focus.includes('松解') || focus.includes('激活')) {
-      if (isGym) { push('shoulders', 'gym'); push('core', 'gym'); }
-      else { push('shoulders', 'home'); push('core', 'home'); }
     } else if (focus.includes('休息')) {
       return exercises; // 休息日无动作
     }
@@ -333,6 +379,7 @@ const FitnessApp = {
     add('训练经验', f.experience ? (FITNESS_DATA.assessment.experienceLevels.find(e => e.value === f.experience) || {}).label : null);
     add('训练目标', f.goal ? (FITNESS_DATA.assessment.goals.find(g => g.value === f.goal) || {}).label : null);
     add('训练场景', f.scenario ? (FITNESS_DATA.assessment.scenarios.find(s => s.value === f.scenario) || {}).label : null);
+    add('每周可训练', f.daysPerWeek ? `${f.daysPerWeek} 天` : null);
     add('活动水平', f.activity ? (FITNESS_DATA.assessment.activityFactors.find(a => String(a.value) === String(f.activity)) || {}).label : null);
     const sc = f.specialCondition && f.specialCondition !== 'none'
       ? (FITNESS_DATA.assessment.specialConditions.find(c => c.value === f.specialCondition) || {}).label : null;
@@ -392,6 +439,7 @@ const FitnessApp = {
       if (!f.experience) { showError('请选择训练经验'); return false; }
       if (!f.goal) { showError('请选择训练目标'); return false; }
       if (!f.scenario) { showError('请选择训练场景'); return false; }
+      if (!f.daysPerWeek) { showError('请选择每周可训练天数'); return false; }
     } else if (step === 2) {
       if (!f.activity) { showError('请选择活动水平'); return false; }
     }
@@ -406,7 +454,8 @@ const FitnessApp = {
     const tdee = Calc.tdee(bmr, parseFloat(f.activity));
     const bmiCat = Calc.bmiCategory(bmi);
 
-    const system = PlanGen.getSystem(f.goal, f.experience, bmi, f.specialCondition);
+    const baseSystem = PlanGen.getSystem(f.goal, f.experience, bmi, f.specialCondition);
+    const system = PlanGen.applyTimeBudget(baseSystem, f.goal, f.daysPerWeek);
     const weeklyPlan = PlanGen.buildWeeklyPlan(system, f.scenario, f.specialCondition);
     const nutrition = NutritionGen.buildPlan(f, tdee, bmi);
 
@@ -615,6 +664,21 @@ const FitnessApp = {
           <span><i class="fas fa-pause-circle"></i> 休息：${r.system.rest}</span>
         </div>
         ${r.system.note ? `<div class="system-note"><i class="fas fa-lightbulb"></i> ${r.system.note}</div>` : ''}
+        ${r.system.timeBudget ? `
+        <details class="evidence-details rationale" open>
+          <summary><i class="fas fa-info-circle"></i> 为什么这样安排频率与分化？</summary>
+          <div class="evidence-body">
+            <p><strong>${r.system.timeBudget.principle.title}</strong> — ${r.system.timeBudget.principle.detail}</p>
+            <ul>
+              <li>你的可用天数：<strong>每周 ${r.system.timeBudget.days} 天</strong>（体系原本建议 ${r.system.timeBudget.originalFrequency}）</li>
+              <li>周容量由训练经验决定：<strong>${r.system.timeBudget.capacityByExperience}</strong>，不随天数改变</li>
+              <li>本次摊分：${r.system.timeBudget.capacityNote}</li>
+              <li>该分化适用：${r.system.timeBudget.applies}</li>
+            </ul>
+            <p class="evidence-source"><i class="fas fa-book"></i> 依据：${r.system.timeBudget.principle.source}</p>
+            <p class="evidence-caveat"><i class="fas fa-exclamation-circle"></i> 周内分布：${r.system.timeBudget.weekdaysSource}</p>
+          </div>
+        </details>` : ''}
         ${r.weeklyPlan.map((day, i) => `
           <div class="day-block">
             <div class="day-header">
@@ -816,6 +880,41 @@ const FitnessApp = {
         </table>
       </section>`;
 
+    // 循证依据（可折叠，供用户核验每个数字的出处）
+    const ev = FITNESS_DATA.evidence;
+    const evidenceCard = `
+      <section class="result-card evidence-card">
+        <h2><i class="fas fa-book-open"></i> 循证依据与证据等级</h2>
+        <p class="evidence-intro">${ev.formulaNote}</p>
+        <div class="grade-legend">
+          ${ev.levels.map(l => `<span class="grade-badge grade-${l.grade.toLowerCase()}">${l.grade}</span><span class="grade-def">${l.def} · ${l.scope}</span>`).join('')}
+        </div>
+        <details class="evidence-details">
+          <summary><i class="fas fa-chevron-right"></i> 展开查看 6 类建议的文献出处</summary>
+          <div class="evidence-body evidence-topics">
+            ${ev.topics.map(t => `
+              <div class="evidence-topic">
+                <div class="topic-head">
+                  <strong>${t.name}</strong>
+                  <span class="grade-badge grade-${t.grade.toLowerCase()}">${t.grade} 级</span>
+                </div>
+                <div class="topic-finding">${t.findings}</div>
+                <div class="topic-applied"><i class="fas fa-arrow-right"></i> 本方案应用：${t.applied}</div>
+                <ul class="topic-citations">
+                  ${t.citations.map(c => `<li>${c}</li>`).join('')}
+                </ul>
+              </div>
+            `).join('')}
+          </div>
+        </details>
+        <details class="evidence-details gaps">
+          <summary><i class="fas fa-chevron-right"></i> 诚实声明：哪些数值没有直接研究支持（${ev.gaps.length} 项）</summary>
+          <div class="evidence-body">
+            <ul class="gap-list">${ev.gaps.map(g => `<li>${g}</li>`).join('')}</ul>
+          </div>
+        </details>
+      </section>`;
+
     // 安全提示
     const safetyCard = `
       <section class="result-card safety-card">
@@ -828,7 +927,7 @@ const FitnessApp = {
         </div>
       </section>`;
 
-    return profileCard + weekCard + progressCard + nutritionCard + recoveryCard + specialCard + substituteCard + safetyCard;
+    return profileCard + weekCard + progressCard + nutritionCard + recoveryCard + specialCard + substituteCard + evidenceCard + safetyCard;
   },
 
   // ---- 分享文本 ----
@@ -837,7 +936,8 @@ const FitnessApp = {
     const text = `我的健身方案
 身高${p.heightCm}cm | 体重${p.weightKg}kg | BMI ${p.bmi}（${p.bmiCat.label}）
 目标：${p.goal ? p.goal.label : ''} | ${r.system.split}
-训练频率：${r.system.frequency}
+训练频率：${r.system.frequency}${r.system.timeBudget ? '（按我每周可训练 ' + r.system.timeBudget.days + ' 天安排）' : ''}
+训练量：${r.system.volume}
 目标热量：${r.nutrition.targetCal} kcal/天
 来自 温可乐健身`;
     const el = document.getElementById('shareText');

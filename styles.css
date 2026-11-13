@@ -1503,4 +1503,177 @@ body {
   .option-card { padding: 14px 10px; }
   .bmi-calc { flex-direction: column; gap: 8px; }
   .rpe-row { grid-template-columns: repeat(2, 1fr); }
+  .grade-legend { grid-template-columns: 1fr; }
+  .topic-head { flex-direction: column; align-items: flex-start; gap: 6px; }
 }
+
+/* ============================================================
+ * 时间预算与循证依据（2026-11 补齐规格缺口）
+ * ============================================================ */
+.field-required {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--primary-dark);
+  background: var(--primary-light);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.evidence-card { border: 2px solid var(--border); }
+
+.evidence-intro {
+  font-size: 13px;
+  color: var(--text-2);
+  background: var(--surface-2);
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+}
+
+.grade-legend {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  margin-bottom: 20px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.grade-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.grade-a { background: var(--success); }
+.grade-b { background: var(--info); }
+.grade-c { background: var(--accent); }
+.grade-d { background: var(--text-3); }
+
+.grade-def { line-height: 1.5; }
+
+.evidence-details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.evidence-details.rationale {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  margin-bottom: 20px;
+}
+
+.evidence-details summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: background 0.2s;
+}
+
+.evidence-details summary::-webkit-details-marker { display: none; }
+.evidence-details summary:hover { background: var(--surface-2); }
+.evidence-details.rationale summary:hover { background: rgba(16,185,129,0.12); }
+.evidence-details summary i { color: var(--primary); font-size: 12px; transition: transform 0.2s; }
+.evidence-details[open] summary > i:first-child { transform: rotate(90deg); }
+
+.evidence-body {
+  padding: 4px 16px 18px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--text-2);
+}
+
+.evidence-body p { margin-bottom: 10px; }
+.evidence-body ul { list-style: none; margin-bottom: 10px; }
+
+.evidence-body li {
+  padding: 4px 0 4px 18px;
+  position: relative;
+}
+
+.evidence-body li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.evidence-source {
+  font-size: 12px;
+  color: var(--primary-dark);
+  background: var(--surface);
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.evidence-caveat {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.evidence-topic {
+  border-bottom: 1px dashed var(--border);
+  padding: 16px 0;
+}
+
+.evidence-topic:last-child { border-bottom: none; }
+
+.topic-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.topic-finding { margin-bottom: 8px; }
+
+.topic-applied {
+  font-size: 12px;
+  color: var(--primary-dark);
+  background: var(--primary-light);
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.topic-applied i { margin-right: 4px; }
+
+.topic-citations li {
+  font-size: 11px;
+  color: var(--text-3);
+  line-height: 1.6;
+  padding-left: 16px;
+}
+
+.topic-citations li::before { background: var(--text-3); }
+
+.evidence-details.gaps { border-color: var(--accent); }
+.evidence-details.gaps summary i { color: var(--accent); }
+
+.gap-list li { color: var(--text-2); }
+.gap-list li::before { background: var(--accent); }

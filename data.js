@@ -537,5 +537,181 @@ const FITNESS_DATA = {
     '不制定极端饮食（低于基础代谢、单一食物、断食超过24小时）',
     '高级动作（如大重量深蹲、硬拉、高翻）必须强调动作质量优先，建议有教练指导',
     '出现尖锐疼痛、关节痛或持续超过7天的酸痛，可能是受伤，需就医'
-  ]
+  ],
+
+  // ============================================================
+  // 十、时间预算（来源：skill training-systems.md「按时间预算选择」）
+  // 原则：经验决定周容量（练多少），天数决定分化与日程（怎么摊）
+  // 循证：Schoenfeld 2018 — 容量相等时每周 1 次与 2-3 次效果无显著差异
+  // ============================================================
+  timeBudget: {
+    principle: {
+      title: '可用天数决定容量怎么摊，不决定练多少',
+      detail: '每周每肌群的总组数由训练经验决定（入门 6-10 组、中级 10-16 组、高级 12-20 组）。天数只决定把这些组数分摊到几次训练：天数少则每次训练量更大、时长更长；天数多则可用更细的分化。容量相等时，训练频率本身不带来额外收益。',
+      source: 'Schoenfeld 2018 元分析（容量相等时频率无显著差异）· Schoenfeld 2017（剂量-反应）· ACSM 2026（每周至少 2 次覆盖全肌群，一致性优于复杂性）'
+    },
+
+    // 每周训练日的星期分布：3/4/6 天参考 recovery-guide.md，2/5 天按同一「大肌群间隔 48 小时」规则推导
+    weekdaysSource: '3/4/6 天安排来自恢复指导；2/5 天按同一肌群恢复间隔规则推导，非文献原文',
+
+    options: [
+      {
+        days: 2, label: '2 天', hint: '时间很紧',
+        split: '全身分化 (Full Body)', weekdays: ['周一', '周四'],
+        duration: '60-75min', capacity: '周容量集中在 2 次，单次训练量较大，须保证每次覆盖全身',
+        applies: '维持健康、入门；低频时全身分化可保证每周每肌群至少 2 次刺激'
+      },
+      {
+        days: 3, label: '3 天', hint: '经典入门',
+        split: '全身分化 (Full Body)', weekdays: ['周一', '周三', '周五'],
+        duration: '45-60min', capacity: '周容量分 3 次，动作学习频率高，适合建立基础',
+        applies: '增肌入门、力量 5x5'
+      },
+      {
+        days: 4, label: '4 天', hint: '较充裕',
+        split: '上下肢分化 (Upper/Lower)', weekdays: ['周一', '周二', '周四', '周五'],
+        duration: '60min', capacity: '每次覆盖半身，单肌群组数可提升，组间恢复更充分',
+        applies: '增肌中级、减脂'
+      },
+      {
+        days: 5, label: '5 天', hint: '进阶',
+        split: '推拉腿 + 补强 (PPL+1)', weekdays: ['周一', '周二', '周三', '周四', '周五'],
+        duration: '60-75min', capacity: '主分化 3 天 + 2 天弱项补强，容量上限更高',
+        applies: '增肌高级'
+      },
+      {
+        days: 6, label: '6 天', hint: '高频',
+        split: '推拉腿 × 2 (PPL)', weekdays: ['周一', '周二', '周三', '周四', '周五', '周六'],
+        duration: '60-75min', capacity: '每肌群每周 2 轮刺激，需周期化管理疲劳与 Deload',
+        applies: '高级增肌、备赛'
+      }
+    ],
+
+    // 训练日 focus 模板：按目标 × 可用天数。
+    // focus 文案含关键词（全身/推/拉/腿/深蹲/HIIT/循环/矫正），供 app.js 的 getDayExercises 复用选动作。
+    // 增肌严格遵循 training-systems.md「按时间预算选择」表；其余目标按该天数摊分其体系要素。
+    focusTemplates: {
+      muscle: {
+        2: ['全身训练 A', '全身训练 B'],
+        3: ['全身训练 A', '全身训练 B', '全身训练 A'],
+        4: ['上肢日（推+拉+核心）', '下肢日（股四+腘绳+臀+小腿）', '上肢日（推+拉+核心）', '下肢日（股四+腘绳+臀+小腿）'],
+        5: ['推日（胸+肩前中束+三头）', '拉日（背+肩后束+二头）', '腿日（股四+腘绳+臀+小腿）', '上肢日（推+拉+核心）', '全身补强'],
+        6: ['推日（胸+肩前中束+三头）', '拉日（背+肩后束+二头）', '腿日（股四+腘绳+臀+小腿）', '推日', '拉日', '腿日']
+      },
+      fatloss: {
+        2: ['全身力量训练', 'HIIT 20min 或 稳态有氧 30-45min'],
+        3: ['全身力量训练', 'HIIT 20min 或 稳态有氧 30-45min', '全身力量训练'],
+        4: ['全身力量训练', '稳态有氧 30-45min', '全身力量训练', 'HIIT 20min'],
+        5: ['全身力量训练', '稳态有氧 30-45min', '全身力量训练', 'HIIT 20min', '全身力量训练'],
+        6: ['全身力量训练', '稳态有氧 30-45min', '全身力量训练', 'HIIT 20min', '全身力量训练', '稳态有氧 30-45min']
+      },
+      strength: {
+        2: ['深蹲 5x5 + 卧推 5x5 + 硬拉 1x5', '深蹲 5x5 + 推举 5x5 + 硬拉 1x5'],
+        3: ['深蹲 5x5 + 卧推 5x5 + 硬拉 1x5', '深蹲 5x5 + 推举 5x5 + 硬拉 1x5', '深蹲 5x5 + 卧推 5x5 + 硬拉 1x5'],
+        4: ['深蹲 5/3/1 + 辅助', '卧推 5/3/1 + 辅助', '硬拉 5/3/1 + 辅助', '推举 5/3/1 + 辅助'],
+        5: ['深蹲 5/3/1 + 辅助', '卧推 5/3/1 + 辅助', '硬拉 5/3/1 + 辅助', '推举 5/3/1 + 辅助', '全身补强（弱项辅助）'],
+        6: ['深蹲 5/3/1 + 辅助', '卧推 5/3/1 + 辅助', '硬拉 5/3/1 + 辅助', '推举 5/3/1 + 辅助', '深蹲 轻量技术日', '卧推 轻量技术日']
+      },
+      conditioning: {
+        2: ['循环训练（5-8动作，3-5轮）', 'HIIT（20-30秒全力 + 30-60秒休息）'],
+        3: ['循环训练（5-8动作，3-5轮）', 'HIIT（20-30秒全力 + 30-60秒休息）', '循环训练'],
+        4: ['循环训练（5-8动作，3-5轮）', 'HIIT（20-30秒全力 + 30-60秒休息）', '循环训练', 'HIIT'],
+        5: ['循环训练（5-8动作，3-5轮）', 'HIIT（20-30秒全力 + 30-60秒休息）', '循环训练', 'HIIT', '循环训练'],
+        6: ['循环训练（5-8动作，3-5轮）', 'HIIT（20-30秒全力 + 30-60秒休息）', '循环训练', 'HIIT', '循环训练', 'HIIT']
+      },
+      posture: {
+        2: ['上交叉矫正（松解胸肌/上斜方 + 强化中下斜方/菱形肌）', '下交叉矫正（松解髂腰肌/竖脊肌 + 强化臀肌/腹横肌）'],
+        3: ['上交叉矫正（松解胸肌/上斜方 + 强化中下斜方/菱形肌）', '下交叉矫正（松解髂腰肌/竖脊肌 + 强化臀肌/腹横肌）', '整合动作模式（深蹲、划船、推举）'],
+        4: ['上交叉矫正（松解胸肌/上斜方 + 强化中下斜方/菱形肌）', '下交叉矫正（松解髂腰肌/竖脊肌 + 强化臀肌/腹横肌）', '整合动作模式（深蹲、划船、推举）', '全身补强（核心稳定）'],
+        5: ['上交叉矫正（松解胸肌/上斜方 + 强化中下斜方/菱形肌）', '下交叉矫正（松解髂腰肌/竖脊肌 + 强化臀肌/腹横肌）', '整合动作模式（深蹲、划船、推举）', '上交叉矫正', '下交叉矫正'],
+        6: ['上交叉矫正（松解胸肌/上斜方 + 强化中下斜方/菱形肌）', '下交叉矫正（松解髂腰肌/竖脊肌 + 强化臀肌/腹横肌）', '整合动作模式（深蹲、划船、推举）', '上交叉矫正', '下交叉矫正', '整合动作模式']
+      }
+    }
+  },
+
+  // ============================================================
+  // 十一、循证依据（来源：skill evidence-base.md，248 行 7 大主题）
+  // 结果页展示，供用户核验每个数字的出处；含证据等级与缺失声明
+  // ============================================================
+  evidence: {
+    formulaNote: 'BMI / BMR（Mifflin-St Jeor）/ TDEE / 目标热量为数学公式计算，不是文献结论；其余建议的循证等级如下。',
+
+    levels: [
+      { grade: 'A', def: '多项 RCT 或权威机构立场声明', scope: '训练量、蛋白质、ACSM 指南' },
+      { grade: 'B', def: '单项 RCT 或高质量系统综述', scope: '睡眠与 MPS、RPE 自动调节' },
+      { grade: 'C', def: '观察性研究或专家共识', scope: '产后恢复时间线、特殊人群调整' },
+      { grade: 'D', def: '实践经验 / 理论推导', scope: '动作进阶具体数值、发力感判定' }
+    ],
+
+    topics: [
+      {
+        name: '训练量与训练次数', grade: 'A',
+        citations: [
+          'Schoenfeld BJ, et al. (2017). Dose-response relationship between weekly resistance training volume and increases in muscle mass: A systematic review and meta-analysis. J Sports Sci, 35(11), 1073-1082. PMID: 27433992',
+          'Schoenfeld BJ, et al. (2018). How many times per week should a muscle be trained to maximize muscle hypertrophy? A systematic review and meta-analysis. PMID: 30558493',
+          'Schoenfeld BJ, et al. (2022). Resistance Training Variables for Optimization of Muscle Hypertrophy: An Umbrella Review. Front Sports Act Living',
+          'ACSM (2026). Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance: Position Stand'
+        ],
+        findings: '15 项研究 / 390 人：每增加 1 组/周，效应量 +0.023；≤4 组约 5% 增长，10+ 组约 10%。容量相等时每周 1 次与 2-3 次无显著差异。ACSM 2026 基于 137 篇系统综述、30,000+ 参与者，强调每周至少 2 次覆盖全肌群、一致性优于复杂性。',
+        applied: '每肌群 6-10 / 10-16 / 12-20 组周容量分档；按可用天数摊分；不推荐 >20-25 组/周'
+      },
+      {
+        name: '蛋白质与营养', grade: 'A',
+        citations: [
+          'Jäger R, et al. (2017). International Society of Sports Nutrition Position Stand: protein and exercise. JISSN, 14(1), 20. PMC5477153',
+          'Morton RW, et al. (2018). A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. BJSM, 52(6), 376-384'
+        ],
+        findings: 'Morton 2018 纳入 49 项研究：1.6-2.2 g/kg 体重可最大化肌肥大，超过 2.2 g/kg 无额外显著收益；减脂期高蛋白有助保留瘦体重。ISSN 2017：全天总量与均匀分配优先于训练后精确时机。',
+        applied: '增肌 1.6-2.2 g/kg、减脂 2.0-2.4 g/kg、每餐 0.24-0.4 g/kg 均匀分配'
+      },
+      {
+        name: '睡眠与恢复', grade: 'B',
+        citations: [
+          'Dattilo M, et al. (2020). Antioxidant, anti-inflammatory and immunomodulatory effects of sleep and the relationship with exercise performance. Sports Medicine, 50(1), 89-101. PMID: 31960400',
+          'Saner NJ, et al. (2023). Sleep restriction and muscle protein synthesis. J Appl Physiol',
+          'Milewski MD, et al. (2014). Chronic lack of sleep is associated with increased sports injuries in adolescent athletes. J Pediatr Orthop'
+        ],
+        findings: '<7 小时慢性睡眠限制抑制肌肉蛋白合成、睾酮降低、皮质醇升高；<6 小时受伤风险增加 1.7 倍。生长激素 70-80% 在 N3 深睡期分泌。',
+        applied: '睡眠 7-9 小时、训练日优先 8 小时；睡眠不足时减量 20-30%'
+      },
+      {
+        name: 'RPE 与进阶判定', grade: 'B',
+        citations: [
+          'Helms ER, et al. (2016). RPE-based training vs. percentage-based training. JSCR',
+          'Zourdos MC, et al. (2019). RPE calibration in resistance training',
+          'Steele J, et al. (2017). RIR accuracy in untrained subjects'
+        ],
+        findings: '常规训练目标 RPE 7-8；新手（<3 月）RIR 估计准确性较低，应以固定次数进阶为主。自动调节进阶比固定百分比进阶力量增长多约 12%（2025, JSCR）。',
+        applied: '四维综合进阶判定（容量/质量/RPE/发力感）；新手以固定次数为主'
+      },
+      {
+        name: '特殊人群', grade: 'C',
+        citations: [
+          'ACOG Committee Opinion No. 804 (2020). Physical Activity and Exercise During Pregnancy and the Postpartum Period',
+          'ACSM/AHA (2007, updated). Physical Activity and Public Health in Older Adults. Circulation',
+          'AHA Scientific Statement (2023). Resistance Exercise Training in Individuals With and Without Cardiovascular Disease. Circulation'
+        ],
+        findings: '产后恢复按阶段推进、盆底肌优先、进阶由症状而非单纯时间决定；中老年抗阻训练保留肌肉量、加入平衡训练、避免憋气。',
+        applied: '产后 / 中老年 / 久坐 / 青少年 / 肥胖的专属调整与禁忌清单'
+      },
+      {
+        name: '健康变化速度', grade: 'A',
+        citations: [
+          'ACSM 指南：安全减脂速度为体重的 0.5-1%/周',
+          'ISSN：增肌速度因训练经验而异（新手 0.5-1kg/月，中级 0.25-0.5kg/月）'
+        ],
+        findings: '过快减脂会流失肌肉；增肌速度随训练年限递减。',
+        applied: '只给健康范围，不承诺具体数字'
+      }
+    ],
+
+    // 缺失证据声明（原样保留 evidence-base.md 的诚实边界）
+    gaps: [
+      '四维进阶判定中「四项满足三项」的阈值为实践经验，无直接研究验证（D 级）',
+      '动作进阶路径的难度梯度基于通用训练原则，未针对个体校准（D 级）',
+      '特殊人群方案未经过医学专业人士审核（C 级）',
+      '居家动作与健身房动作的等效性为近似估计（D 级）',
+      '体态矫正、HIIT 组数等部分数值为训练学通识约定，无直接文献'
+    ]
+  }
 };
