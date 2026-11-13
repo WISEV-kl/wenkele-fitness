@@ -14,8 +14,9 @@ data.js - 知识库层（FITNESS_DATA）：评估/训练体系/动作库/营养/
 app.js - 应用逻辑层：Calc + PlanGen（getSystem 按经验定容量 / applyTimeBudget 按天数定分化）+ NutritionGen + FitnessApp
 db.js - 数据持久层：WenKeleDB，方案快照（不可变），Supabase 优先、localStorage 兜底、匿名 ID；摘要含 days
 tracker.js - 训练状态层：WenKeleTracker，打卡 CRUD / 周聚合 / 连续周数 / 完成率建议 / 5 事件队列（本地 FIFO 500）
-tracker-ui.js - 训练 UI 层：WenKeleTrackerUI.mount(result, planId)，进度卡片 / 8 周柱图 / 动作勾选 / 事件委托
-styles.css - 应用页样式：品牌绿主题、卡片式布局、Equilibrium 呼吸首屏、证据区/时间预算/打卡/建议样式
+tracker-ui.js - 规划态 UI：WenKeleTrackerUI.mount(result, planId)，进度卡片 / 8 周柱图 / 动作勾选 / 事件委托
+today-view.js - 执行态 UI：WenKeleTodayView.mount(result, planId)，今日训练大卡 / 星期判定 / 整卡勾选 / 双向同步
+styles.css - 应用页样式：品牌绿主题、Equilibrium 呼吸首屏、证据区/时间预算/打卡/建议/双视图 Tab/今日大卡
 vercel.json - Vercel 部署配置：cleanUrls=false（保留 .html 锚点）+ 安全头 + 静态资源缓存
 package.json - 项目元数据 + serve 脚本
 .gitignore - 忽略依赖/构建产物/环境文件
@@ -25,6 +26,7 @@ test_timeline.js - 时间预算与循证专项测试（85 断言）
 test_tracker.js - 训练状态层（34 断言：CRUD/聚合/8周/连续/事件FIFO/损坏降级/完成率）
 test_tracker_ui.js - UI 层接线（23 断言：结构守卫/建议推导/5 事件/C6 行数）
 test_mount_contract.js - DOM 挂载契约（58 断言：25 组合 + 5 类特殊人群结构对齐，防 UI 静默跳过）
+test_today_view.js - 增量 C（28 断言：今日判定 / 双向同步 / 回访接线 / C13-C15）
 PLAN.md - 产品化计划书（技术方案/功能路线图/部署方案决策记录）
 DEPLOY.md - GitHub 推送 + Vercel 导入执行清单、验证项与已知约束
 specs/2026-11-13-training-loop/ - 训练记录闭环功能契约（待审查）：requirements.md / plan.md / validation.md
@@ -69,6 +71,18 @@ specs/2026-11-13-training-loop/ - 训练记录闭环功能契约（待审查）�
 - **B2 裁决**：删除方案时一并 `clearPlan(planId)` 清理训练记录
 - 验收状态见 `validation.md`：自动化全绿，**UF 手工用户流与人类最终接受尚未完成，未达 DoD**
 
+## 增量 C：执行/规划双视图（2026-11-13 已批准并实现）
+规格 `specs/2026-11-13-training-loop/addendum-c-ui-restructure.md`
+- **时态分离**：结果页顶部 Tab「今日训练」（默认，执行态）/「完整方案」（规划态，收纳全部报告卡片）
+- **回访直达**：`tracker.js` 的 `KEY_LAST_PLAN` 缓存 `{planId, result, savedAt}`；`init` 经 `restoreLastPlan()`
+  直接渲染结果页并停在今日训练，不再重填表单；删除最近方案时 `clearLastPlan()` 清悬空入口
+- **C11 单一数据源**：`today-view.js` 与 `tracker-ui.js` 都只读写 `WenKeleTracker`；
+  任一处打卡都调用对方的 `render()` / `syncCheckboxes()` 双向同步，禁止两套状态
+- **DOM 契约**：`#viewTabs` / `#wkTodayView` / `#planOnlyBlocks`；结果视图靠 `view-today` / `view-plan` class 切换显隐
+- **脚本顺序**：data → db → tracker → tracker-ui → today-view → app
+- 「重新制定方案」按钮回表单；回访恢复带 `restored:true`，不重复缓存、不误记 `plan_generated`
+- **未部署**（用户指示先本地看），线上仍为旧版；UF-9~14 待人类浏览器验收
+
 ## 测试
 ```
 node test_data.js           # 数据完整性
@@ -77,5 +91,6 @@ node test_timeline.js       # 时间预算 + 循证（85 断言）
 node test_tracker.js        # 训练状态层（34 断言）
 node test_tracker_ui.js     # UI 接线（23 断言）
 node test_mount_contract.js # DOM 挂载契约（58 断言）
+node test_today_view.js     # 增量 C 双视图（28 断言）
 python -m http.server 8899  # 本地预览，访问 / 与 /app.html
 ```

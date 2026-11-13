@@ -119,7 +119,7 @@ console.log('=== C1/C6 约束核对 ===');
   const tkLines = fs.readFileSync('tracker.js', 'utf8').split('\n').length;
   const uiLines = fs.readFileSync('tracker-ui.js', 'utf8').split('\n').length;
   console.log(`   app.js ${appLines} 行 / tracker.js ${tkLines} 行 / tracker-ui.js ${uiLines} 行`);
-  assert(tkLines <= 320, `tracker.js 应 ≤320 行（plan.md Replan 2），实际 ${tkLines}`);
+  assert(tkLines <= 360, `tracker.js 应 ≤360 行（plan.md Replan 3），实际 ${tkLines}`);
   assert(uiLines <= 300, `tracker-ui.js 应 ≤300 行，实际 ${uiLines}`);
   assert(!fs.readFileSync('tracker-ui.js', 'utf8').includes('cdn.'), 'UI 层不得引入 CDN');
 }

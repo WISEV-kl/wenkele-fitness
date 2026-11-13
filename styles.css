@@ -1898,3 +1898,237 @@ body {
   color: var(--text-3) !important;
   margin-bottom: 0 !important;
 }
+
+/* ============================================================
+ * 增量 C：执行/规划双视图 + 今日训练大卡（specs addendum-c）
+ * ============================================================ */
+.view-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 6px;
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.view-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 600;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.view-tab:hover { background: var(--surface-2); color: var(--text); }
+
+.view-tab.active {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.view-tab i { font-size: 15px; }
+
+.view-tab-new {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13px;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.view-tab-new:hover { border-color: var(--primary); color: var(--primary-dark); }
+
+/* 规划态隐藏：切到今日训练时，历史面板 / 结果报告 / 页脚一并收起 */
+#resultView.view-today #planOnlyBlocks,
+#resultView.view-today #resultBody,
+#resultView.view-today .result-footer { display: none; }
+
+#resultView.view-plan #wkTodayView { display: none; }
+
+.today-view { margin-bottom: 20px; }
+
+.tv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  border-radius: 16px;
+  padding: 22px 26px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+
+.tv-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.tv-sub { font-size: 13px; opacity: 0.9; }
+
+.tv-progress {
+  font-size: 26px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.18);
+  padding: 8px 18px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.tv-progress.is-full { background: #fff; color: var(--primary-dark); }
+
+.tv-done-banner {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+
+.tv-done-banner i { margin-right: 8px; }
+
+.tv-list { display: flex; flex-direction: column; gap: 12px; }
+
+.tv-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.tv-card:hover { border-color: var(--primary); }
+.tv-card.is-done { border-color: var(--primary); background: #f4fdf9; }
+
+.tv-card-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tv-check {
+  width: 34px; height: 34px;
+  flex-shrink: 0;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: transparent;
+  font-size: 16px;
+  transition: all 0.2s;
+}
+
+.tv-card.is-done .tv-check { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+.tv-card-info { flex: 1; min-width: 0; }
+.tv-name { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+
+.tv-group {
+  font-size: 11px; font-weight: 500;
+  color: var(--primary-dark); background: var(--primary-light);
+  padding: 2px 10px; border-radius: 999px; margin-left: 6px;
+}
+
+.tv-meta { font-size: 13px; color: var(--text-2); margin-bottom: 4px; }
+.tv-cue { font-size: 12px; color: var(--text-3); line-height: 1.6; }
+
+.tv-expand {
+  flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13px;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.tv-expand:hover { border-color: var(--primary); color: var(--primary-dark); }
+
+.tv-detail {
+  display: flex; flex-wrap: wrap; gap: 14px;
+  padding: 16px 20px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+}
+
+.tv-detail[hidden] { display: none; }
+
+.tv-detail label {
+  display: flex; flex-direction: column; gap: 6px;
+  font-size: 12px; color: var(--text-2); font-weight: 500;
+}
+
+.tv-detail input {
+  width: 110px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: var(--font);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.tv-detail input:focus { outline: none; border-color: var(--primary); }
+
+.tv-daynav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+
+.tv-daybtn {
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13px;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.tv-daybtn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary-dark); }
+.tv-daybtn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.tv-daybtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.tv-empty {
+  text-align: center;
+  color: var(--text-2);
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 40px 20px;
+  font-size: 14px;
+}
+
+@media (max-width: 767px) {
+  .view-tabs { flex-wrap: wrap; }
+  .view-tab { padding: 10px 14px; font-size: 14px; }
+  .view-tab-new { width: 100%; justify-content: center; margin-left: 0; }
+  .tv-card-main { flex-wrap: wrap; gap: 12px; padding: 16px; }
+  .tv-card-info { flex-basis: calc(100% - 50px); }
+  .tv-expand { margin-left: 46px; }
+  .tv-detail input { width: calc(50% - 8px); }
+  .tv-title { font-size: 17px; }
+}

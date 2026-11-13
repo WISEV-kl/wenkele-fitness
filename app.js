@@ -314,6 +314,50 @@ const FitnessApp = {
       this.state.daysSinceLast = WenKeleTracker.checkReturnVisit();
       WenKeleTracker.track('form_start', {});
     }
+    // T9：双视图 Tab + 回访直达（打开即回到当前方案的今日训练）
+    this.bindViewTabs();
+    this.restoreLastPlan();
+  },
+
+  // ---- T9 双视图切换 ----
+  bindViewTabs() {
+    const tabs = document.getElementById('viewTabs');
+    const resultView = document.getElementById('resultView');
+    if (!tabs || !resultView) return;
+    resultView.classList.add('view-today');
+    tabs.querySelectorAll('.view-tab').forEach(btn => {
+      btn.addEventListener('click', () => this.switchView(btn.dataset.view));
+    });
+    const newBtn = document.getElementById('btnNewPlan');
+    if (newBtn) newBtn.addEventListener('click', () => this.backToForm());
+  },
+
+  switchView(view) {
+    const resultView = document.getElementById('resultView');
+    const tabs = document.getElementById('viewTabs');
+    if (!resultView || !tabs) return;
+    const target = view === 'plan' ? 'view-plan' : 'view-today';
+    resultView.classList.remove('view-today', 'view-plan');
+    resultView.classList.add(target);
+    tabs.querySelectorAll('.view-tab').forEach(b => {
+      b.classList.toggle('active', b.dataset.view === (view === 'plan' ? 'plan' : 'today'));
+    });
+    this.state.currentView = target;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+
+  // ---- T9 回访直达 ----
+  restoreLastPlan() {
+    if (typeof WenKeleTracker === 'undefined') return false;
+    const cached = WenKeleTracker.getLastPlan();
+    if (!cached) return false;
+    const result = cached.result;
+    this.state.currentResult = result;
+    this.state.currentSavedId = null;
+    this.renderResult(result, { planId: cached.planId, restored: true });
+    this.switchView('today');
+    showToast('已回到你上次的训练计划');
+    return true;
   },
 
   // ---- T4 完成率回读与预选 ----
@@ -616,7 +660,11 @@ const FitnessApp = {
       btnSave.classList.add('saved');
       btnSave.innerHTML = '<i class="fas fa-check"></i> 已保存';
     }
-    this.renderResult(item.plan);
+    this.renderResult(item.plan, { planId: item.plan.planId });
+    if (item.plan.planId && typeof WenKeleTracker !== 'undefined') {
+      WenKeleTracker.saveLastPlan(item.plan.planId, item.plan);
+    }
+    this.switchView('today');
     showToast('已加载历史方案');
   },
 
@@ -625,7 +673,14 @@ const FitnessApp = {
   async deletePlanFromHistory(id, planId) {
     const res = await WenKeleDB.deletePlan(id);
     if (res.ok) {
-      if (planId && typeof WenKeleTracker !== 'undefined') WenKeleTracker.clearPlan(planId);
+      if (typeof WenKeleTracker !== 'undefined') {
+        if (planId) WenKeleTracker.clearPlan(planId);
+        // 若删除的正是「最近方案」，清缓存避免回访落到悬空入口
+        const last = WenKeleTracker.getLastPlan();
+        if (last && (!planId || last.planId === planId || last.planId === 'saved_' + id)) {
+          WenKeleTracker.clearLastPlan();
+        }
+      }
       showToast('已删除');
       if (this.state.currentSavedId === id) {
         this.state.currentSavedId = null;
@@ -663,7 +718,8 @@ const FitnessApp = {
   },
 
   // ---- 渲染结果 ----
-  renderResult(result) {
+  renderResult(result, options) {
+    const opts = options || {};
     document.getElementById('formView').style.display = 'none';
     const view = document.getElementById('resultView');
     view.style.display = 'block';
@@ -672,11 +728,19 @@ const FitnessApp = {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
     // T2：挂载训练打卡 UI（planId 缺失时按记录 id / 表单现场生成兜底）
-    const planId = result.planId || this.state.currentSavedId || this.makePlanId(this.state.form);
+    const planId = opts.planId || result.planId || this.state.currentSavedId || this.makePlanId(this.state.form);
     if (typeof WenKeleTrackerUI !== 'undefined') WenKeleTrackerUI.mount(result, planId);
 
-    // T5：方案渲染完成
-    if (typeof WenKeleTracker !== 'undefined') {
+    // T8：挂载今日训练执行视图（与报表共用同一份 WenKeleTracker 数据）
+    if (typeof WenKeleTodayView !== 'undefined') WenKeleTodayView.mount(result, planId);
+
+    // T9：缓存最近方案，供下次打开直达（回访恢复时不必重复写）
+    if (!opts.restored && typeof WenKeleTracker !== 'undefined') {
+      WenKeleTracker.saveLastPlan(planId, result);
+    }
+
+    // T5：方案渲染完成（回访恢复不算新生成）
+    if (!opts.restored && typeof WenKeleTracker !== 'undefined') {
       WenKeleTracker.track('plan_generated', {
         planId, systemSplit: result.system ? result.system.split : ''
       });

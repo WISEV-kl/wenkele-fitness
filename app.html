@@ -334,7 +334,18 @@
       </div>
     </div>
 
-    <!-- 我的方案（云端历史） -->
+    <!-- 双视图切换：执行态（默认）/ 规划态 -->
+    <div class="view-tabs" id="viewTabs">
+      <button type="button" class="view-tab active" data-view="today"><i class="fas fa-bolt"></i> 今日训练</button>
+      <button type="button" class="view-tab" data-view="plan"><i class="fas fa-file-lines"></i> 完整方案</button>
+      <button type="button" class="view-tab-new" id="btnNewPlan"><i class="fas fa-plus"></i> 重新制定方案</button>
+    </div>
+
+    <!-- 执行态：今日训练大卡 -->
+    <div id="wkTodayView" class="today-view"></div>
+
+    <!-- 我的方案（云端历史，归入规划态） -->
+    <div id="planOnlyBlocks">
     <section class="history-panel" id="historyPanel">
       <div class="history-header">
         <h3><i class="fas fa-clock-rotate-left"></i> 我的方案</h3>
@@ -342,6 +353,7 @@
       </div>
       <div class="history-list" id="historyList"></div>
     </section>
+    </div>
     <div id="resultBody"></div>
     <div class="result-footer">
       <p><i class="fas fa-heart"></i> 坚持是唯一的捷径。每周记录训练数据，用渐进超负荷推动进步。</p>
@@ -421,6 +433,7 @@
 <script src="db.js"></script>
 <script src="tracker.js"></script>
 <script src="tracker-ui.js"></script>
+<script src="today-view.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -18,10 +18,13 @@
 > 明显超出单文件职责（SRP/C6）。故拆为 `tracker.js`（纯数据层）+ `tracker-ui.js`（渲染与事件委托）。
 >
 > **Replan 2（T4 实现后）**：为支撑完成率回读，数据层新增 `getLastCompletionRate` 的 `totalEx` 快照
-> 与 `getAdjustmentAdvice`，`tracker.js` 实测 301 行。放宽上限到 **≤320 行**，仍远低于 C6 的 800 行。
+> 与 `getAdjustmentAdvice`，`tracker.js` 实测 301 行。放宽上限到 ≤320 行。
+>
+> **Replan 3（增量 C 的 T7 后）**：回访缓存新增 `saveLastPlan/getLastPlan/clearLastPlan`，
+> `tracker.js` 实测 323 行。放宽上限到 **≤360 行**，仍远低于 C6 的 800 行。
 > 不为压缩行数而删注释（可读性优先）。两模块职责不变。
 
-**产物**：`tracker.js`（新文件，≤320 行）、`test_tracker.js`（新文件）
+**产物**：`tracker.js`（新文件，≤360 行）、`test_tracker.js`（新文件）
 
 **实现要点**
 ```

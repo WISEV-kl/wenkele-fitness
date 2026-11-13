@@ -181,5 +181,25 @@ console.log('=== 附加：getLastCompletionRate（T4 依赖，分母用 totalEx 
   assert(ok, 'ensurePlan 非数组入参应降级不抛异常');
 }
 
+console.log('=== 附加：T7 回访缓存（saveLastPlan/getLastPlan/clearLastPlan）===');
+{
+  const { T } = makeCtx();
+  assert(T.getLastPlan() === null, '无缓存时应返回 null');
+  const result = { planId: 'p_last', weeklyPlan: [{ day: '周一', exercises: [{ name: 'A' }] }], system: { split: '全身' } };
+  T.saveLastPlan('p_last', result);
+  const cached = T.getLastPlan();
+  assert(cached && cached.planId === 'p_last', '应读回 planId');
+  assert(cached && cached.result.weeklyPlan.length === 1, '应读回完整 result');
+  assert(typeof cached.savedAt === 'string', '应带 savedAt');
+  T.saveLastPlan('bad', { weeklyPlan: 'not-array' });
+  assert(T.getLastPlan().planId === 'p_last', '非法结构应被拒绝写入，不覆盖有效缓存');
+  T.clearLastPlan();
+  assert(T.getLastPlan() === null, '清除后应返回 null');
+  // 损坏 JSON 降级
+  const { T: T2, store } = makeCtx();
+  store[T2.KEY_LAST_PLAN] = '{broken';
+  assert(T2.getLastPlan() === null, '损坏缓存应返回 null 而非抛异常');
+}
+
 console.log(`\n${fail === 0 ? 'ALL CHECKS PASSED' : 'FAILED'} — ${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

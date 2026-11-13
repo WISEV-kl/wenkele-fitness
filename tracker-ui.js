@@ -165,6 +165,10 @@ const WenKeleTrackerUI = {
     }
     this._updateDayBadge(day);
     this.renderProgressCard();
+    // C11：完整方案里打卡后，同步「今日训练」视图
+    if (typeof WenKeleTodayView !== 'undefined' && WenKeleTodayView.state.planId === this.state.planId) {
+      WenKeleTodayView.render();
+    }
   },
 
   _onField(input) {
@@ -190,6 +194,23 @@ const WenKeleTrackerUI = {
       this._updateDayBadge(day);
     }
     this.renderProgressCard();
+  },
+
+  // C11：今日视图打卡后，同步「完整方案」里已渲染的勾选控件（不整页重渲染）
+  syncCheckboxes() {
+    const root = document.getElementById('resultBody');
+    if (!root) return;
+    root.querySelectorAll('.wk-check-row').forEach(row => {
+      const box = row.querySelector('input[type="checkbox"][data-day]');
+      if (!box) return;
+      const done = WenKeleTracker.isDone(this.state.planId, Number(box.dataset.day), Number(box.dataset.ex));
+      box.checked = done;
+      row.classList.toggle('is-done', done);
+      const text = row.querySelector('.wk-check-text');
+      if (text) text.textContent = done ? '已完成' : '标记完成';
+      const day = Number(box.dataset.day);
+      this._updateDayBadge(day);
+    });
   },
 
   _updateDayBadge(dayIdx) {
