@@ -29,7 +29,8 @@ test_mount_contract.js - DOM 挂载契约（58 断言：25 组合 + 5 类特殊�
 test_today_view.js - 增量 C（28 断言：今日判定 / 双向同步 / 回访接线 / C13-C15）
 PLAN.md - 产品化计划书（技术方案/功能路线图/部署方案决策记录）
 DEPLOY.md - GitHub 推送 + Vercel 导入执行清单、验证项与已知约束
-specs/2026-11-13-training-loop/ - 训练记录闭环功能契约（待审查）：requirements.md / plan.md / validation.md
+specs/2026-11-13-training-loop/ - 训练记录闭环功能契约（已实现）：requirements/plan/validation + addendum-c
+specs/2026-11-14-ability-map/ - 能力地图功能契约（已商定，待「执行方案」口令）：requirements/plan/validation/naming
 </config>
 
 法则: 极简·稳定·导航·版本精确
@@ -82,6 +83,15 @@ specs/2026-11-13-training-loop/ - 训练记录闭环功能契约（待审查）�
 - **脚本顺序**：data → db → tracker → tracker-ui → today-view → app
 - 「重新制定方案」按钮回表单；回访恢复带 `restored:true`，不重复缓存、不误记 `plan_generated`
 - **未部署**（用户指示先本地看），线上仍为旧版；UF-9~14 待人类浏览器验收
+
+## 能力地图（已商定，未实现）
+规格 `specs/2026-11-14-ability-map/`，状态「待执行方案口令」。**规格未放行前不写实现代码**。
+- 两套命名：主线 9 层分层次段位（顶层「引力谈判专家」）；六边形 6 轴用游戏面板式 2 字属性名
+  `臂力/背力/腿力/腰力/气力/恒力`（恒力来自行为数据，口径与其余 5 轴不同）
+- 开场问卷：俯卧撑/深蹲/平板 3 题 A/B/C/D 范围选项，可跳过，只定能力图初始形态，**不参与 PlanGen**
+- 周期自测与总结报告默认 4 周；>8 周以最新自测为基线；报告用户点才生成，木桶提示只在此处
+- 硬约束：前台禁循证术语 / 能力数据与打卡数据分离 / 次最大努力禁 1RM / 不部署 / 不检索网络资料 / 新增模块 `ability.js` + `ability-ui.js`
+- 执行前须提醒用户 3 件事：8(6) 纯本地边界、资料检索授权、上线时机（见 validation.md 第 7 节）
 
 ## 测试
 ```
