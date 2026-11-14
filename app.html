@@ -60,6 +60,9 @@
       </div>
     </section>
 
+    <!-- 开场能力问卷（首次访问才显示，可跳过；不占 4 步表单） -->
+    <section id="abilityOnboarding" class="ab-onboarding" hidden></section>
+
     <!-- 进度条 -->
     <div class="progress-bar">
       <div class="step-dot active"><span>1</span><label>身体数据</label></div>
@@ -337,12 +340,16 @@
     <!-- 双视图切换：执行态（默认）/ 规划态 -->
     <div class="view-tabs" id="viewTabs">
       <button type="button" class="view-tab active" data-view="today"><i class="fas fa-bolt"></i> 今日训练</button>
+      <button type="button" class="view-tab" data-view="ability"><i class="fas fa-chart-simple"></i> 能力地图</button>
       <button type="button" class="view-tab" data-view="plan"><i class="fas fa-file-lines"></i> 完整方案</button>
       <button type="button" class="view-tab-new" id="btnNewPlan"><i class="fas fa-plus"></i> 重新制定方案</button>
     </div>
 
     <!-- 执行态：今日训练大卡 -->
     <div id="wkTodayView" class="today-view"></div>
+
+    <!-- 能力态：六边形面板 -->
+    <div id="abilityPanel" class="ab-panel"></div>
 
     <!-- 我的方案（云端历史，归入规划态） -->
     <div id="planOnlyBlocks">
@@ -434,6 +441,8 @@
 <script src="tracker.js"></script>
 <script src="tracker-ui.js"></script>
 <script src="today-view.js"></script>
+<script src="ability.js"></script>
+<script src="ability-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

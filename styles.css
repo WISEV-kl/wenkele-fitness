@@ -1958,11 +1958,16 @@ body {
 
 .view-tab-new:hover { border-color: var(--primary); color: var(--primary-dark); }
 
-/* 规划态隐藏：切到今日训练时，历史面板 / 结果报告 / 页脚一并收起 */
+/* 三态显隐：今日训练 / 能力地图 / 完整方案 */
 #resultView.view-today #planOnlyBlocks,
 #resultView.view-today #resultBody,
-#resultView.view-today .result-footer { display: none; }
-
+#resultView.view-today .result-footer,
+#resultView.view-ability #planOnlyBlocks,
+#resultView.view-ability #resultBody,
+#resultView.view-ability .result-footer,
+#resultView.view-today #abilityPanel,
+#resultView.view-plan #abilityPanel,
+#resultView.view-ability #wkTodayView,
 #resultView.view-plan #wkTodayView { display: none; }
 
 .today-view { margin-bottom: 20px; }
@@ -2131,4 +2136,155 @@ body {
   .tv-expand { margin-left: 46px; }
   .tv-detail input { width: calc(50% - 8px); }
   .tv-title { font-size: 17px; }
+}
+
+/* ============================================================
+ * 能力地图（specs/2026-11-14-ability-map T2 + T3）
+ * ============================================================ */
+.ab-onboarding {
+  background: var(--surface);
+  border: 2px solid var(--primary-light);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.ab-onboarding[hidden] { display: none; }
+
+.ab-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.ab-card-head h3 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.ab-card-head h3 i { color: var(--primary); margin-right: 6px; }
+.ab-card-head p { font-size: 13px; color: var(--text-2); }
+
+.ab-skip {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: 13px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ab-skip:hover { border-color: var(--primary); color: var(--primary-dark); }
+
+.ab-questions { display: flex; flex-direction: column; gap: 20px; }
+
+.ab-q-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.ab-q-title i { color: var(--primary); margin-right: 6px; }
+
+.ab-options { grid-template-columns: repeat(4, 1fr); }
+
+.ab-option { flex-direction: column; text-align: center; gap: 4px; padding: 14px 8px; }
+.ab-option .option-label { font-size: 13px; font-weight: 600; }
+.ab-option .option-desc { font-size: 11px; }
+
+.ab-grade {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px; height: 26px;
+  border-radius: 8px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+
+.ab-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border);
+}
+
+.ab-card-foot span { font-size: 12px; color: var(--text-3); }
+
+/* 六边形面板 */
+.ab-panel {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.ab-panel-head { margin-bottom: 12px; }
+.ab-panel-head h2 { font-size: 20px; font-weight: 700; }
+.ab-panel-head h2 i { color: var(--primary); margin-right: 8px; }
+.ab-panel-head p { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+
+.ab-panel-body {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) 1fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.ab-hex svg { max-width: 340px; display: block; margin: 0 auto; }
+.ab-axis-label { font-size: 14px; font-weight: 600; fill: var(--text); }
+
+.ab-axis-list { display: flex; flex-direction: column; gap: 12px; }
+
+.ab-axis-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 54px;
+  align-items: center;
+  gap: 12px;
+}
+
+.ab-axis-name { font-size: 14px; font-weight: 600; }
+
+.ab-axis-bar {
+  height: 10px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ab-axis-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.ab-axis-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary-dark);
+  text-align: right;
+}
+
+.ab-axis-row.is-pending .ab-axis-val { font-size: 11px; font-weight: 500; color: var(--text-3); }
+.ab-axis-row.is-pending .ab-axis-name { color: var(--text-3); }
+.ab-axis-note { font-size: 12px; color: var(--text-3); margin-top: 6px; }
+
+@media (max-width: 767px) {
+  .ab-onboarding { padding: 18px; }
+  .ab-options { grid-template-columns: repeat(2, 1fr); }
+  .ab-card-foot { flex-direction: column; align-items: stretch; }
+  .ab-card-foot .btn { width: 100%; }
+  .ab-panel-body { grid-template-columns: 1fr; gap: 16px; }
+  .ab-hex svg { max-width: 280px; }
 }

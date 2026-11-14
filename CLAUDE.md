@@ -13,6 +13,8 @@ app.html - 完整应用页（4 步表单向导）：含「每周可训练天数�
 data.js - 知识库层（FITNESS_DATA）：评估/训练体系/动作库/营养/恢复/特殊人群 + timeBudget（时间预算分化表 + focusTemplates）+ evidence（循证文献库、A-D 等级、缺失证据声明）
 app.js - 应用逻辑层：Calc + PlanGen（getSystem 按经验定容量 / applyTimeBudget 按天数定分化）+ NutritionGen + FitnessApp
 db.js - 数据持久层：WenKeleDB，方案快照（不可变），Supabase 优先、localStorage 兜底、匿名 ID；摘要含 days
+ability.js - 能力数据层：WenKeleAbility，开场 ABCD / 6 轴能力分 / 自测时间戳 / 4 周到期 / 节点与段位 / 报告数据
+ability-ui.js - 能力 UI 层：WenKeleAbilityUI，开场问卷（T2）+ 原生 SVG 六边形面板（T3）
 tracker.js - 训练状态层：WenKeleTracker，打卡 CRUD / 周聚合 / 连续周数 / 完成率建议 / 5 事件队列（本地 FIFO 500）
 tracker-ui.js - 规划态 UI：WenKeleTrackerUI.mount(result, planId)，进度卡片 / 8 周柱图 / 动作勾选 / 事件委托
 today-view.js - 执行态 UI：WenKeleTodayView.mount(result, planId)，今日训练大卡 / 星期判定 / 整卡勾选 / 双向同步
@@ -27,6 +29,8 @@ test_tracker.js - 训练状态层（34 断言：CRUD/聚合/8周/连续/事件FI
 test_tracker_ui.js - UI 层接线（23 断言：结构守卫/建议推导/5 事件/C6 行数）
 test_mount_contract.js - DOM 挂载契约（58 断言：25 组合 + 5 类特殊人群结构对齐，防 UI 静默跳过）
 test_today_view.js - 增量 C（28 断言：今日判定 / 双向同步 / 回访接线 / C13-C15）
+test_ability.js - 能力数据层（46 断言：ABCD/待点亮/4周/>8周基线/节点段位/木桶/降级）
+test_ability_ui.js - 能力 UI 渲染契约（34 断言：问卷与六边形真实产出 DOM）
 PLAN.md - 产品化计划书（技术方案/功能路线图/部署方案决策记录）
 DEPLOY.md - GitHub 推送 + Vercel 导入执行清单、验证项与已知约束
 specs/2026-11-13-training-loop/ - 训练记录闭环功能契约（已实现）：requirements/plan/validation + addendum-c
@@ -84,8 +88,17 @@ specs/2026-11-14-ability-map/ - 能力地图功能契约（已商定，待「执
 - 「重新制定方案」按钮回表单；回访恢复带 `restored:true`，不重复缓存、不误记 `plan_generated`
 - **未部署**（用户指示先本地看），线上仍为旧版；UF-9~14 待人类浏览器验收
 
-## 能力地图（已商定，未实现）
-规格 `specs/2026-11-14-ability-map/`，状态「待执行方案口令」。**规格未放行前不写实现代码**。
+## 能力地图（T1–T3 已实现，T4–T8 待后续批次）
+规格 `specs/2026-11-14-ability-map/`。首批 T1→T3 形成最小可体验闭环，证据见 validation.md 第 1b 节。
+- **三态视图**：`switchView` 支持 `today / ability / plan`；第三个 Tab「能力地图」，
+  显隐由 `#resultView` 的 `view-*` class 控制；切到 ability 时调用 `mountAbilityPanel()` 刷新
+- **开场问卷**：`#abilityOnboarding` 首次访问显示（作答或跳过均不再弹），
+  复用 `.option-group` 范式，**不占 4 步表单**；结果只进 `wenkele_ability`，不参与 `PlanGen`（C3）
+- **六边形**：原生 SVG，6 轴 `臂力/背力/腿力/腰力/气力/恒力`；pending 显示「待点亮」不填 0；
+  恒力来自行为数据、口径与其余 5 轴不同；报告木桶排除恒力（Replan 1）
+- **段位阈值**按 `exerciseLibrary` 真实节点总数 28 校准为 `[0,2,5,8,12,16,20,24,28]`，顶层可达
+- **脚本顺序**：data → db → tracker → tracker-ui → today-view → ability → ability-ui → app
+- 尚未实现：T4 段位节点 UI / T5 周期自测 / T6 总结报告 / T7 埋点 / T8 全量文档收尾
 - 两套命名：主线 9 层分层次段位（顶层「引力谈判专家」）；六边形 6 轴用游戏面板式 2 字属性名
   `臂力/背力/腿力/腰力/气力/恒力`（恒力来自行为数据，口径与其余 5 轴不同）
 - 开场问卷：俯卧撑/深蹲/平板 3 题 A/B/C/D 范围选项，可跳过，只定能力图初始形态，**不参与 PlanGen**

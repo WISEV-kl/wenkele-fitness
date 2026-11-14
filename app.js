@@ -314,9 +314,11 @@ const FitnessApp = {
       this.state.daysSinceLast = WenKeleTracker.checkReturnVisit();
       WenKeleTracker.track('form_start', {});
     }
-    // T9：双视图 Tab + 回访直达（打开即回到当前方案的今日训练）
+    // T9：视图 Tab + 回访直达（打开即回到当前方案的今日训练）
     this.bindViewTabs();
     this.restoreLastPlan();
+    // T2：开场能力问卷（首次访问才显示）
+    if (typeof WenKeleAbilityUI !== 'undefined') WenKeleAbilityUI.mountOnboarding();
   },
 
   // ---- T9 双视图切换 ----
@@ -336,13 +338,17 @@ const FitnessApp = {
     const resultView = document.getElementById('resultView');
     const tabs = document.getElementById('viewTabs');
     if (!resultView || !tabs) return;
-    const target = view === 'plan' ? 'view-plan' : 'view-today';
-    resultView.classList.remove('view-today', 'view-plan');
-    resultView.classList.add(target);
+    const valid = ['today', 'ability', 'plan'];
+    const name = valid.includes(view) ? view : 'today';
+    resultView.classList.remove('view-today', 'view-ability', 'view-plan');
+    resultView.classList.add('view-' + name);
     tabs.querySelectorAll('.view-tab').forEach(b => {
-      b.classList.toggle('active', b.dataset.view === (view === 'plan' ? 'plan' : 'today'));
+      b.classList.toggle('active', b.dataset.view === name);
     });
-    this.state.currentView = target;
+    this.state.currentView = name;
+    if (name === 'ability' && typeof WenKeleAbilityUI !== 'undefined') {
+      WenKeleAbilityUI.mountAbilityPanel();
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
 
