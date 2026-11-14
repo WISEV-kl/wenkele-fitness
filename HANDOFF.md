@@ -4,7 +4,9 @@
 > 只写「当前状态 / 下一条命令 / 不能碰什么 / 环境陷阱」，**不写历史、不复制规格**。
 > 每完成一批工作更新本文件；本文件与代码同仓，随 git 版本化。
 
-**更新**：2026-11-15　|　**基线提交**：`7e8447f`　|　**失效条件**：下一批交付后未更新本文件即失效
+**更新**：2026-11-15　|　**代码基线**：`7e8447f`　|　**文档 HEAD**：`47583c9`　|　**失效条件**：下一批交付后未更新本文件即失效
+
+> 历史决策与「为什么」查 **`DECISIONS.md`**（含矛盾/过期检查）；本文件只管「现在与下一步」。
 
 ---
 
@@ -14,7 +16,9 @@
 2. **读本文件**（状态真源）
 3. 需要改代码时再读 `CLAUDE.md`（L1 结构地图，119 行）
 4. **只按指针读单份规格**，不要通读 `specs/` 全套（1037 行）或全部代码（7408 行）
-5. 历史决策若需追溯：先查 git log（`--oneline` 提交信息很完整），再查 `.workbuddy/memory/2026-08-19.md`
+5. 要追溯「为什么这样定 / 当时否定了什么」→ 读 `DECISIONS.md`；
+   要找某决策落在哪次提交 → `git log --oneline`（提交信息含决策摘要）；
+   环境经验才查 `.workbuddy/memory/2026-08-19.md`
 
 ---
 
@@ -92,6 +96,7 @@ for t in test_data.js test_e2e.js test_timeline.js test_tracker.js \
 | 想知道 | 去哪 |
 |--------|------|
 | 项目结构 / 模块契约 / 测试命令 | `CLAUDE.md` |
+| 历史决策、依据、被否定的方案、过期检查 | `DECISIONS.md` |
 | 训练闭环 P0 与增量 C 的决策 | `specs/2026-11-13-training-loop/{requirements,plan,validation}.md` + `addendum-c-ui-restructure.md` |
 | 能力地图规格、命名定稿、验收 | `specs/2026-11-14-ability-map/{requirements,naming,plan,validation}.md` |
 | 已实现证据与 Replan 记录 | 各规格 `validation.md` + `git log --oneline` |
