@@ -2,6 +2,9 @@
 
 纯前端静态站（门面页 + 应用页并存，B 方案）+ Supabase 云端同步 + Vercel 部署
 
+> **新会话入口：`HANDOFF.md`**（当前状态 / 下一条命令 / 铁律 / 环境陷阱 / 指针表）。
+> 本文件是 GEB L1 结构地图；`HANDOFF.md` 是跨会话状态快照，两者不重复内容。
+
 <directory>
 fitness-coach/ - 应用根目录（无子目录，扁平结构）
 </directory>

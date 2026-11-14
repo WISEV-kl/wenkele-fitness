@@ -1,0 +1,108 @@
+# HANDOFF — 新会话从这里开始
+
+> **唯一目的**：让一个全新会话不读聊天历史就能继续干活。
+> 只写「当前状态 / 下一条命令 / 不能碰什么 / 环境陷阱」，**不写历史、不复制规格**。
+> 每完成一批工作更新本文件；本文件与代码同仓，随 git 版本化。
+
+**更新**：2026-11-15　|　**基线提交**：`7e8447f`　|　**失效条件**：下一批交付后未更新本文件即失效
+
+---
+
+## 0. 启动协议（照做，别重新探索）
+
+1. 已自动注入：`AGENTS.md`（宪法）、`~/.workbuddy/SOUL.md|IDENTITY.md|USER.md`、工作区 `MEMORY.md` —— 不必再读
+2. **读本文件**（状态真源）
+3. 需要改代码时再读 `CLAUDE.md`（L1 结构地图，119 行）
+4. **只按指针读单份规格**，不要通读 `specs/` 全套（1037 行）或全部代码（7408 行）
+5. 历史决策若需追溯：先查 git log（`--oneline` 提交信息很完整），再查 `.workbuddy/memory/2026-08-19.md`
+
+---
+
+## 1. 当前状态（一句话）
+
+能力地图**第一批 T1–T3 已实现并提交**（`7e8447f`）：开场问卷 → 六边形面板最小闭环。
+**T4–T8 待做**；**线上未部署**（公开链接仍是补齐规格前的旧版）；**浏览器手工验收未完成**。
+
+---
+
+## 2. 下一条命令（可直接执行）
+
+```bash
+cd C:/Users/86195/WorkBuddy/2026-08-19-16-54-59/fitness-coach
+git status --short                    # 应为空
+node test_ability.js && node test_ability_ui.js   # 快速确认基线
+```
+
+要继续做 T4–T8，先读 `specs/2026-11-14-ability-map/plan.md` 的 T4 起，
+逐组实现 → 对照同目录 `validation.md` 验收 → 一组一提交。
+
+---
+
+## 3. 三个未完结事项（任务状态原本只在工具里，此处落盘）
+
+| # | 事项 | 状态 |
+|---|------|------|
+| 1 | **能力地图 T4–T8**：段位节点 UI / 周期自测 / 总结报告 / 埋点 / 全量收尾 | 等待用户发话继续 |
+| 2 | **重新部署线上**：当前公开链接是旧版，未包含训练闭环、双视图、能力地图 | 用户明确「先不同步等我指示」，**不得擅自部署** |
+| 3 | **浏览器手工验收 UF-1~UF-14**：本环境无 jsdom/Playwright/puppeteer | 需人类在本地 `http://127.0.0.1:8899/app.html` 完成 |
+
+---
+
+## 4. 铁律（碰之前先确认）
+
+- **不部署**、**不 push GitHub**、**不检索网络资料**（资料检索授权全程未给）
+- **不追问确认**：用户明确「我说执行方案时执行，不要问了」
+- 品牌名 **温可乐健身**，勿改回 Qiaomu / Equilibrium
+- `index.html`（门面）+ `data.js`/`db.js`/`vercel.json` 属保护范围，非必要不动
+- 前台**禁止出现循证术语**（容量/RPE/一致性/相对力量）；能力数据**绝不参与 `PlanGen`**
+- 自测一律**次最大努力**，青少年/中老年/产后禁用极限负重
+- 新模块走独立文件，`app.js` 已 1131 行，禁止继续膨胀
+- 按 SDD：**规格先于代码**，缺陷暴露规格缺口时先改 `requirements.md` 再修代码
+
+---
+
+## 5. 环境陷阱（踩过，别重踩）
+
+| 陷阱 | 正确做法 |
+|------|---------|
+| 本地 8899 常掉到 502 | `python -m http.server 8899 --bind 127.0.0.1` 重启（后台） |
+| 线上链接裸 curl 403 | 正常：sites 通道靠 `?sharecode=` + `__wb_rsc` Cookie 会话鉴权，浏览器带 Cookie 即 200 |
+| `workbuddy_cloudstudio_deploy` 已不可用 | 用 `workbuddy_sites_deploy` |
+| vm 里 `const X` 不挂 ctx | 运行时验证须追加 `;this.X=X` 显式导出（已踩 3 次） |
+| 静态 grep 断言假阴性 | 剥离注释后再查代码，否则注释里的类名会命中 |
+| 无浏览器自动化 | 用轻量 DOM 桩 + 运行时渲染验证，诚实标注「像素证据待人类」 |
+| 六边形/打卡 UI 可能静默跳过挂载 | 跑 `test_mount_contract.js` 与 `test_ability_ui.js` 结构契约 |
+| 记忆文件未被 git 跟踪 | 工作区根不是 git 仓库；关键状态必须写进本文件（在项目仓库内） |
+
+---
+
+## 6. 一键全量验证
+
+```bash
+for t in test_data.js test_e2e.js test_timeline.js test_tracker.js \
+         test_tracker_ui.js test_mount_contract.js test_today_view.js \
+         test_ability.js test_ability_ui.js; do node $t || break; done
+```
+九套全绿为基线；另查 8 个 JS 语法与 CSS 花括号平衡。
+
+---
+
+## 7. 指针表（按需读，不要全读）
+
+| 想知道 | 去哪 |
+|--------|------|
+| 项目结构 / 模块契约 / 测试命令 | `CLAUDE.md` |
+| 训练闭环 P0 与增量 C 的决策 | `specs/2026-11-13-training-loop/{requirements,plan,validation}.md` + `addendum-c-ui-restructure.md` |
+| 能力地图规格、命名定稿、验收 | `specs/2026-11-14-ability-map/{requirements,naming,plan,validation}.md` |
+| 已实现证据与 Replan 记录 | 各规格 `validation.md` + `git log --oneline` |
+| 环境经验、失败路径 | `.workbuddy/memory/2026-08-19.md`（工作区根下，**不在 git**） |
+| GitHub / Vercel 步骤 | `DEPLOY.md` |
+
+**提交链**：`1c33f25`(时间预算+循证) → `df4395a`/`a4c5c1d`(P0 规格/实现) → `b942508`(双视图) → `3fee45d`(能力地图规格) → `7e8447f`(T1–T3)
+
+---
+
+## 8. 执行前必须主动提醒用户的 3 件事
+1. **8(6)** 纯本地无云端 / 分享卡边界（用户：「待定，在真正执行时提醒我」）
+2. **资料检索授权**：一手循证标准 + 竞品机制 + 网络梗灵感池，全程未授权
+3. **上线时机**：线上仍是旧版，是否同步需另行请示
