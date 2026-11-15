@@ -34,6 +34,10 @@
 Keep 调研给出 10 条待改项，建议先做低风险留存项（请假护盾 / 阶段总结 UI / 单动作替换），
 再动会改公开契约的动作难度标签与周内轮转。
 
+**体型方向路由规格已定稿**（`specs/2026-11-15-body-goal-routing/`，状态「待执行方案口令」）：
+男生选性别后不出现方向题、内部自动宽肩窄腰；女生浮现减脂/塑形/增肌三选一；
+Step 1 训练目标自动派生隐藏。**仍零实现代码**。执行时务必先修 `makePlanId` 纳入 bodyGoal（防串台）。
+
 ---
 
 ## 2. 下一条命令（可直接执行）
@@ -103,6 +107,7 @@ for t in test_data.js test_e2e.js test_timeline.js test_tracker.js \
 | 想知道 | 去哪 |
 |--------|------|
 | 项目结构 / 模块契约 / 测试命令 | `CLAUDE.md` |
+| 体型方向路由规格（男宽肩窄腰 / 女三分类） | `specs/2026-11-15-body-goal-routing/` |
 | 历史决策、依据、被否定的方案、过期检查 | `DECISIONS.md` |
 | 训练闭环 P0 与增量 C 的决策 | `specs/2026-11-13-training-loop/{requirements,plan,validation}.md` + `addendum-c-ui-restructure.md` |
 | 能力地图规格、命名定稿、验收 | `specs/2026-11-14-ability-map/{requirements,naming,plan,validation}.md` |

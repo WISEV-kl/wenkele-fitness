@@ -39,6 +39,7 @@ PLAN.md - 产品化计划书（技术方案/功能路线图/部署方案决策�
 DEPLOY.md - GitHub 推送 + Vercel 导入执行清单、验证项与已知约束
 specs/2026-11-13-training-loop/ - 训练记录闭环功能契约（已实现）：requirements/plan/validation + addendum-c
 specs/2026-11-14-ability-map/ - 能力地图功能契约（已商定，待「执行方案」口令）：requirements/plan/validation/naming
+specs/2026-11-15-body-goal-routing/ - 体型方向路由契约（已商定，待「执行方案」口令）：requirements/plan/validation
 </config>
 
 法则: 极简·稳定·导航·版本精确
@@ -109,6 +110,19 @@ specs/2026-11-14-ability-map/ - 能力地图功能契约（已商定，待「执
 - 周期自测与总结报告默认 4 周；>8 周以最新自测为基线；报告用户点才生成，木桶提示只在此处
 - 硬约束：前台禁循证术语 / 能力数据与打卡数据分离 / 次最大努力禁 1RM / 不部署 / 不检索网络资料 / 新增模块 `ability.js` + `ability-ui.js`
 - 执行前须提醒用户 3 件事：8(6) 纯本地边界、资料检索授权、上线时机（见 validation.md 第 7 节）
+
+## 体型方向路由（规格已商定，未实现）
+规格 `specs/2026-11-15-body-goal-routing/`，状态「待执行方案口令」。**未写实现代码**。
+- 男生选性别后**不出现方向题**，内部自动 `bodyGoal='v_taper'`（宽肩窄腰）；
+  女生选性别后在性别字段下方浮现 `减脂 / 塑形 / 增肌` 三选一，必填不预选
+- Step 1「训练目标」由方向自动派生并隐藏，避免「减脂」被问两遍
+- 数据契约：`state.form.bodyGoal` ∈ `v_taper|cut|tone|build|null`；
+  **`makePlanId` 的 hash 必须纳入 bodyGoal**，否则换方向会共用 planId 导致打卡串台
+- 共用一套 `PlanGen`/`NutritionGen`，只传三参数（热量方向/部位权重/文案）；
+  热量沿用 `data.js` 现有 `calorieAdjust` 与 `minCalories`，不引入新常量
+- 健康下限守卫：BMI < 18.5 且 cut → 转维持并提示（依据中科院样本理想 BMI 17.87 < 18.5）
+- 与旧决策冲突已在 `requirements.md` 第 6 节显式记录：男生由「用户自选」改为「系统自动」，
+  属人类新决策取代旧决策，非实现缺陷
 
 ## 测试
 ```
