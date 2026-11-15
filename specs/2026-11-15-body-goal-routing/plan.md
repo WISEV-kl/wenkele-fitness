@@ -1,7 +1,21 @@
 # 体型方向路由 — 实施计划
 
-> 依赖 `requirements.md`。**收到「执行方案」口令后**按 T1→T6 逐组实现，
+> ⏸ **执行暂停（2026-11-16 00:25，用户「暂停 整理好现在的任务 下次再继续」）**
+> **T1 / T2 / T3 已完成；T4 代码已落地但只做了回归验证，未做该组的专项验收；T5 / T6 未开始。**
+> 下次从下方「续做入口」开始，不要重做 T1–T3。
+>
+> 依赖 `requirements.md`。口令已收到（2026-11-16「开始执行」），按 T1→T6 逐组实现，
 > 每组对照 `validation.md` 验收再进下一组。顺序不可颠倒：T1 的数据契约是共同前置。
+
+## 续做入口（下次第一条命令）
+
+```bash
+cd C:/Users/86195/WorkBuddy/2026-08-19-16-54-59/fitness-coach
+git status --short              # 应为空（暂停前已提交 WIP）
+for t in test_*.js; do node $t || break; done   # 十套全绿，确认基线
+```
+
+然后继续 **T4 专项验收 → T5 → T6**，详见下节「暂停时状态」。
 
 ---
 
@@ -22,8 +36,8 @@ WenKeleBodyGoal
   ├─ VALUES = ['v_taper','cut','tone','build']
   ├─ LABELS = { cut:'减脂', tone:'塑形', build:'增肌' }   // v_taper 不显示
   ├─ deriveFromGender(gender)      // male → 'v_taper'; female → null（待用户选）
-  ├─ deriveGoal(bodyGoal)          // → muscle / fatloss
-  ├─ getParams(bodyGoal)           // → { heat, focus, goal } 三参数
+  ├─ deriveGoal(bodyGoal)          // → muscle / fatloss（只用于选训练体系）
+  ├─ getParams(bodyGoal)           // → { goal, heat, focus }；heat ∈ maintain|deficit|surplus
   ├─ isHealthyForCut(bmi)          // BMI < 18.5 → false
   └─ validate(value)               // 取值域校验
 ```
@@ -34,8 +48,11 @@ WenKeleBodyGoal
 - `result.bodyGoal` 写入快照
 - `db.js` 的 `extractSummary` 增加 `bodyGoal`
 
-**Finish condition**：`test_body_goal.js` 覆盖取值域、性别派生、goal 派生、参数映射、
-BMI 18.5 边界、同一输入换方向产生不同 planId，全绿；本组不改 DOM。
+**Finish condition**：`test_body_goal.js` 覆盖取值域、性别派生、goal/heat 双参数派生、
+参数映射、BMI 18.5 边界、同一输入换方向产生不同 planId，全绿；本组不改 DOM。
+
+> T4 的 `NutritionGen.buildPlan` 第 4 参数 `heat` 为**可选**，不传时维持旧行为，
+> 这是 Replan 1 的落地约束，也是旧测试全绿的前提。
 
 ---
 
@@ -107,6 +124,48 @@ BMI 18.5 边界、同一输入换方向产生不同 planId，全绿；本组不�
 - **不部署**（C12）
 
 ---
+
+## 暂停时状态（2026-11-16 00:25，供下次会话精确续做）
+
+### 已完成
+- **T1 数据契约**：`body-goal.js`（90 行，方向取值域 / goal+heat 双参数 / 部位权重 / BMI 18.5 守卫 /
+  旧方案兼容）；`state.form.bodyGoal`；**`makePlanId` 已纳入 bodyGoal**（三方向实测产生三个不同 ID）；
+  `result.bodyGoal`；`db.js extractSummary.bodyGoal`；`test_body_goal.js` **34 断言全绿**
+- **T2 条件浮现**：`app.html` 的 `#bodyGoalField`（静态存在、hidden 切换，保证事件委托已绑定）、
+  `#goalField` id；`app.js` 的 `onGenderChange(gender, opts)` / `restoreBodyGoal(result)` /
+  `validateStep(0)` 女生必填；`styles.css` hidden 规则；**运行时 DOM 桩验证三态与切换清值通过**
+- **T3 目标派生**：`applyDerivedGoal()` 在 showStep(index>=1) 调用、隐藏目标字段、
+  `validateStep(1)` 改校验派生值、`renderReview` 增「训练方向」行；
+  **四类方向派生与隐藏、回顾页无空值、无方向时向后兼容均验证通过**
+- **T4 代码已写完**（但只跑了回归，未做专项验收）：
+  `getDayExercises(..., params)` + `applyFocus()` 追加高权重肌群（不删改既有动作）；
+  `buildWeeklyPlan(..., params)` 透传；
+  `NutritionGen.buildPlan(user, tdee, bmi, heat)` 第 4 参数**可选**（不传时旧行为不变）、
+  macroKey 跟 heat、`deficitBlocked` 标记；`generate()` 取 `bgParams` 接线；
+  结果页 `goalCard`（女生显示正式分类名、健康守卫提示）+ `.goal-card` CSS
+
+### 暂停前修复的两个真实缺陷（勿回退）
+1. `goalLabel` 与 `buildResultHTML` 已有变量**重名导致 SyntaxError** → 改名 `bodyGoalLabel`
+2. `buildResultHTML` 硬依赖 `WenKeleBodyGoal`，旧测试桩未加载新脚本导致
+   `test_mount_contract.js` 崩 → 产品侧加 `typeof !== 'undefined'` 降级，
+   测试桩补加载 `body-goal.js`
+
+### 暂停前验证证据
+- 9 个 JS 语法 OK；CSS 487/487 平衡；**十套测试全绿**（含新增 `test_body_goal.js`）
+- 本地 `/app.html` 与 `/body-goal.js` 均 HTTP 200
+- 工作区干净（WIP 已提交）
+
+### 尚未做（下次续做清单）
+1. **T4 专项验收**：`validation.md` 的 A1–A10 中本组部分；
+   补 `test_body_goal_engine.js` 覆盖 4 类方向的 `weeklyPlan` 动作侧重差异、
+   heat 三分支热量、BMI<18.5 减脂守卫、不传 params/heat 时旧行为不变
+2. **UF-2/3/4/6/9 等浏览器用户流**（本环境无浏览器自动化，需人类）
+3. **T5**：`test_body_goal_ui.js` 静态门禁（禁「瘦某部位」等）、
+   `restoreLastPlan()` 调 `restoreBodyGoal(result)`、旧方案兼容验证
+4. **T6**：`validation.md` 填实际证据、`CLAUDE.md`/`HANDOFF.md`/`DECISIONS.md` 同步、提交
+
+> ⚠️ `restoreBodyGoal()` 已实现但**尚未被调用** —— T5 必须在 `restoreLastPlan()` 里接上，
+> 否则回访直达时方向不会还原。这是当前最明显的悬空点。
 
 ## Replan 触发条件
 - 若 `getDayExercises` 加权重后与现有 focus 关键词逻辑冲突 → 先修规格再改代码

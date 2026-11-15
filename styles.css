@@ -2280,6 +2280,29 @@ body {
 .ab-axis-row.is-pending .ab-axis-name { color: var(--text-3); }
 .ab-axis-note { font-size: 12px; color: var(--text-3); margin-top: 6px; }
 
+/* 体型方向条件块与派生隐藏字段：hidden 属性优先于 .field 的 display */
+#bodyGoalField[hidden], #goalField[hidden] { display: none; }
+
+/* 结果页方向卡片 */
+.goal-card { border-left: 4px solid var(--primary); }
+.goal-name { font-size: 20px; font-weight: 700; color: var(--primary-dark); }
+.goal-warning {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--accent-light);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.7;
+  color: #92400e;
+}
+.goal-warning i { margin-right: 6px; }
+
+#bodyGoalField .option-group { grid-template-columns: repeat(3, 1fr); }
+
+@media (max-width: 480px) {
+  #bodyGoalField .option-group { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 767px) {
   .ab-onboarding { padding: 18px; }
   .ab-options { grid-template-columns: repeat(2, 1fr); }

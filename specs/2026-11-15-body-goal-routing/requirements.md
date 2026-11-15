@@ -46,16 +46,24 @@
 改为校验派生结果存在。男生同样派生。
 
 ### 2.3 方向 → 参数映射（共用一套引擎，不写四套）
-| bodyGoal | 显示 | 派生 goal | 热量方向 | 部位权重 |
+| bodyGoal | 显示 | 派生 goal（选体系） | heat（选热量） | 部位权重 |
 |---|---|---|---|---|
-| `v_taper` | 不显示（男，自动） | `muscle` | 维持 | 肩/背**高**、腿中、胸中；不堆腿围、不追大围度 |
-| `cut` | 减脂（女） | `fatloss` | 缺口 | 全身复合＋体态 |
-| `tone` | 塑形（女） | `muscle` | 维持 | 均衡＋在意部位 |
-| `build` | 增肌（女） | `muscle` | 盈余 | 肩背/臀腿**高** |
+| `v_taper` | 不显示（男，自动） | `muscle` | `maintain` | 肩/背**高**、腿中、胸中；不堆腿围、不追大围度 |
+| `cut` | 减脂（女） | `fatloss` | `deficit` | 全身复合＋体态 |
+| `tone` | 塑形（女） | `muscle` | `maintain` | 均衡＋在意部位 |
+| `build` | 增肌（女） | `muscle` | `surplus` | 肩背/臀腿**高** |
+
+> **Replan 1（2026-11-16，执行前复核发现）**：原规格让 `tone`/`v_taper` 派生 `goal='muscle'`
+> 却要求热量「维持」，但现有 `NutritionGen` 中 `goal==='muscle'` 走 `tdee+250` 盈余分支，
+> 二者冲突。修正为**解耦两个参数**：`goal` 只用于 `PlanGen.getSystem` 选训练体系，
+> 新增 `heat` 独立决定热量与宏量模式。`NutritionGen.buildPlan(f, tdee, bmi, heat)` 增加
+> 第 4 个**可选**参数：不传时行为与旧版完全一致（旧测试保护），传时按 heat 选分支。
+> 仍沿用 `data.js` 现有 `calorieAdjust` 与 `minCalories`，不引入新常量。
 
 - 热量数值**沿用 `data.js` 现有 `calorieAdjust` 分支与 `minCalories` 下限**，不引入新参数
   （「200–300 kcal 小缺口」是 C 级教练经验值，仅作原则描述，不采纳为新算法常量）
-- `getDayExercises` 增加部位权重参数，用于动作侧重；`NutritionGen` 沿用现有 goal 分支
+- `getDayExercises` 增加部位权重参数，用于动作侧重；`NutritionGen` 按 heat 选分支，
+  **不传 params/heat 时行为完全不变**（C13 回归门禁）
 
 ### 2.4 数据契约（最关键）
 - `state.form.bodyGoal`：`'v_taper' | 'cut' | 'tone' | 'build' | null`

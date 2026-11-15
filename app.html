@@ -122,6 +122,31 @@
             </label>
           </div>
         </div>
+        <!-- 体型方向：仅女生可见；静态存在以保证 option-group 事件委托已绑定 -->
+        <div class="field" id="bodyGoalField" hidden>
+          <label>训练方向 <span class="field-required">必填</span></label>
+          <div class="option-group" data-field="bodyGoal">
+            <label class="option-card">
+              <input type="radio" name="bodyGoal" value="cut">
+              <span class="option-icon"><i class="fas fa-feather"></i></span>
+              <span class="option-label">减脂</span>
+              <span class="option-desc">降低体脂，保留肌肉</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="bodyGoal" value="tone">
+              <span class="option-icon"><i class="fas fa-seedling"></i></span>
+              <span class="option-label">塑形</span>
+              <span class="option-desc">体重基本不变，改善线条</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="bodyGoal" value="build">
+              <span class="option-icon"><i class="fas fa-dumbbell"></i></span>
+              <span class="option-label">增肌</span>
+              <span class="option-desc">增加肌肉量，练出曲线</span>
+            </label>
+          </div>
+          <p class="field-hint"><i class="fas fa-info-circle"></i> 方向决定训练侧重与饮食安排，可随时更换。</p>
+        </div>
       </div>
 
       <!-- Step 2: 训练设置 -->
@@ -159,7 +184,7 @@
             </label>
           </div>
         </div>
-        <div class="field">
+        <div class="field" id="goalField">
           <label>训练目标</label>
           <div class="option-group" data-field="goal">
             <label class="option-card">
@@ -443,6 +468,7 @@
 <script src="today-view.js"></script>
 <script src="ability.js"></script>
 <script src="ability-ui.js"></script>
+<script src="body-goal.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

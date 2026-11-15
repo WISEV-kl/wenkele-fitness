@@ -106,7 +106,7 @@ const PlanGen = {
   },
 
   // 选择训练日的动作
-  getDayExercises(dayFocus, scenario, specialCondition) {
+  getDayExercises(dayFocus, scenario, specialCondition, params) {
     const exercises = [];
     const isGym = scenario === 'gym' || scenario === 'mixed';
     const isHome = scenario === 'home_none' || scenario === 'home_simple' || scenario === 'mixed';
@@ -190,7 +190,28 @@ const PlanGen = {
       PlanGen.adaptForSpecial(exercises, specialCondition, isGym);
     }
 
+    // T4：按体型方向补足高优先肌群（只追加、不删改既有动作，保证旧行为不变）
+    if (params && params.focus) PlanGen.applyFocus(exercises, params.focus, isGym, dayFocus);
+
     return exercises.slice(0, 5);
+  },
+
+  // 部位侧重：把权重 >=2 且当日尚未覆盖的肌群追加到动作列表末尾。
+  // 不传 params 时完全不执行 —— 旧测试与旧行为零影响（C13）。
+  applyFocus(exercises, focus, isGym, dayFocus) {
+    if (!exercises.length || (dayFocus || '').includes('休息')) return;
+    const nameToKey = {
+      '胸部': 'chest', '背部': 'back', '腿部': 'legs',
+      '肩部': 'shoulders', '核心': 'core', '有氧与体能': 'cardio'
+    };
+    const present = new Set(exercises.map(e => nameToKey[e.group]).filter(Boolean));
+    const high = Object.keys(focus).filter(k => focus[k] >= 2 && !present.has(k)).slice(0, 2);
+    high.forEach(key => {
+      const lib = FITNESS_DATA.exerciseLibrary[key];
+      if (!lib) return;
+      const pool = isGym ? (lib.gym || []) : (lib.home || []);
+      if (pool.length) exercises.push({ group: lib.name, ...pool[0] });
+    });
   },
 
   // 特殊人群动作替换
@@ -226,12 +247,12 @@ const PlanGen = {
   },
 
   // 完整周计划
-  buildWeeklyPlan(system, scenario, specialCondition) {
+  buildWeeklyPlan(system, scenario, specialCondition, params) {
     return system.schedule.map(day => ({
       day: day.day,
       focus: day.focus,
       duration: day.duration,
-      exercises: PlanGen.getDayExercises(day.focus, scenario, specialCondition)
+      exercises: PlanGen.getDayExercises(day.focus, scenario, specialCondition, params)
     }));
   }
 };
@@ -240,14 +261,24 @@ const PlanGen = {
 // 营养方案生成引擎
 // ============================================================
 const NutritionGen = {
-  buildPlan(user, tdeeValue, bmiValue) {
+  // heat 为可选第 4 参数（Replan 1）：不传时完全沿用旧 goal 分支，旧测试零影响
+  buildPlan(user, tdeeValue, bmiValue, heat) {
     const goal = user.goal;
     const data = FITNESS_DATA.nutrition;
 
-    // 目标热量
+    // 目标热量：heat 解耦「体系选择」与「热量模式」；不传时走旧逻辑
     let targetCal;
     let calDesc;
-    if (goal === 'muscle') { targetCal = tdeeValue + 250; calDesc = data.calorieAdjust.muscle; }
+    const blocked = heat === 'deficit' && WenKeleBodyGoal.shouldBlockDeficit(user.bodyGoal, bmiValue);
+    const mode = blocked ? 'maintain' : heat;
+
+    if (mode === 'maintain') { targetCal = tdeeValue; calDesc = data.calorieAdjust.maintain; }
+    else if (mode === 'surplus') { targetCal = tdeeValue + 250; calDesc = data.calorieAdjust.muscle; }
+    else if (mode === 'deficit') {
+      targetCal = bmiValue >= 28 ? tdeeValue - 600 : tdeeValue - 400;
+      calDesc = bmiValue >= 28 ? data.calorieAdjust.fast_fatloss : data.calorieAdjust.fatloss;
+    }
+    else if (goal === 'muscle') { targetCal = tdeeValue + 250; calDesc = data.calorieAdjust.muscle; }
     else if (goal === 'fatloss') { targetCal = bmiValue >= 28 ? tdeeValue - 600 : tdeeValue - 400; calDesc = bmiValue >= 28 ? data.calorieAdjust.fast_fatloss : data.calorieAdjust.fatloss; }
     else { targetCal = tdeeValue; calDesc = data.calorieAdjust.maintain; }
 
@@ -255,8 +286,10 @@ const NutritionGen = {
     const minCal = user.gender === 'male' ? data.minCalories.male : data.minCalories.female;
     if (targetCal < minCal) targetCal = minCal;
 
-    // 宏量营养素
-    const macroKey = goal === 'muscle' ? 'muscle' : goal === 'fatloss' ? 'fatloss' : 'maintain';
+    // 宏量营养素：传入 heat 时按热量模式选，否则沿用旧 goal 口径
+    const macroKey = mode === 'surplus' ? 'muscle' : mode === 'deficit' ? 'fatloss'
+      : mode === 'maintain' ? 'maintain'
+      : goal === 'muscle' ? 'muscle' : goal === 'fatloss' ? 'fatloss' : 'maintain';
     const macros = data.macros[macroKey];
     const proteinG = Math.round(user.weightKg * macros.protein.min);
     const proteinMaxG = Math.round(user.weightKg * macros.protein.max);
@@ -268,6 +301,7 @@ const NutritionGen = {
       targetCal: Math.round(targetCal),
       calDesc,
       minCal,
+      deficitBlocked: blocked,   // T4 健康下限守卫：结果页据此提示
       protein: { min: proteinG, max: proteinMaxG, formula: macros.protein },
       fat: { g: fatG, formula: macros.fat },
       carb: { g: carbG, formula: macros.carb },
@@ -294,6 +328,7 @@ const FitnessApp = {
       scenario: null,
       activity: null,
       daysPerWeek: null,
+      bodyGoal: null,   // 体型方向：男自动 v_taper；女由用户选 cut/tone/build
       specialCondition: 'none'
     },
     currentResult: null,   // 当前生成的方案，用于保存
@@ -409,6 +444,8 @@ const FitnessApp = {
         const name = group.dataset.field;
         if (name && e.target.type === 'radio') {
           this.state.form[name] = e.target.value;
+          // T2：性别联动体型方向（男自动 / 女浮现三选一 / 切换清脏值）
+          if (name === 'gender') this.onGenderChange(e.target.value);
         }
       });
     });
@@ -417,6 +454,26 @@ const FitnessApp = {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.nextStep();
     });
+  },
+
+  // ---- T2 体型方向与性别联动 ----
+  onGenderChange(gender, opts) {
+    const field = document.getElementById('bodyGoalField');
+    const keep = opts && opts.keep; // 回访还原时不重置已有方向
+    if (!keep) {
+      this.state.form.bodyGoal = WenKeleBodyGoal.deriveFromGender(gender);
+      document.querySelectorAll('input[name="bodyGoal"]').forEach(r => { r.checked = false; });
+    }
+    if (field) field.hidden = gender !== 'female';
+  },
+
+  // 供回访还原：按 result.bodyGoal 恢复条件块与单选状态
+  restoreBodyGoal(result) {
+    const bg = WenKeleBodyGoal.fromResult(result);
+    this.state.form.bodyGoal = bg;
+    this.onGenderChange(result && result.profile ? result.profile.gender : null, { keep: true });
+    const radio = document.querySelector(`input[name="bodyGoal"][value="${bg}"]`);
+    if (radio) radio.checked = true;
   },
 
   // ---- 表单步骤导航 ----
@@ -432,9 +489,18 @@ const FitnessApp = {
     prev.style.visibility = index === 0 ? 'hidden' : 'visible';
     next.textContent = index === this.getTotalSteps() - 1 ? '生成我的方案 →' : '下一步 →';
     this.updateProgress(index);
+    // T3：训练目标由体型方向自动派生，隐藏该字段，避免「减脂」被问两遍
+    if (index >= 1) this.applyDerivedGoal();
     // 最后一步显示信息回顾
     if (index === this.getTotalSteps() - 1) this.renderReview();
     if (shouldScroll) this.scrollToFormNav();
+  },
+
+  applyDerivedGoal() {
+    const derived = WenKeleBodyGoal.deriveGoal(this.state.form.bodyGoal);
+    if (derived) this.state.form.goal = derived;
+    const field = document.getElementById('goalField');
+    if (field) field.hidden = !!derived;
   },
 
   // 切步后滚到「信息导航栏」而非页面顶部：
@@ -462,6 +528,7 @@ const FitnessApp = {
     add('体重', f.weightKg ? `${f.weightKg} kg` : null);
     add('年龄', f.age ? `${f.age} 岁` : null);
     add('性别', f.gender === 'male' ? '男' : f.gender === 'female' ? '女' : null);
+    add('训练方向', WenKeleBodyGoal.getLabel(f.bodyGoal) || '宽肩窄腰');
     add('训练经验', f.experience ? (FITNESS_DATA.assessment.experienceLevels.find(e => e.value === f.experience) || {}).label : null);
     add('训练目标', f.goal ? (FITNESS_DATA.assessment.goals.find(g => g.value === f.goal) || {}).label : null);
     add('训练场景', f.scenario ? (FITNESS_DATA.assessment.scenarios.find(s => s.value === f.scenario) || {}).label : null);
@@ -528,9 +595,10 @@ const FitnessApp = {
       if (f.weightKg < 30 || f.weightKg > 250) { showError('体重需要在 30-250kg 之间'); return false; }
       if (f.age < 12 || f.age > 90) { showError('年龄需要在 12-90 岁之间'); return false; }
       if (!f.gender) { showError('请选择性别'); return false; }
+      if (f.gender === 'female' && !f.bodyGoal) { showError('请选择训练方向'); return false; }
     } else if (step === 1) {
       if (!f.experience) { showError('请选择训练经验'); return false; }
-      if (!f.goal) { showError('请选择训练目标'); return false; }
+      if (!f.goal) { showError('训练方向未就绪，请返回上一步重新选择'); return false; }
       if (!f.scenario) { showError('请选择训练场景'); return false; }
       if (!f.daysPerWeek) { showError('请选择每周可训练天数'); return false; }
     } else if (step === 2) {
@@ -547,14 +615,17 @@ const FitnessApp = {
     const tdee = Calc.tdee(bmr, parseFloat(f.activity));
     const bmiCat = Calc.bmiCategory(bmi);
 
+    // T4：方向 → 三参数（体系 goal / 热量 heat / 部位权重 focus），共用一套引擎
+    const bgParams = WenKeleBodyGoal.getParams(f.bodyGoal);
     const baseSystem = PlanGen.getSystem(f.goal, f.experience, bmi, f.specialCondition);
     const system = PlanGen.applyTimeBudget(baseSystem, f.goal, f.daysPerWeek);
-    const weeklyPlan = PlanGen.buildWeeklyPlan(system, f.scenario, f.specialCondition);
-    const nutrition = NutritionGen.buildPlan(f, tdee, bmi);
+    const weeklyPlan = PlanGen.buildWeeklyPlan(system, f.scenario, f.specialCondition, bgParams);
+    const nutrition = NutritionGen.buildPlan(f, tdee, bmi, bgParams ? bgParams.heat : undefined);
 
     const result = {
       // 确定性 ID：同一组输入生成同一份方案，打卡记录天然共享且保存前后一致
       planId: this.makePlanId(f),
+      bodyGoal: f.bodyGoal,   // 方向随快照保存，供回访还原与历史辨识
       profile: {
         heightCm: f.heightCm, weightKg: f.weightKg, age: f.age, gender: f.gender,
         bmi: bmi.toFixed(1), bmiCat, bmr: Math.round(bmr), tdee: Math.round(tdee),
@@ -729,8 +800,9 @@ const FitnessApp = {
 
   // 确定性方案 ID：基于影响方案内容的输入字段（djb2 变体），不含时间戳
   makePlanId(f) {
+    // C5：bodyGoal 必须入 hash，否则同一用户换方向会共用 planId 导致打卡/历史串台
     const key = [f.heightCm, f.weightKg, f.age, f.gender, f.experience,
-      f.goal, f.scenario, f.activity, f.daysPerWeek, f.specialCondition].join('|');
+      f.goal, f.scenario, f.activity, f.daysPerWeek, f.bodyGoal, f.specialCondition].join('|');
     let h = 5381;
     for (let i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) >>> 0;
     return 'plan_' + h.toString(36);
@@ -788,6 +860,21 @@ const FitnessApp = {
             <p class="advice-note">这是建议，不会自动改动本次方案。若要调整，请返回修改「每周可训练天数」后重新生成。</p>
           </section>`;
       }
+    }
+
+    // T4：方向卡片（男生方向不显示，仅女生显示正式分类名）＋健康下限守卫提示
+    let goalCard = '';
+    const bodyGoalLabel = typeof WenKeleBodyGoal !== 'undefined'
+      ? WenKeleBodyGoal.getLabel(r.bodyGoal) : '';
+    const blocked = r.nutrition && r.nutrition.deficitBlocked;
+    if (bodyGoalLabel || blocked) {
+      goalCard = `
+        <section class="result-card goal-card">
+          <h2><i class="fas fa-bullseye"></i> 训练方向</h2>
+          ${bodyGoalLabel ? `<p class="goal-name">${bodyGoalLabel}</p>` : ''}
+          ${blocked ? `<p class="goal-warning"><i class="fas fa-triangle-exclamation"></i>
+            当前体重已低于健康范围，本次按维持热量安排，未设置热量缺口。如有需要请咨询专业人士。</p>` : ''}
+        </section>`;
     }
 
     // 用户画像卡片
@@ -1088,7 +1175,7 @@ const FitnessApp = {
         </div>
       </section>`;
 
-    return adviceCard + profileCard + weekCard + progressCard + nutritionCard + recoveryCard + specialCard + substituteCard + evidenceCard + safetyCard;
+    return adviceCard + goalCard + profileCard + weekCard + progressCard + nutritionCard + recoveryCard + specialCard + substituteCard + evidenceCard + safetyCard;
   },
 
   // ---- 分享文本 ----

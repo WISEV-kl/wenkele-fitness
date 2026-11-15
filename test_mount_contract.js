@@ -17,6 +17,7 @@ const ctx = {
 ctx.globalThis = ctx;
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('data.js', 'utf8') + '\n; this.FD = FITNESS_DATA;', ctx);
+vm.runInContext(fs.readFileSync('body-goal.js', 'utf8') + '\n; this.WenKeleBodyGoal = WenKeleBodyGoal;', ctx);
 vm.runInContext(fs.readFileSync('app.js', 'utf8') + '\n; this.X = { FitnessApp, PlanGen, Calc, NutritionGen };', ctx);
 
 const { FitnessApp, PlanGen, Calc, NutritionGen } = ctx.X;

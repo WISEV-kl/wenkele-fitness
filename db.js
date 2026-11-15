@@ -86,7 +86,8 @@ const WenKeleDB = {
       targetCal: result.nutrition ? result.nutrition.targetCal : 0,
       split: result.system ? result.system.split : '',
       frequency: result.system ? result.system.frequency : '',
-      days: result.system && result.system.timeBudget ? result.system.timeBudget.days : null
+      days: result.system && result.system.timeBudget ? result.system.timeBudget.days : null,
+      bodyGoal: result.bodyGoal || null
     };
   },
 
