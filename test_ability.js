@@ -30,20 +30,21 @@ function makeCtx() {
 let pass = 0, fail = 0;
 const assert = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL:', m); } };
 
-console.log('=== A3-1 开场问卷 ABCD 映射（只点亮 3 轴）===');
+console.log('=== A3-1 开场问卷 ABCD 映射（Replan 2：5 题点亮 5 轴）===');
 {
   const { A } = makeCtx();
   assert(A.isOnboarded() === false, '初始应为未 onboarding');
-  assert(A.setOnboarding({ push: 'B', squat: 'C', plank: 'B' }) === true, '合法答案应成功');
+  assert(A.setOnboarding({ push: 'B', squat: 'C', plank: 'B', pull: 'A', cardio: 'D' }) === true, '合法答案应成功');
   const axes = A.getAxes();
   const by = Object.fromEntries(axes.map(a => [a.key, a]));
   console.log('  ', axes.map(a => `${a.label}:${a.pending ? '待点亮' : a.value}`).join(' '));
   assert(by.arm.value === 10, '俯卧撑 B → 臂力 10');
   assert(by.leg.value === 14, '深蹲 C → 腿力 14');
   assert(by.waist.value === 10, '平板 B → 腰力 10');
-  assert(by.back.pending === true, '背力应待点亮（不填 0）');
-  assert(by.cardio.pending === true, '气力应待点亮（不填 0）');
+  assert(by.back.value === 6, '引体向上 A → 背力 6');
+  assert(by.cardio.value === 18, '心肺 D → 气力 18');
   assert(by.steady.pending === false, '恒力来自行为数据，不应为 pending');
+  assert(axes.filter(a => a.pending).length === 0, '5 题作答后不应再有长期空白轴');
   assert(A.isOnboarded() === true, '作答后应标记已完成');
   const st = A.getState();
   assert(st.baseline && st.baseline.axes.arm === 10, '首次应写入基线快照');
@@ -54,7 +55,7 @@ console.log('=== A3-2 跳过问卷 / 非法答案 / 幂等 ===');
   const { A } = makeCtx();
   A.skipOnboarding();
   assert(A.isOnboarded() === true, '跳过也算已完成，不重复弹');
-  assert(A.getAxes().filter(a => a.pending).length === 5, '跳过后 5 轴待点亮');
+  assert(A.getAxes().filter(a => a.pending).length === 5, '跳过后 5 条自测轴待点亮');
   assert(A.setOnboarding({ push: 'Z' }) === false, '非法档位应拒绝');
   assert(A.setOnboarding({ push: 'A', squat: 'D', plank: 'C' }) === true, '补测应可覆盖');
   assert(A.getAxes().find(a => a.key === 'arm').value === 6, 'A → 6');

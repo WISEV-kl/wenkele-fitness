@@ -37,6 +37,24 @@ const WenKeleAbilityUI = {
         { g: 'C', range: '1–2 分钟', hint: '能刷条视频' },
         { g: 'D', range: '2 分钟以上', hint: '纹丝不动' }
       ]
+    },
+    {
+      key: 'pull', title: '一口气能做几个标准引体向上？', icon: 'fa-arrow-up',
+      options: [
+        { g: 'A', range: '0 个', hint: '先挂着' },
+        { g: 'B', range: '1–5 个', hint: '能拉起来' },
+        { g: 'C', range: '6–15 个', hint: '有点东西' },
+        { g: 'D', range: '16 个以上', hint: '轻松拿捏' }
+      ]
+    },
+    {
+      key: 'cardio', title: '连续快走或慢跑，多久会明显喘？', icon: 'fa-wind',
+      options: [
+        { g: 'A', range: '不到 5 分钟', hint: '电梯真香' },
+        { g: 'B', range: '5–15 分钟', hint: '能绕小区' },
+        { g: 'C', range: '15–30 分钟', hint: '能跑一圈' },
+        { g: 'D', range: '30 分钟以上', hint: '还能聊天' }
+      ]
     }
   ],
 
@@ -51,7 +69,7 @@ const WenKeleAbilityUI = {
       <div class="ab-card-head">
         <div>
           <h3><i class="fas fa-bolt"></i> 先测一下你的起点</h3>
-          <p>3 道题，选个大概范围就行，不用真去做</p>
+          <p>5 道题，选个大概范围就行，不用真去做</p>
         </div>
         <button type="button" class="ab-skip" id="abSkip">跳过</button>
       </div>

@@ -4,7 +4,7 @@
 > 只写「当前状态 / 下一条命令 / 不能碰什么 / 环境陷阱」，**不写历史、不复制规格**。
 > 每完成一批工作更新本文件；本文件与代码同仓，随 git 版本化。
 
-**更新**：2026-11-15　|　**代码基线**：见 `git log` 中 `feat(ability-map): 第一批 T1-T3` 那条
+**更新**：2026-11-15（含问卷 5 题、滚动修复、训练方案调研）　|　**代码基线**：见 `git log` 中 `feat(ability-map): 第一批 T1-T3` 那条
 **文档 HEAD**：移动目标，一律 `git log -1` 查（本文档刻意不写死 hash）
 **失效条件**：下一批交付后未更新本文件即失效
 
@@ -29,6 +29,8 @@
 能力地图**第一批 T1–T3 已实现并提交**（`git log --oneline` 中 `feat(ability-map): 第一批 T1-T3` 那条）：
 开场问卷 → 六边形面板最小闭环。
 **T4–T8 待做**；**线上未部署**（公开链接仍是补齐规格前的旧版）；**浏览器手工验收未完成**。
+开场问卷已按用户反馈扩为 **5 题**（补引体向上→背力、心肺自评→气力）；表单切步改为滚到进度条。
+训练方案调研已落 skill，**但 `data.js` 推荐算法未改**——需人类裁决后另立规格。
 
 ---
 
@@ -103,6 +105,7 @@ for t in test_data.js test_e2e.js test_timeline.js test_tracker.js \
 | 训练闭环 P0 与增量 C 的决策 | `specs/2026-11-13-training-loop/{requirements,plan,validation}.md` + `addendum-c-ui-restructure.md` |
 | 能力地图规格、命名定稿、验收 | `specs/2026-11-14-ability-map/{requirements,naming,plan,validation}.md` |
 | 已实现证据与 Replan 记录 | 各规格 `validation.md` + `git log --oneline` |
+| 训练方案调研 / 循证对照 / 待改清单 | `~/.workbuddy/skills/qiaomu-fitness-coach/references/popular-programs-review.md`（C/D 级，**未改 data.js**） |
 | 环境经验、失败路径 | `.workbuddy/memory/2026-08-19.md`（工作区根下，**不在 git**） |
 | GitHub / Vercel 步骤 | `DEPLOY.md` |
 

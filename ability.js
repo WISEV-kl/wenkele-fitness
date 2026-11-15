@@ -70,9 +70,10 @@ const WenKeleAbility = {
 
   _validGrade(g) { return Object.prototype.hasOwnProperty.call(this.GRADE_SCORE, g); },
 
-  // 开场问卷：只点亮 3 轴；背力/气力保持 null（待点亮，不填 0）
+  // 开场问卷：点亮 5 条自测轴；恒力来自行为数据，不占问卷题
+  // Replan 2（2026-11-15 用户反馈）：原 3 题导致背力/气力长期空白，改为 5 题
   setOnboarding(answers) {
-    const map = { push: 'arm', squat: 'leg', plank: 'waist' };
+    const map = { push: 'arm', squat: 'leg', plank: 'waist', pull: 'back', cardio: 'cardio' };
     for (const k of Object.keys(map)) {
       if (answers[k] != null && !this._validGrade(answers[k])) return false;
     }

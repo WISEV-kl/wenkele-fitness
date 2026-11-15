@@ -303,7 +303,7 @@ const FitnessApp = {
 
   init() {
     this.bindEvents();
-    this.showStep(0);
+    this.showStep(0, false); // 首次进入停在首屏，不自动滚动
     this.renderSpecialConditions();
     // T4：按最近完成率预选更接近实际的天数（只预选，不自动提交）
     this.applyAdjustmentAdvice();
@@ -422,7 +422,7 @@ const FitnessApp = {
   // ---- 表单步骤导航 ----
   getTotalSteps() { return 4; },
 
-  showStep(index) {
+  showStep(index, shouldScroll = true) {
     this.state.step = index;
     document.querySelectorAll('.form-step').forEach((s, i) => {
       s.classList.toggle('active', i === index);
@@ -434,7 +434,20 @@ const FitnessApp = {
     this.updateProgress(index);
     // 最后一步显示信息回顾
     if (index === this.getTotalSteps() - 1) this.renderReview();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (shouldScroll) this.scrollToFormNav();
+  },
+
+  // 切步后滚到「信息导航栏」而非页面顶部：
+  // 顶部有 hero + sticky 导航，回 top:0 会让用户每次都要手动下滑才能填下一项。
+  scrollToFormNav() {
+    const bar = document.querySelector('.progress-bar');
+    const form = document.getElementById('fitnessForm');
+    const target = bar || form;
+    if (!target) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const header = document.querySelector('.site-header');
+    const offset = (header ? header.getBoundingClientRect().height : 0) + 16;
+    const top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   },
 
   // ---- 回顾已填信息 ----
