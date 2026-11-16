@@ -65,6 +65,12 @@
 - `getDayExercises` 增加部位权重参数，用于动作侧重；`NutritionGen` 按 heat 选分支，
   **不传 params/heat 时行为完全不变**（C13 回归门禁）
 
+> **Replan 2（2026-11-16，T4 专项验收发现）**：初版 `applyFocus` 只「追加未覆盖的高权重肌群」，
+> 但全身训练日已覆盖腿/胸/背/核心，导致增肌与减脂产出的动作**完全相同**，
+> 方向化推荐名存实亡。修正为「高权重肌群稳定排到训练前段（先练重点）＋ 未覆盖才追加」，
+> 只重排与追加、不删改既有动作；不传 params 时仍完全不执行，旧行为零影响。
+> 该缺陷由 `test_body_goal_engine.js` 的「增肌与减脂动作应不同」断言暴露。
+
 ### 2.4 数据契约（最关键）
 - `state.form.bodyGoal`：`'v_taper' | 'cut' | 'tone' | 'build' | null`
 - `result.bodyGoal` 写入方案快照；`result.profile` 保持现有结构

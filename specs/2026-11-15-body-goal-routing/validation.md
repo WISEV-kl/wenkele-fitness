@@ -1,25 +1,34 @@
 # 体型方向路由 — 验收与验证证据
 
-> 状态：**待执行**（收到「执行方案」口令后由实施阶段填写实际命令与输出）
+> 状态：**T1–T6 代码与自动化验收完成（2026-11-16 22:xx）；浏览器手工用户流与人类最终接受待完成**。
 > 原则：可观察、可重复、可反驳，禁止「应该正常」。
 > 本环境无 jsdom / Playwright / puppeteer，浏览器像素证据须由人类（哥）完成。
+> 执行中发生 Replan 1（goal/heat 解耦）与 Replan 2（动作侧重改重排），均已写回 requirements.md。
 
 ---
 
 ## 1. 自动化验收
 
-| 编号 | 命令 / 检查 | 期望 | 实际 |
+| 编号 | 命令 / 检查 | 期望 | 实际（2026-11-16） |
 |------|------------|------|------|
-| A1 | `node -c body-goal.js && node -c app.js` | 退出码 0 | 待测 |
-| A2 | `node test_body_goal.js` | 取值域/派生/映射/BMI 边界/planId 隔离全绿 | 待测 |
-| A3 | `node test_body_goal_ui.js` | 三态显隐、切换清值、必填拦截全绿 | 待测 |
-| A4 | 九套旧测试 | 全绿（回归门禁 C13） | 待测 |
-| A5 | `makePlanId` 隔离测试 | 同输入换方向 → 不同 planId | 待测 |
-| A6 | C1 静态门禁 | 前台无「瘦某部位 / 练成某体型 / 排行榜」 | 待测 |
-| A7 | C6 静态门禁 | `getTotalSteps()` 仍返回 4；`data-step=` 仍 4 处 | 待测 |
-| A8 | CSS 花括号平衡 | BALANCED | 待测 |
-| A9 | `curl` 本地 `/app.html` `/body-goal.js` | 均 200 | 待测 |
-| A10 | `git status --short` | 提交后无输出 | 待测 |
+| A1 | `node -c` × 9 JS | 退出码 0 | ✅ 9 JS OK |
+| A2 | `node test_body_goal.js` | 取值域/双参数/BMI/planId 隔离 | ✅ **34 passed, 0 failed** |
+| A3 | `node test_body_goal_ui.js` | 禁用词门禁/回访还原/旧方案兼容 | ✅ **36 passed, 0 failed** |
+| A3b | `node test_body_goal_engine.js` | 四方向动作差异/heat 三分支/守卫/向后兼容 | ✅ **24 passed, 0 failed** |
+| A4 | 九套旧测试 | 全绿（回归门禁 C13） | ✅ 全绿（85/41/23/58/28/47/40 + data/e2e） |
+| A5 | `makePlanId` 隔离测试 | 同输入换方向 → 不同 planId | ✅ 三方向实测 `plan_e6hxyq` / `plan_1j55i2k` / `plan_o6dfsm` |
+| A6 | C1 静态门禁 | 前台无「瘦某部位 / 练成某体型 / 排行榜」 | ✅ 7 个禁用词在 html/js 均 0 命中 |
+| A7 | C6 静态门禁 | `getTotalSteps()` 仍返回 4；`data-step=` 仍 4 处 | ✅ 断言通过 |
+| A8 | CSS 花括号平衡 | BALANCED | ✅ **487/487** |
+| A9 | `curl` 本地 `/app.html` `/body-goal.js` `/data.js` | 均 200 | ✅ 全 200（服务曾掉至 000，已重启后台常驻） |
+| A10 | `git status --short` | 提交后无输出 | 待本批提交后复核 |
+
+**执行期修复的真实缺陷（均有测试断言守护）**
+1. `goalLabel` 与 `buildResultHTML` 已有变量重名 → SyntaxError，改名 `bodyGoalLabel`（暂停前验证抓到）
+2. 结果页硬依赖 `WenKeleBodyGoal` 导致 `test_mount_contract.js` 崩 → 产品侧 `typeof` 降级 + 测试桩补加载
+3. Replan 1：`tone`/`v_taper` 派生 muscle 却要维持热量 → 解耦 goal/heat 双参数
+4. Replan 2：`applyFocus` 只追加不重排，全身日四方向动作相同 → 改为高权重稳定排序＋未覆盖才追加，
+   由「增肌与减脂动作应不同」断言暴露并守护
 
 ---
 

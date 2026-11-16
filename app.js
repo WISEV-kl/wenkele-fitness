@@ -196,14 +196,18 @@ const PlanGen = {
     return exercises.slice(0, 5);
   },
 
-  // 部位侧重：把权重 >=2 且当日尚未覆盖的肌群追加到动作列表末尾。
-  // 不传 params 时完全不执行 —— 旧测试与旧行为零影响（C13）。
+  // 部位侧重：① 高权重肌群排到训练前段（先练重点）；② 权重>=2 且未覆盖的肌群追加。
+  // 只重排与追加、不删改既有动作；不传 params 时完全不执行 —— 旧行为零影响（C13）。
+  // T4 验收发现：全身日已覆盖主要肌群，仅追加会让四方向动作几乎无差异，故必须重排。
   applyFocus(exercises, focus, isGym, dayFocus) {
     if (!exercises.length || (dayFocus || '').includes('休息')) return;
     const nameToKey = {
       '胸部': 'chest', '背部': 'back', '腿部': 'legs',
       '肩部': 'shoulders', '核心': 'core', '有氧与体能': 'cardio'
     };
+    const weight = (e) => focus[nameToKey[e.group]] || 0;
+    // 稳定排序：高权重靠前，同权重保持原顺序（现代 JS 引擎保证 Array.sort 稳定）
+    exercises.sort((a, b) => weight(b) - weight(a));
     const present = new Set(exercises.map(e => nameToKey[e.group]).filter(Boolean));
     const high = Object.keys(focus).filter(k => focus[k] >= 2 && !present.has(k)).slice(0, 2);
     high.forEach(key => {
@@ -395,6 +399,8 @@ const FitnessApp = {
     const result = cached.result;
     this.state.currentResult = result;
     this.state.currentSavedId = null;
+    // T5：还原体型方向与派生目标，否则回访后表单状态与方案不一致
+    if (typeof WenKeleBodyGoal !== 'undefined') this.restoreBodyGoal(result);
     this.renderResult(result, { planId: cached.planId, restored: true });
     this.switchView('today');
     showToast('已回到你上次的训练计划');
@@ -750,6 +756,8 @@ const FitnessApp = {
       btnSave.classList.add('saved');
       btnSave.innerHTML = '<i class="fas fa-check"></i> 已保存';
     }
+    // T5：历史方案同样还原方向，保证「重新制定方案」时表单状态一致
+    if (typeof WenKeleBodyGoal !== 'undefined') this.restoreBodyGoal(item.plan);
     this.renderResult(item.plan, { planId: item.plan.planId });
     if (item.plan.planId && typeof WenKeleTracker !== 'undefined') {
       WenKeleTracker.saveLastPlan(item.plan.planId, item.plan);
