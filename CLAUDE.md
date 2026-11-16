@@ -18,7 +18,8 @@ data.js - 知识库层（FITNESS_DATA）：评估/训练体系/动作库/营养/
 app.js - 应用逻辑层：Calc + PlanGen（getSystem 按经验定容量 / applyTimeBudget 按天数定分化）+ NutritionGen + FitnessApp
 db.js - 数据持久层：WenKeleDB，方案快照（不可变），Supabase 优先、localStorage 兜底、匿名 ID；摘要含 days
 ability.js - 能力数据层：WenKeleAbility，开场 ABCD / 6 轴能力分 / 自测时间戳 / 4 周到期 / 节点与段位 / 报告数据
-ability-ui.js - 能力 UI 层：WenKeleAbilityUI，开场问卷（T2）+ 原生 SVG 六边形面板（T3）
+ability-ui.js - 能力 UI 层：WenKeleAbilityUI，开场问卷（T2）+ 原生 SVG 六边形（T3）+ 段位与节点（T4）
+ability-report.js - 自测与报告层：WenKeleAbilityReport，周期自测（T5）+ 阶段回顾（T6），从 UI 层拆出守 400 行上限
 tracker.js - 训练状态层：WenKeleTracker，打卡 CRUD / 周聚合 / 连续周数 / 完成率建议 / 5 事件队列（本地 FIFO 500）
 tracker-ui.js - 规划态 UI：WenKeleTrackerUI.mount(result, planId)，进度卡片 / 8 周柱图 / 动作勾选 / 事件委托
 today-view.js - 执行态 UI：WenKeleTodayView.mount(result, planId)，今日训练大卡 / 星期判定 / 整卡勾选 / 双向同步
@@ -38,7 +39,7 @@ test_ability_ui.js - 能力 UI 渲染契约（34 断言：问卷与六边形真�
 PLAN.md - 产品化计划书（技术方案/功能路线图/部署方案决策记录）
 DEPLOY.md - GitHub 推送 + Vercel 导入执行清单、验证项与已知约束
 specs/2026-11-13-training-loop/ - 训练记录闭环功能契约（已实现）：requirements/plan/validation + addendum-c
-specs/2026-11-14-ability-map/ - 能力地图功能契约（已商定，待「执行方案」口令）：requirements/plan/validation/naming
+specs/2026-11-14-ability-map/ - 能力地图功能契约（T1-T8 已实现）：requirements/plan/validation/naming
 specs/2026-11-15-body-goal-routing/ - 体型方向路由契约（T1–T6 已实现）：requirements/plan/validation
 </config>
 
@@ -93,23 +94,22 @@ specs/2026-11-15-body-goal-routing/ - 体型方向路由契约（T1–T6 已实�
 - 「重新制定方案」按钮回表单；回访恢复带 `restored:true`，不重复缓存、不误记 `plan_generated`
 - **未部署**（用户指示先本地看），线上仍为旧版；UF-9~14 待人类浏览器验收
 
-## 能力地图（T1–T3 已实现，T4–T8 待后续批次）
-规格 `specs/2026-11-14-ability-map/`。首批 T1→T3 形成最小可体验闭环，证据见 validation.md 第 1b 节。
+## 能力地图（✅ T1–T8 已实现，2026-11-16）
+规格 `specs/2026-11-14-ability-map/`；证据见其 `validation.md` 第 1b / 1c 节。
 - **三态视图**：`switchView` 支持 `today / ability / plan`；第三个 Tab「能力地图」，
   显隐由 `#resultView` 的 `view-*` class 控制；切到 ability 时调用 `mountAbilityPanel()` 刷新
-- **开场问卷**：`#abilityOnboarding` 首次访问显示（作答或跳过均不再弹），
+- **开场问卷**（5 题）：俯卧撑/深蹲/平板/引体向上/心肺，ABCD 范围选项，可跳过，
   复用 `.option-group` 范式，**不占 4 步表单**；结果只进 `wenkele_ability`，不参与 `PlanGen`（C3）
 - **六边形**：原生 SVG，6 轴 `臂力/背力/腿力/腰力/气力/恒力`；pending 显示「待点亮」不填 0；
   恒力来自行为数据、口径与其余 5 轴不同；报告木桶排除恒力（Replan 1）
-- **段位阈值**按 `exerciseLibrary` 真实节点总数 28 校准为 `[0,2,5,8,12,16,20,24,28]`，顶层可达
-- **脚本顺序**：data → db → tracker → tracker-ui → today-view → ability → ability-ui → app
-- 尚未实现：T4 段位节点 UI / T5 周期自测 / T6 总结报告 / T7 埋点 / T8 全量文档收尾
-- 两套命名：主线 9 层分层次段位（顶层「引力谈判专家」）；六边形 6 轴用游戏面板式 2 字属性名
-  `臂力/背力/腿力/腰力/气力/恒力`（恒力来自行为数据，口径与其余 5 轴不同）
-- 开场问卷：俯卧撑/深蹲/平板 3 题 A/B/C/D 范围选项，可跳过，只定能力图初始形态，**不参与 PlanGen**
-- 周期自测与总结报告默认 4 周；>8 周以最新自测为基线；报告用户点才生成，木桶提示只在此处
-- 硬约束：前台禁循证术语 / 能力数据与打卡数据分离 / 次最大努力禁 1RM / 不部署 / 不检索网络资料 / 新增模块 `ability.js` + `ability-ui.js`
-- 执行前须提醒用户 3 件事：8(6) 纯本地边界、资料检索授权、上线时机（见 validation.md 第 7 节）
+- **段位与节点**：主线 9 层短名（顶层「引力谈判专家」）；5 条动作阶梯线 24 节点，
+  节点名直取 `exerciseLibrary`，不另起名（C10）；段位只由已解锁节点推进，自测不掉级
+- **自测与报告**（`ability-report.js`，158 行）：默认 4 周轻提示不弹窗；可只测 1–2 轴；
+  青少年/产后/中老年禁自测（C5）；报告用户点才生成、可关闭，无排名/评级/百分比
+- **段位阈值**按真实节点总数 28 校准为 `[0,2,5,8,12,16,20,24,28]`，顶层可达
+- **脚本顺序**：data → db → tracker → tracker-ui → today-view → ability → ability-ui → ability-report → body-goal → app
+- 硬约束：前台禁循证术语 / 能力数据与打卡数据分离 / 次最大努力禁 1RM / 不部署 / 不检索网络资料
+- 未达 DoD：浏览器手工 UF 验收与人类最终接受待完成
 
 ## 体型方向路由（✅ T1–T6 已实现，2026-11-16）
 规格 `specs/2026-11-15-body-goal-routing/`；证据见其 `validation.md`。
@@ -139,6 +139,7 @@ node test_mount_contract.js # DOM 挂载契约（58 断言）
 node test_today_view.js     # 增量 C 双视图（28 断言）
 node test_ability.js        # 能力数据层（47 断言）
 node test_ability_ui.js     # 能力 UI 渲染契约（40 断言）
+node test_ability_contract.js # 能力面板/段位/报告一致性（33 断言）
 node test_body_goal.js      # 方向数据契约（34 断言）
 node test_body_goal_engine.js # 引擎参数化与守卫（24 断言）
 node test_body_goal_ui.js   # 前台禁用词与回访还原（36 断言）

@@ -2311,3 +2311,124 @@ body {
   .ab-panel-body { grid-template-columns: 1fr; gap: 16px; }
   .ab-hex svg { max-width: 280px; }
 }
+
+/* 能力地图 T4：段位条与动作阶梯 */
+.ab-tier, .ab-nodes {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--border);
+}
+
+.ab-tier-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+}
+
+.ab-tier-head h3, .ab-nodes h3 { font-size: 16px; font-weight: 700; }
+.ab-tier-head h3 i, .ab-nodes h3 i { color: var(--primary); margin-right: 6px; }
+.ab-tier-head span { font-size: 13px; color: var(--primary-dark); font-weight: 600; }
+
+.ab-tier-track {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 2px;
+}
+
+.ab-tier-step {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  position: relative;
+}
+
+.ab-tier-step::before {
+  content: ''; position: absolute; top: 13px; left: -50%; width: 100%;
+  height: 2px; background: var(--border); z-index: 0;
+}
+
+.ab-tier-step:first-child::before { display: none; }
+.ab-tier-step.done::before { background: var(--primary); }
+
+.ab-tier-dot {
+  position: relative; z-index: 1;
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface); border: 2px solid var(--border);
+  font-size: 11px; font-weight: 700; color: var(--text-3);
+}
+
+.ab-tier-step.done .ab-tier-dot { background: var(--primary); border-color: var(--primary); color: #fff; }
+.ab-tier-step.current .ab-tier-dot {
+  border-color: var(--primary); color: var(--primary-dark);
+  box-shadow: 0 0 0 4px var(--primary-light);
+}
+
+.ab-tier-label { font-size: 11px; color: var(--text-3); text-align: center; }
+.ab-tier-step.current .ab-tier-label { color: var(--primary-dark); font-weight: 700; }
+.ab-tier-note, .ab-nodes-note { font-size: 12px; color: var(--text-3); margin-top: 12px; }
+
+.ab-node-line { margin-top: 16px; }
+.ab-node-title {
+  font-size: 13px; font-weight: 600; margin-bottom: 8px;
+  display: flex; justify-content: space-between;
+}
+.ab-node-title span { color: var(--text-3); font-weight: 500; }
+
+.ab-node-chain { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.ab-node {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 10px; border: 1px solid var(--border);
+  border-radius: 999px; background: var(--surface); font-size: 12px;
+}
+.ab-node-dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface-2); color: var(--text-3); font-size: 10px; font-weight: 700;
+}
+.ab-node.is-unlocked { border-color: var(--primary); background: var(--primary-light); }
+.ab-node.is-unlocked .ab-node-dot { background: var(--primary); color: #fff; }
+.ab-node-link { width: 10px; height: 1px; background: var(--border); }
+
+/* 能力地图 T5/T6：自测与阶段回顾 */
+.ab-selftest, .ab-report {
+  margin-top: 22px; padding-top: 20px; border-top: 1px dashed var(--border);
+}
+.ab-selftest h3, .ab-report h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.ab-selftest h3 i, .ab-report h3 i { color: var(--primary); margin-right: 6px; }
+.ab-selftest-note, .ab-report-note { font-size: 12px; color: var(--text-3); margin-bottom: 10px; }
+.ab-selftest-due, .ab-report-due {
+  font-size: 12px; color: var(--primary-dark); background: var(--primary-light);
+  padding: 9px 12px; border-radius: 8px; margin-bottom: 10px;
+}
+.ab-report-last { font-size: 12px; color: var(--text-2); margin-bottom: 10px; }
+
+.ab-test-row { margin-top: 14px; }
+.ab-test-row > label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.ab-test-hint { font-weight: 400; color: var(--text-3); margin-left: 8px; font-size: 11px; }
+.ab-test-grades { display: flex; flex-wrap: wrap; gap: 6px; }
+.ab-test-grade {
+  padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 11px; cursor: pointer;
+}
+.ab-test-grade:has(input:checked) { border-color: var(--primary); background: var(--primary-light); }
+.ab-test-grade input { margin-right: 4px; }
+#abTestForm > .btn { margin-top: 16px; }
+
+.ab-report-card {
+  margin-top: 14px; padding: 16px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.ab-report-lead { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.ab-report-axes { display: flex; flex-wrap: wrap; gap: 8px; }
+.ab-report-chip {
+  padding: 5px 12px; border-radius: 999px; background: var(--primary-light);
+  color: var(--primary-dark); font-size: 12px; font-weight: 600;
+}
+.ab-report-weak { font-size: 13px; color: var(--text-2); margin-top: 12px; }
+.ab-report-close {
+  margin-top: 14px; padding: 0; border: none; background: none;
+  color: var(--text-3); font-size: 12px; text-decoration: underline; cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .ab-tier-label { font-size: 9px; }
+  .ab-node { font-size: 11px; padding: 5px 8px; }
+  .ab-test-grade { font-size: 10px; padding: 5px 7px; }
+}

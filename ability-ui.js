@@ -176,6 +176,80 @@ const WenKeleAbilityUI = {
             </div>`).join('')}
           <p class="ab-axis-note">恒力来自你的坚持记录；其余随自测变化</p>
         </div>
+      </div>
+      <div id="abilityTier"></div>
+      <div id="abilityNodes"></div>
+      <div id="abilitySelfTest"></div>
+      <div id="abilityReport"></div>`;
+    this.mountTier(root);
+    this.mountNodes(root);
+    // T5/T6：自测与报告拆在 ability-report.js，避免本文件超 400 行（C14）
+    if (typeof WenKeleAbilityReport !== 'undefined') {
+      WenKeleAbilityReport.mountSelfTestIntro(root);
+      WenKeleAbilityReport.mountReport(root);
+    }
+  },
+
+  // ---- T4 主线 9 层段位条 ----
+  TIER_NAMES: ['沙发', '起身', '站稳', '上手', '加片', '有型', '能扛', '失重', '引力'],
+  TIER_FULL: { 1: '沙发封印者', 9: '引力谈判专家' },
+
+  mountTier(root) {
+    const box = root && root.querySelector ? root.querySelector('#abilityTier') : null;
+    if (!box) return;
+    const tier = WenKeleAbility.getTier();
+    const full = this.TIER_FULL[tier];
+    box.innerHTML = `
+      <div class="ab-tier">
+        <div class="ab-tier-head">
+          <h3><i class="fas fa-flag-checkered"></i> 成长路线</h3>
+          <span>第 ${tier} / 9 层 · ${this.TIER_NAMES[tier - 1]}${full ? `（${full}）` : ''}</span>
+        </div>
+        <div class="ab-tier-track">
+          ${this.TIER_NAMES.map((n, i) => `
+            <div class="ab-tier-step ${i + 1 < tier ? 'done' : ''} ${i + 1 === tier ? 'current' : ''}"
+              title="第 ${i + 1} 层 · ${n}">
+              <span class="ab-tier-dot">${i + 1 < tier ? '✓' : i + 1}</span>
+              <span class="ab-tier-label">${n}</span>
+            </div>`).join('')}
+        </div>
+        <p class="ab-tier-note">解锁动作节点即可进阶，不会因为某次自测掉级。</p>
+      </div>`;
+  },
+
+  // ---- T4 动作阶梯节点：名称直取 data.js，不另起名 ----
+  NODE_LINES: [
+    { axis: 'arm', key: 'chest', label: '臂力线' },
+    { axis: 'leg', key: 'legs', label: '腿力线' },
+    { axis: 'waist', key: 'core', label: '腰力线' },
+    { axis: 'back', key: 'back', label: '背力线' },
+    { axis: 'cardio', key: 'cardio', label: '气力线' }
+  ],
+
+  mountNodes(root) {
+    const box = root && root.querySelector ? root.querySelector('#abilityNodes') : null;
+    if (!box || typeof FITNESS_DATA === 'undefined') return;
+    const state = WenKeleAbility.getState();
+    box.innerHTML = `
+      <div class="ab-nodes">
+        <h3><i class="fas fa-list-check"></i> 动作阶梯</h3>
+        <p class="ab-nodes-note">每练成一个动作，就点亮一个节点。进阶条件看动作卡上的说明。</p>
+        ${this.NODE_LINES.map(line => {
+          const lib = FITNESS_DATA.exerciseLibrary[line.key];
+          const list = lib ? (lib.home || lib.gym || []) : [];
+          const unlocked = state.nodes[line.axis] || [];
+          return `
+            <div class="ab-node-line">
+              <div class="ab-node-title">${line.label} <span>${unlocked.length}/${list.length}</span></div>
+              <div class="ab-node-chain">
+                ${list.map((ex, i) => `
+                  <div class="ab-node ${unlocked.includes(i) ? 'is-unlocked' : ''}" data-axis="${line.axis}" data-node="${i}">
+                    <span class="ab-node-dot">${unlocked.includes(i) ? '✓' : i + 1}</span>
+                    <span class="ab-node-name">${ex.name}</span>
+                  </div>`).join('<span class="ab-node-link"></span>')}
+              </div>
+            </div>`;
+        }).join('')}
       </div>`;
   }
 };
