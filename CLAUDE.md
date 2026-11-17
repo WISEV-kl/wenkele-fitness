@@ -45,6 +45,8 @@ specs/2026-11-16-recommendation-refinement/ - 推荐体验改进契约（批次 
   批次 A = 不改训练学的体验补齐（已交付）；批次 B = 改 data.js 真源（逐项裁决，本规格不实现）
 specs/2026-11-17-training-science-correction/ - 训练学真源修正契约（**B1-B4 已实现**，B5-B8 维持不做）
   B1 容量≥10组 / B2 5-3-1降级（9处含时间预算表）/ B3 动作梯度 / B4 周内轮转
+specs/2026-11-17-training-focus-entry/ - 训练侧重入口契约（**规格草案，待审查，未实现**）
+  恢复力量/体能/体态三体系入口；新增 trainingFocus 正交维度；makePlanId 破坏性变更
 </config>
 
 法则: 极简·稳定·导航·版本精确
@@ -157,5 +159,7 @@ node test_ability_contract.js # 能力面板/段位/报告一致性（33 断言�
 node test_body_goal.js      # 方向数据契约（34 断言）
 node test_body_goal_engine.js # 引擎参数化与守卫（24 断言）
 node test_body_goal_ui.js   # 前台禁用词与回访还原（36 断言）
+node test_recommendation.js # 推荐体验批次 A（31 断言）
+node test_training_science.js # 训练学 B1-B4（29 断言）
 python -m http.server 8899  # 本地预览，访问 / 与 /app.html
 ```
