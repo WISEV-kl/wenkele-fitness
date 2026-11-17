@@ -41,6 +41,8 @@ DEPLOY.md - GitHub 推送 + Vercel 导入执行清单、验证项与已知约束
 specs/2026-11-13-training-loop/ - 训练记录闭环功能契约（已实现）：requirements/plan/validation + addendum-c
 specs/2026-11-14-ability-map/ - 能力地图功能契约（T1-T8 已实现）：requirements/plan/validation/naming
 specs/2026-11-15-body-goal-routing/ - 体型方向路由契约（T1–T6 已实现）：requirements/plan/validation
+specs/2026-11-16-recommendation-refinement/ - 推荐体验改进契约（**规格草案，待审查，未实现**）：requirements/plan/validation
+  批次 A = 不改训练学的体验补齐（建议采纳）；批次 B = 改 data.js 真源（逐项裁决，本规格不实现）
 </config>
 
 法则: 极简·稳定·导航·版本精确
