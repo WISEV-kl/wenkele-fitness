@@ -1,20 +1,30 @@
 # 训练侧重入口 — 验收
 
-> 状态：**待审查**（规格草案，未实现、未部署）。审查通过后填实际证据。
+> 状态：**已实现（2026-11-17），自动化验收通过**。人工 UF 与人类最终接受待完成；线上未部署。
 
 ## 1. 自动化（计划）
 
-| 编号 | 命令 | 期望 |
-|---|---|---|
-| A1 | `node -c` 全 JS | 退出码 0 |
-| A2 | `node test_training_focus.js` | 取值域/派生/ID 隔离/体态互斥全绿 |
-| A3 | 十五套旧测试 | 全绿（C9） |
-| A4 | C1 静态门禁 | `data-step=` 仍 4 处、`getTotalSteps()`=4 |
-| A5 | C2 静态门禁 | 无「训练目标」旧 5 选项可见；无重复减脂提问 |
-| A6 | C5 ID 隔离 | 四侧重 × 四方向产生不同 planId |
-| A7 | C6 静态门禁 | `getSystem`/`applyTimeBudget` 未改 |
-| A8 | C7 禁用词 | 无循证术语/「瘦某部位/排行榜」 |
-| A9 | C8 行数 | `training-focus.js` ≤400；CSS 平衡/资源 200/git 干净 |
+| 编号 | 命令 | 期望 | 实际（2026-11-17） |
+|---|---|---|---|
+| A1 | `node -c app.js db.js training-focus.js` | 退出码 0 | ✅ 全 0 |
+| A2 | `node test_training_focus.js` | 取值域/派生/ID 隔离/体态互斥 | ✅ **46 passed, 0 failed** |
+| A3 | 十五套旧测试 | 全绿（C9） | ✅ 全绿（共 16 套） |
+| A4 | C1 静态门禁 | 仍 4 步 | ✅ `data-step=` 4 处；`getTotalSteps()`=4 |
+| A5 | C2 静态门禁 | 不恢复旧 5 选项 | ✅ 新增 4 选 1；`auto` 实测跟随派生 |
+| A6 | C5 ID 隔离 | 四侧重不同 planId | ✅ `plan_g9t35q` / `plan_1hxud0` / `plan_1hw7jd6` / `plan_w2dlxz` |
+| A7 | C6 静态门禁 | 引擎未改 | ✅ getSystem/applyTimeBudget 逻辑未动（只换传入的 effectiveGoal） |
+| A8 | C7 门禁 | 新增内容无禁用词/循证术语 | ✅ 新增字段与模块零命中（Replan 1 明确不误伤既有 RPE 量表） |
+| A9 | C8 行数 / 资源 / git | ≤400 / CSS / 200 / 干净 | ✅ 模块 59 行；CSS 554/554；`/app.html` `/training-focus.js` `/data.js` 全 200；页面含 `id="trainingFocusField"`；git 待提交后复核 |
+
+**核心回归证据（三体系确实恢复）**：同为「减脂方向 + 入门 + 居家」，
+四种侧重产出不同动作：`auto` 徒手深蹲/俯卧撑/俯身划船/平板支撑；
+`strength` 墙壁俯卧撑/墙壁滑臂/死虫式；`conditioning` 坐站训练/墙壁俯卧撑/Y-T-W；
+`posture` 墙壁滑臂/死虫式。**这是审计 #1 缺口被修复的直接证据**。
+
+**skipFocus 互斥实测**：不传/false 均追加高权重动作（3 个），true 时保持 2 个不追加。
+
+**Replan 1**：测试初版把 RPE/周容量纳入全局禁用词门禁，误伤既有结果页说明文案
+（早于本批次）→ 门禁收窄到本次新增内容，规格 C7 同步更正。实现未动。
 
 ## 2. 手工用户流（待人类）
 

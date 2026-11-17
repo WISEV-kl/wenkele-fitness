@@ -214,6 +214,37 @@
             </label>
           </div>
         </div>
+        <!-- 训练侧重：与体型方向正交（方向管结果，侧重管练法）—— 不重复问减脂 -->
+        <div class="field" id="trainingFocusField">
+          <label>训练侧重 <span class="field-required">必填</span></label>
+          <p class="field-hint"><i class="fas fa-info-circle"></i> 上一题决定怎么吃、练哪里；这一题决定怎么练。</p>
+          <div class="option-group" data-field="trainingFocus">
+            <label class="option-card">
+              <input type="radio" name="trainingFocus" value="auto">
+              <span class="option-icon"><i class="fas fa-balance-scale"></i></span>
+              <span class="option-label">均衡发展</span>
+              <span class="option-desc">跟随上面的体型方向</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="trainingFocus" value="strength">
+              <span class="option-icon"><i class="fas fa-weight-hanging"></i></span>
+              <span class="option-label">力量优先</span>
+              <span class="option-desc">三大项为主，逐步加重</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="trainingFocus" value="conditioning">
+              <span class="option-icon"><i class="fas fa-running"></i></span>
+              <span class="option-label">体能优先</span>
+              <span class="option-desc">循环训练 + HIIT</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="trainingFocus" value="posture">
+              <span class="option-icon"><i class="fas fa-person-walking"></i></span>
+              <span class="option-label">体态优先</span>
+              <span class="option-desc">评估、激活、强化、拉伸</span>
+            </label>
+          </div>
+        </div>
         <div class="field">
           <label>每周可训练天数 <span class="field-required">必填</span></label>
           <div class="option-group" data-field="daysPerWeek">
@@ -471,6 +502,7 @@
 <script src="ability-ui.js"></script>
 <script src="ability-report.js"></script>
 <script src="body-goal.js"></script>
+<script src="training-focus.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

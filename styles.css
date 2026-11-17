@@ -2283,6 +2283,11 @@ body {
 /* 体型方向条件块与派生隐藏字段：hidden 属性优先于 .field 的 display */
 #bodyGoalField[hidden], #goalField[hidden] { display: none; }
 
+/* 训练侧重字段提示：与上方体型方向的关系说明 */
+#trainingFocusField .field-hint { margin: 4px 0 12px; }
+#trainingFocusField .option-group { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 767px) { #trainingFocusField .option-group { grid-template-columns: repeat(2, 1fr); } }
+
 /* 结果页方向卡片 */
 .goal-card { border-left: 4px solid var(--primary); }
 .goal-name { font-size: 20px; font-weight: 700; color: var(--primary-dark); }

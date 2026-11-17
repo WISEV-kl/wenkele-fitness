@@ -208,7 +208,9 @@ const PlanGen = {
     }
 
     // T4：按体型方向补足高优先肌群（只追加、不删改既有动作，保证旧行为不变）
-    if (params && params.focus) PlanGen.applyFocus(exercises, params.focus, isGym, dayFocus);
+    if (params && params.focus) {
+      PlanGen.applyFocus(exercises, params.focus, isGym, dayFocus, params.skipFocus);
+    }
 
     return exercises.slice(0, 5);
   },
@@ -216,8 +218,10 @@ const PlanGen = {
   // 部位侧重：① 高权重肌群排到训练前段（先练重点）；② 权重>=2 且未覆盖的肌群追加。
   // 只重排与追加、不删改既有动作；不传 params 时完全不执行 —— 旧行为零影响（C13）。
   // T4 验收发现：全身日已覆盖主要肌群，仅追加会让四方向动作几乎无差异，故必须重排。
-  applyFocus(exercises, focus, isGym, dayFocus) {
+  applyFocus(exercises, focus, isGym, dayFocus, skipFocus) {
     if (!exercises.length || (dayFocus || '').includes('休息')) return;
+    // 体态优先互斥：体态体系走矫正/激活分支，不被部位权重重排串味（C4）
+    if (skipFocus) return;
     const nameToKey = {
       '胸部': 'chest', '背部': 'back', '腿部': 'legs',
       '肩部': 'shoulders', '核心': 'core', '有氧与体能': 'cardio'
@@ -360,6 +364,7 @@ const FitnessApp = {
       activity: null,
       daysPerWeek: null,
       bodyGoal: null,   // 体型方向：男自动 v_taper；女由用户选 cut/tone/build
+      trainingFocus: null, // 训练侧重：auto/strength/conditioning/posture，不预选
       specialCondition: 'none'
     },
     currentResult: null,   // 当前生成的方案，用于保存
@@ -530,8 +535,13 @@ const FitnessApp = {
   },
 
   applyDerivedGoal() {
-    const derived = WenKeleBodyGoal.deriveGoal(this.state.form.bodyGoal);
-    if (derived) this.state.form.goal = derived;
+    const f = this.state.form;
+    // C3：显式选了训练侧重就尊重它；auto/null 才跟随体型方向派生
+    const tf = typeof WenKeleTrainingFocus !== 'undefined' ? f.trainingFocus : 'auto';
+    const derived = typeof WenKeleTrainingFocus !== 'undefined'
+      ? WenKeleTrainingFocus.deriveGoal(f.bodyGoal, tf)
+      : WenKeleBodyGoal.deriveGoal(f.bodyGoal);
+    if (derived) f.goal = derived;
     const field = document.getElementById('goalField');
     if (field) field.hidden = !!derived;
   },
@@ -562,6 +572,8 @@ const FitnessApp = {
     add('年龄', f.age ? `${f.age} 岁` : null);
     add('性别', f.gender === 'male' ? '男' : f.gender === 'female' ? '女' : null);
     add('训练方向', WenKeleBodyGoal.getLabel(f.bodyGoal) || '宽肩窄腰');
+    add('训练侧重', typeof WenKeleTrainingFocus !== 'undefined'
+      ? WenKeleTrainingFocus.getLabel(f.trainingFocus) : '跟随方向');
     add('训练经验', f.experience ? (FITNESS_DATA.assessment.experienceLevels.find(e => e.value === f.experience) || {}).label : null);
     add('训练目标', f.goal ? (FITNESS_DATA.assessment.goals.find(g => g.value === f.goal) || {}).label : null);
     add('训练场景', f.scenario ? (FITNESS_DATA.assessment.scenarios.find(s => s.value === f.scenario) || {}).label : null);
@@ -632,6 +644,7 @@ const FitnessApp = {
     } else if (step === 1) {
       if (!f.experience) { showError('请选择训练经验'); return false; }
       if (!f.goal) { showError('训练方向未就绪，请返回上一步重新选择'); return false; }
+      if (!f.trainingFocus) { showError('请选择训练侧重'); return false; }
       if (!f.scenario) { showError('请选择训练场景'); return false; }
       if (!f.daysPerWeek) { showError('请选择每周可训练天数'); return false; }
     } else if (step === 2) {
@@ -651,9 +664,20 @@ const FitnessApp = {
     // T4：方向 → 三参数（体系 goal / 热量 heat / 部位权重 focus），共用一套引擎
     // B3：把已有 experience 映射为动作梯度 level，复用同一 params 通道（C3 不新增提问）
     const bgParams = WenKeleBodyGoal.getParams(f.bodyGoal);
-    if (bgParams) bgParams.level = f.experience;
-    const baseSystem = PlanGen.getSystem(f.goal, f.experience, bmi, f.specialCondition);
-    const system = PlanGen.applyTimeBudget(baseSystem, f.goal, f.daysPerWeek);
+    if (bgParams) {
+      bgParams.level = f.experience;
+      // 训练侧重决定体系（goal），体型方向继续决定热量（heat）与部位（focus）
+      if (typeof WenKeleTrainingFocus !== 'undefined') {
+        bgParams.goal = WenKeleTrainingFocus.deriveGoal(f.bodyGoal, f.trainingFocus);
+        // 体态优先互斥：跳过部位权重重排，避免串味（规格 C4）
+        const ext = WenKeleTrainingFocus.getAskExtension(f.trainingFocus);
+        bgParams.skipFocus = ext.skipFocus;
+      }
+    }
+    // 用派生后的 goal 选体系，不用可能残留的旧 form.goal
+    const effectiveGoal = bgParams && bgParams.goal ? bgParams.goal : f.goal;
+    const baseSystem = PlanGen.getSystem(effectiveGoal, f.experience, bmi, f.specialCondition);
+    const system = PlanGen.applyTimeBudget(baseSystem, effectiveGoal, f.daysPerWeek);
     const weeklyPlan = PlanGen.buildWeeklyPlan(system, f.scenario, f.specialCondition, bgParams);
     const nutrition = NutritionGen.buildPlan(f, tdee, bmi, bgParams ? bgParams.heat : undefined);
 
@@ -661,11 +685,12 @@ const FitnessApp = {
       // 确定性 ID：同一组输入生成同一份方案，打卡记录天然共享且保存前后一致
       planId: this.makePlanId(f),
       bodyGoal: f.bodyGoal,   // 方向随快照保存，供回访还原与历史辨识
+      trainingFocus: f.trainingFocus || 'auto', // 侧重随快照保存（旧方案视为 auto）
       profile: {
         heightCm: f.heightCm, weightKg: f.weightKg, age: f.age, gender: f.gender,
         bmi: bmi.toFixed(1), bmiCat, bmr: Math.round(bmr), tdee: Math.round(tdee),
         experience: FITNESS_DATA.assessment.experienceLevels.find(e => e.value === f.experience),
-        goal: FITNESS_DATA.assessment.goals.find(g => g.value === f.goal),
+        goal: FITNESS_DATA.assessment.goals.find(g => g.value === effectiveGoal),
         scenario: FITNESS_DATA.assessment.scenarios.find(s => s.value === f.scenario)
       },
       system,
@@ -837,9 +862,10 @@ const FitnessApp = {
 
   // 确定性方案 ID：基于影响方案内容的输入字段（djb2 变体），不含时间戳
   makePlanId(f) {
-    // C5：bodyGoal 必须入 hash，否则同一用户换方向会共用 planId 导致打卡/历史串台
+    // C5：bodyGoal 与 trainingFocus 必须入 hash，否则换方向/换侧重共用 planId 导致打卡串台
     const key = [f.heightCm, f.weightKg, f.age, f.gender, f.experience,
-      f.goal, f.scenario, f.activity, f.daysPerWeek, f.bodyGoal, f.specialCondition].join('|');
+      f.goal, f.scenario, f.activity, f.daysPerWeek, f.bodyGoal,
+      f.trainingFocus, f.specialCondition].join('|');
     let h = 5381;
     for (let i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) >>> 0;
     return 'plan_' + h.toString(36);

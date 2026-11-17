@@ -87,7 +87,8 @@ const WenKeleDB = {
       split: result.system ? result.system.split : '',
       frequency: result.system ? result.system.frequency : '',
       days: result.system && result.system.timeBudget ? result.system.timeBudget.days : null,
-      bodyGoal: result.bodyGoal || null
+      bodyGoal: result.bodyGoal || null,
+      trainingFocus: result.trainingFocus || 'auto'
     };
   },
 
