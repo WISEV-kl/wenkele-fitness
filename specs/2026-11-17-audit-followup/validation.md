@@ -1,20 +1,30 @@
 # 产品审计后续 — 验收
 
-> 状态：**待审查**（规格草案，未实现、未部署）。审查通过后填实际证据。
+> 状态：**P1–P5 全部已实现（2026-11-17），自动化验收通过**。
+> 人工 UF 与人类最终接受待完成；线上未部署。**P5 已获哥明确批准（「全做」），C3 铁律有限推翻已记录。**
 
 ## 1. 自动化（计划）
 
-| 编号 | 命令 | 期望 |
-|---|---|---|
-| A1 | `node -c` 全 JS | 退出码 0 |
-| A2 | `node test_audit_followup.js` | P1–P5 全绿 |
-| A3 | 十六套旧测试 | 全绿（C4） |
-| A4 | C2 静态门禁 | `getSystem`/`NutritionGen`/`getDayExercises` 未改 |
-| A5 | C5 禁用词 | 新增内容无循证术语/「瘦某部位/排行榜」 |
-| A6 | C6 依赖 | 无新 npm 包、无 fetch/XHR |
-| A7 | C7 存储隔离 | 草稿只写 sessionStorage，不碰 localStorage 打卡键 |
-| A8 | C8 结构契约 | `test_mount_contract.js` + `test_ability_ui.js` 仍全绿 |
-| A9 | C3 行数 / CSS / 资源 / git | 模块 ≤400 / 平衡 / 200 / 干净 |
+| 编号 | 命令 | 期望 | 实际（2026-11-17） |
+|---|---|---|---|
+| A1 | `node -c` 全 JS | 退出码 0 | ✅ app / tracker / audit-followup 全 0 |
+| A2 | `node test_audit_followup.js` | P1–P5 全绿 | ✅ **45 passed, 0 failed** |
+| A3 | 十六套旧测试 | 全绿（C4） | ✅ 全绿（共 17 套） |
+| A4 | C2 静态门禁 | 引擎未改 | ✅ getSystem/NutritionGen/getDayExercises 零改 |
+| A5 | C5 禁用词 | 新增内容无禁用词 | ✅ 新模块零命中 |
+| A6 | C6 依赖 | 无新 npm/网络 | ✅ 原生 Blob/URL，无 fetch/XHR |
+| A7 | C7 存储隔离 | 草稿只写 sessionStorage | ✅ 白名单 12 字段，不碰 localStorage 打卡键 |
+| A8 | C8 结构契约 | 挂载契约仍全绿 | ✅ `test_mount_contract.js` 58 / `test_ability_ui.js` 40 |
+| A9 | C3 行数/CSS/资源/git | ≤400/平衡/200/干净 | ✅ 模块约 200 行；CSS / 资源；git 待提交后复核 |
+
+**P5 铁律验证（最关键）**：同一输入下，能力数据从无到有，
+`weeklyPlan + nutrition` 序列化后 **6257 字符逐字相同** —— 证明 C3「隔离脏数据保护循证引擎」
+的本意被保留，能力只进展示层。
+
+**实现期更正（Replan 1）**：规格初稿写「能力分越高越弱」是审计误读。
+核实 `GRADE_SCORE={A:6,B:10,C:14,D:18}` 与问卷选项后确认 **A=最弱、D=最强、分越高越强**；
+`buildReport` 取最小值当 weakest 本就正确。规格已更正，P5 沿用同一口径（取最小值轴）。
+测试构造曾因此反了一次，修正构造后四项条件全绿。
 
 ## 2. 手工用户流（待人类）
 

@@ -96,6 +96,8 @@
 | **Replan 2（实现期）** | `applyFocus` 初版只追加缺失肌群，全身日已覆盖主要肌群 → 四方向动作相同、方向化名存实亡 → 改为高权重稳定排序到前段＋未覆盖才追加 | `requirements.md` Replan 2 / 「增肌与减脂动作应不同」断言 |
 | **makePlanId 破坏性变更（2026-11-17）** | `makePlanId` 继纳入 `bodyGoal` 后再纳入 `trainingFocus`。**已接受**：旧 planId 会变化 → 旧快照的确定性 ID 失效，但历史方案仍可读（不迁移）。理由：不纳入则同一用户换训练侧重会共用 planId，打卡与历史静默串台——这是不可逆的数据污染，比 ID 变化更严重 | `specs/2026-11-17-training-focus-entry/requirements.md` 2.3 / `test_training_focus.js` A6 |
 | **审计 #1 修复（2026-11-17）** | 体型方向路由隐藏 `goal` 并强制派生，把力量/体能/体态三套知识库锁死（门面文案还承诺「从增肌减脂到力量体能体态」）。不恢复旧 5 选项（会「减脂问两遍」），改为 `trainingFocus` 正交维度；体态优先触发 `skipFocus` 互斥 | `specs/2026-11-17-training-focus-entry/` |
+| **C3 铁律有限推翻（2026-11-17 用户「全做」）** | 能力地图规格 C3 原定「能力数据绝不参与 PlanGen」，理由「隔离脏数据、保护循证引擎」。用户批准 P5 后改为**仅展示层参与**：结果页显示「起点建议」卡（弱轴对应肌群确实出现在方案中才显示，特殊人群不显示）。**引擎零改有实证**：能力数据有无 → weeklyPlan+nutrition 序列化 6257 字符逐字相同。保留 C3 本意，只补「测了有什么用」的产品断点 | `specs/2026-11-17-audit-followup/` requirements P5 / `test_audit_followup.js` |
+| **审计分值语义更正（2026-11-17）** | 规格初稿写「能力分越高越弱」是审计误读。核实 `GRADE_SCORE={A:6,B:10,C:14,D:18}` 与问卷选项后确认 **A=最弱、D=最强**；`buildReport` 取最小值当 weakest 本就正确。P5 沿用取最小值口径 | `specs/2026-11-17-audit-followup/` requirements P5 澄清 |
 | 上下文交接 | 省 token 的本质是省「状态重建」，不是省「历史长度」 | `HANDOFF.md` / `47583c9` |
 | 交接文件 | 只写状态/下一条命令/铁律/陷阱/指针，**不复制规格** | 否则变成第 9 份要读的文档 |
 | 真源优先 | 聊天汇报里的结论与 hash 不可信，以 `git log` 和规格文件为准 | 见下节矛盾检查 |

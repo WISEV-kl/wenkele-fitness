@@ -2391,6 +2391,34 @@ body {
 .ab-node.is-unlocked .ab-node-dot { background: var(--primary); color: #fff; }
 .ab-node-link { width: 10px; height: 1px; background: var(--border); }
 
+/* 审计后续 P5：起点建议卡（只展示，不改算法） */
+.start-hint-card { border-left: 4px solid var(--primary); }
+.start-hint-card p { font-size: 14px; line-height: 1.7; color: var(--text-2); }
+
+/* 审计后续 P1/P3：数据导出与结果页目录条 */
+.af-bar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; margin: 0 0 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.af-nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.af-nav::-webkit-scrollbar { display: none; }
+.af-nav-item {
+  flex: 0 0 auto; padding: 6px 12px; border: none; border-radius: 999px;
+  background: transparent; color: var(--text-2); font-size: 12px; cursor: pointer;
+}
+.af-nav-item:hover { background: var(--primary-light); color: var(--primary-dark); }
+.af-export {
+  flex: 0 0 auto; padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--text-2); font-size: 12px; cursor: pointer;
+}
+.af-export:hover { border-color: var(--primary); color: var(--primary-dark); }
+@media (max-width: 767px) {
+  .af-bar { flex-wrap: wrap; gap: 6px; }
+  .af-nav { width: 100%; }
+}
+
 /* 推荐体验改进（批次 A）：器械/教学/上次记录/换一个/护盾/难度 */
 .rc-extras { padding: 0 14px 12px; border-top: 1px dashed var(--border); }
 .rc-line {

@@ -415,6 +415,7 @@ const FitnessApp = {
     resultView.classList.add('view-' + name);
     tabs.querySelectorAll('.view-tab').forEach(b => {
       b.classList.toggle('active', b.dataset.view === name);
+      b.setAttribute('aria-selected', b.dataset.view === name ? 'true' : 'false');
     });
     this.state.currentView = name;
     if (name === 'ability' && typeof WenKeleAbilityUI !== 'undefined') {
@@ -878,7 +879,24 @@ const FitnessApp = {
     const view = document.getElementById('resultView');
     view.style.display = 'block';
 
-    document.getElementById('resultBody').innerHTML = this.buildResultHTML(result);
+    const resultBody = document.getElementById('resultBody');
+    resultBody.innerHTML = this.buildResultHTML(result);
+    // P1/P3：导出与目录导航（事件委托，重渲染不重复绑定）
+    if (typeof WenKeleAuditFollowup !== 'undefined') {
+      if (!resultBody.dataset.afBound) {
+        resultBody.addEventListener('click', (e) => {
+          const nav = e.target.closest && e.target.closest('[data-af-nav]');
+          if (nav) { WenKeleAuditFollowup.scrollTo(nav.dataset.afNav); return; }
+          if (e.target.closest && e.target.closest('#btnExportData')) {
+            const r = WenKeleAuditFollowup.downloadJSON(this.state.currentResult);
+            if (typeof showToast === 'function') {
+              showToast(r.ok ? `已导出 ${r.name}` : (r.reason || '导出失败'));
+            }
+          }
+        });
+        resultBody.dataset.afBound = '1';
+      }
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
     // T2：挂载训练打卡 UI（planId 缺失时按记录 id / 表单现场生成兜底）
@@ -899,6 +917,9 @@ const FitnessApp = {
         planId, systemSplit: result.system ? result.system.split : ''
       });
     }
+
+    // P4：结果卡补 aria-labelledby（零视觉改动）
+    if (typeof WenKeleAuditFollowup !== 'undefined') WenKeleAuditFollowup.enhanceA11y();
 
     // 生成分享文本
     this.buildShareText(result);
@@ -942,7 +963,7 @@ const FitnessApp = {
 
     // 用户画像卡片
     const profileCard = `
-      <section class="result-card profile-card">
+      <section class="result-card profile-card" id="secPlan">
         <h2><i class="fas fa-user"></i> 用户画像</h2>
         <div class="profile-grid">
           <div class="profile-item"><span class="label">身高</span><span class="value">${p.heightCm} cm</span></div>
@@ -1056,7 +1077,7 @@ const FitnessApp = {
     // 营养方案卡片
     const n = r.nutrition;
     const nutritionCard = `
-      <section class="result-card">
+      <section class="result-card" id="secNutrition">
         <h2><i class="fas fa-utensils"></i> 营养方案</h2>
         <div class="nutrition-summary">
           <div class="calorie-box">
@@ -1120,7 +1141,7 @@ const FitnessApp = {
 
     // 恢复建议卡片
     const recoveryCard = `
-      <section class="result-card">
+      <section class="result-card" id="secRecovery">
         <h2><i class="fas fa-moon"></i> 恢复与休息</h2>
         <div class="recovery-grid">
           <div class="recovery-col">
@@ -1198,7 +1219,7 @@ const FitnessApp = {
     // 循证依据（可折叠，供用户核验每个数字的出处）
     const ev = FITNESS_DATA.evidence;
     const evidenceCard = `
-      <section class="result-card evidence-card">
+      <section class="result-card evidence-card" id="secEvidence">
         <h2><i class="fas fa-book-open"></i> 循证依据与证据等级</h2>
         <p class="evidence-intro">${ev.formulaNote}</p>
         <div class="grade-legend">
@@ -1232,7 +1253,7 @@ const FitnessApp = {
 
     // 安全提示
     const safetyCard = `
-      <section class="result-card safety-card">
+      <section class="result-card safety-card" id="secSafety">
         <h2><i class="fas fa-shield-alt"></i> 安全提示</h2>
         <ul class="safety-list">
           ${FITNESS_DATA.safety.map(s => `<li>${s}</li>`).join('')}
@@ -1242,7 +1263,28 @@ const FitnessApp = {
         </div>
       </section>`;
 
-    return adviceCard + goalCard + profileCard + weekCard + progressCard + nutritionCard + recoveryCard + specialCard + substituteCard + evidenceCard + safetyCard;
+    // P1 导出 + P3 目录条：只在「完整方案」Tab 内，不污染今日训练视图
+    const utilityBar = `
+      <div class="af-bar">
+        ${typeof WenKeleAuditFollowup !== 'undefined' ? WenKeleAuditFollowup.navHTML() : ''}
+        <button type="button" class="af-export" id="btnExportData">
+          <i class="fas fa-download"></i> 导出我的数据
+        </button>
+      </div>`;
+    // P5：能力起点建议（只展示，不改任何引擎输出；特殊人群/无数据/无对应动作均不显示）
+    let startHintCard = '';
+    if (typeof WenKeleAuditFollowup !== 'undefined') {
+      const hint = WenKeleAuditFollowup.buildStartHint(r, this.state.form.specialCondition);
+      if (hint) {
+        startHintCard = `
+          <section class="result-card start-hint-card">
+            <h2><i class="fas fa-seedling"></i> 起点建议</h2>
+            <p>${hint.text}</p>
+          </section>`;
+      }
+    }
+    return utilityBar + adviceCard + startHintCard + goalCard + profileCard + weekCard + progressCard
+      + nutritionCard + recoveryCard + specialCard + substituteCard + evidenceCard + safetyCard;
   },
 
   // ---- 分享文本 ----

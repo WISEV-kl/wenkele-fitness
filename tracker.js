@@ -287,6 +287,14 @@ const WenKeleTracker = {
     return v || this._read(this.KEY_EVENTS, []);
   },
 
+  // 只读导出：供「导出我的数据」使用，不暴露写接口（规格 P1）
+  exportData() {
+    return {
+      records: this._read(this.KEY_RECORDS, {}),
+      events: this._read(this.KEY_EVENTS, [])
+    };
+  },
+
   // ---- T7 回访缓存：打开页面直接回到当前方案 ----
   // C12：只存本地；result 沿用现有结构，不新增敏感字段
   saveLastPlan(planId, result) {

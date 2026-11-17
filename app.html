@@ -88,35 +88,35 @@
           <div class="field">
             <label for="height">身高 (cm)</label>
             <div class="input-wrap">
-              <input type="number" id="height" placeholder="例如 175" min="100" max="250" step="0.1">
+              <input type="number" id="height" aria-label="身高，单位厘米" placeholder="例如 175" min="100" max="250" step="0.1">
               <span class="input-unit">cm</span>
             </div>
           </div>
           <div class="field">
             <label for="weight">体重 (kg)</label>
             <div class="input-wrap">
-              <input type="number" id="weight" placeholder="例如 70" min="30" max="250" step="0.1">
+              <input type="number" id="weight" aria-label="体重，单位千克" placeholder="例如 70" min="30" max="250" step="0.1">
               <span class="input-unit">kg</span>
             </div>
           </div>
           <div class="field">
             <label for="age">年龄</label>
             <div class="input-wrap">
-              <input type="number" id="age" placeholder="例如 28" min="12" max="90">
+              <input type="number" id="age" aria-label="年龄，单位岁" placeholder="例如 28" min="12" max="90">
               <span class="input-unit">岁</span>
             </div>
           </div>
         </div>
         <div class="field">
           <label>性别</label>
-          <div class="option-group" data-field="gender">
+          <div class="option-group" data-field="gender" role="radiogroup" aria-label="性别">
             <label class="option-card">
-              <input type="radio" name="gender" value="male">
+              <input type="radio" name="gender" value="male" aria-label="男">
               <span class="option-icon"><i class="fas fa-mars"></i></span>
               <span class="option-label">男</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="gender" value="female">
+              <input type="radio" name="gender" value="female" aria-label="女">
               <span class="option-icon"><i class="fas fa-venus"></i></span>
               <span class="option-label">女</span>
             </label>
@@ -125,21 +125,21 @@
         <!-- 体型方向：仅女生可见；静态存在以保证 option-group 事件委托已绑定 -->
         <div class="field" id="bodyGoalField" hidden>
           <label>训练方向 <span class="field-required">必填</span></label>
-          <div class="option-group" data-field="bodyGoal">
+          <div class="option-group" data-field="bodyGoal" role="radiogroup" aria-label="训练方向">
             <label class="option-card">
-              <input type="radio" name="bodyGoal" value="cut">
+              <input type="radio" name="bodyGoal" value="cut" aria-label="减脂">
               <span class="option-icon"><i class="fas fa-feather"></i></span>
               <span class="option-label">减脂</span>
               <span class="option-desc">降低体脂，保留肌肉</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="bodyGoal" value="tone">
+              <input type="radio" name="bodyGoal" value="tone" aria-label="塑形">
               <span class="option-icon"><i class="fas fa-seedling"></i></span>
               <span class="option-label">塑形</span>
               <span class="option-desc">体重基本不变，改善线条</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="bodyGoal" value="build">
+              <input type="radio" name="bodyGoal" value="build" aria-label="增肌">
               <span class="option-icon"><i class="fas fa-dumbbell"></i></span>
               <span class="option-label">增肌</span>
               <span class="option-desc">增加肌肉量，练出曲线</span>
@@ -157,27 +157,27 @@
         </div>
         <div class="field">
           <label>训练经验</label>
-          <div class="option-group" data-field="experience">
+          <div class="option-group" data-field="experience" role="radiogroup" aria-label="训练经验">
             <label class="option-card">
-              <input type="radio" name="experience" value="beginner">
+              <input type="radio" name="experience" value="beginner" aria-label="零基础">
               <span class="option-icon"><i class="fas fa-seedling"></i></span>
               <span class="option-label">零基础</span>
               <span class="option-desc">从未系统训练</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="experience" value="novice">
+              <input type="radio" name="experience" value="novice" aria-label="入门 &lt;3月">
               <span class="option-icon"><i class="fas fa-leaf"></i></span>
               <span class="option-label">入门 &lt;3月</span>
               <span class="option-desc">基础动作掌握中</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="experience" value="intermediate">
+              <input type="radio" name="experience" value="intermediate" aria-label="中级 3月-2年">
               <span class="option-icon"><i class="fas fa-tree"></i></span>
               <span class="option-label">中级 3月-2年</span>
               <span class="option-desc">动作稳定有基础</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="experience" value="advanced">
+              <input type="radio" name="experience" value="advanced" aria-label="高级 &gt;2年">
               <span class="option-icon"><i class="fas fa-mountain"></i></span>
               <span class="option-label">高级 &gt;2年</span>
               <span class="option-desc">接近自然极限</span>
@@ -186,29 +186,29 @@
         </div>
         <div class="field" id="goalField">
           <label>训练目标</label>
-          <div class="option-group" data-field="goal">
+          <div class="option-group" data-field="goal" role="radiogroup" aria-label="训练目标">
             <label class="option-card">
-              <input type="radio" name="goal" value="muscle">
+              <input type="radio" name="goal" value="muscle" aria-label="增肌">
               <span class="option-icon"><i class="fas fa-dumbbell"></i></span>
               <span class="option-label">增肌</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="goal" value="fatloss">
+              <input type="radio" name="goal" value="fatloss" aria-label="减脂">
               <span class="option-icon"><i class="fas fa-fire"></i></span>
               <span class="option-label">减脂</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="goal" value="strength">
+              <input type="radio" name="goal" value="strength" aria-label="力量">
               <span class="option-icon"><i class="fas fa-weight-hanging"></i></span>
               <span class="option-label">力量</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="goal" value="conditioning">
+              <input type="radio" name="goal" value="conditioning" aria-label="体能">
               <span class="option-icon"><i class="fas fa-running"></i></span>
               <span class="option-label">体能</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="goal" value="posture">
+              <input type="radio" name="goal" value="posture" aria-label="体态">
               <span class="option-icon"><i class="fas fa-walking"></i></span>
               <span class="option-label">体态</span>
             </label>
@@ -218,27 +218,27 @@
         <div class="field" id="trainingFocusField">
           <label>训练侧重 <span class="field-required">必填</span></label>
           <p class="field-hint"><i class="fas fa-info-circle"></i> 上一题决定怎么吃、练哪里；这一题决定怎么练。</p>
-          <div class="option-group" data-field="trainingFocus">
+          <div class="option-group" data-field="trainingFocus" role="radiogroup" aria-label="训练侧重">
             <label class="option-card">
-              <input type="radio" name="trainingFocus" value="auto">
+              <input type="radio" name="trainingFocus" value="auto" aria-label="均衡发展">
               <span class="option-icon"><i class="fas fa-balance-scale"></i></span>
               <span class="option-label">均衡发展</span>
               <span class="option-desc">跟随上面的体型方向</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="trainingFocus" value="strength">
+              <input type="radio" name="trainingFocus" value="strength" aria-label="力量优先">
               <span class="option-icon"><i class="fas fa-weight-hanging"></i></span>
               <span class="option-label">力量优先</span>
               <span class="option-desc">三大项为主，逐步加重</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="trainingFocus" value="conditioning">
+              <input type="radio" name="trainingFocus" value="conditioning" aria-label="体能优先">
               <span class="option-icon"><i class="fas fa-running"></i></span>
               <span class="option-label">体能优先</span>
               <span class="option-desc">循环训练 + HIIT</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="trainingFocus" value="posture">
+              <input type="radio" name="trainingFocus" value="posture" aria-label="体态优先">
               <span class="option-icon"><i class="fas fa-person-walking"></i></span>
               <span class="option-label">体态优先</span>
               <span class="option-desc">评估、激活、强化、拉伸</span>
@@ -247,29 +247,29 @@
         </div>
         <div class="field">
           <label>每周可训练天数 <span class="field-required">必填</span></label>
-          <div class="option-group" data-field="daysPerWeek">
+          <div class="option-group" data-field="daysPerWeek" role="radiogroup" aria-label="每周可训练天数">
             <label class="option-card">
-              <input type="radio" name="daysPerWeek" value="2">
+              <input type="radio" name="daysPerWeek" value="2" aria-label="2 天">
               <span class="option-label">2 天</span>
               <span class="option-desc">时间很紧</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="daysPerWeek" value="3">
+              <input type="radio" name="daysPerWeek" value="3" aria-label="3 天">
               <span class="option-label">3 天</span>
               <span class="option-desc">经典入门</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="daysPerWeek" value="4">
+              <input type="radio" name="daysPerWeek" value="4" aria-label="4 天">
               <span class="option-label">4 天</span>
               <span class="option-desc">较充裕</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="daysPerWeek" value="5">
+              <input type="radio" name="daysPerWeek" value="5" aria-label="5 天">
               <span class="option-label">5 天</span>
               <span class="option-desc">进阶</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="daysPerWeek" value="6">
+              <input type="radio" name="daysPerWeek" value="6" aria-label="6 天">
               <span class="option-label">6 天</span>
               <span class="option-desc">高频</span>
             </label>
@@ -279,24 +279,24 @@
         </div>
         <div class="field">
           <label>训练场景</label>
-          <div class="option-group" data-field="scenario">
+          <div class="option-group" data-field="scenario" role="radiogroup" aria-label="训练场景">
             <label class="option-card">
-              <input type="radio" name="scenario" value="home_none">
+              <input type="radio" name="scenario" value="home_none" aria-label="居家无器械">
               <span class="option-icon"><i class="fas fa-home"></i></span>
               <span class="option-label">居家无器械</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="scenario" value="home_simple">
+              <input type="radio" name="scenario" value="home_simple" aria-label="居家有器械">
               <span class="option-icon"><i class="fas fa-couch"></i></span>
               <span class="option-label">居家有器械</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="scenario" value="gym">
+              <input type="radio" name="scenario" value="gym" aria-label="健身房">
               <span class="option-icon"><i class="fas fa-building"></i></span>
               <span class="option-label">健身房</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="scenario" value="mixed">
+              <input type="radio" name="scenario" value="mixed" aria-label="混合">
               <span class="option-icon"><i class="fas fa-random"></i></span>
               <span class="option-label">混合</span>
             </label>
@@ -312,29 +312,29 @@
         </div>
         <div class="field">
           <label>日常活动水平</label>
-          <div class="option-group" data-field="activity">
+          <div class="option-group" data-field="activity" role="radiogroup" aria-label="活动水平">
             <label class="option-card">
-              <input type="radio" name="activity" value="1.2">
+              <input type="radio" name="activity" value="1.2" aria-label="久坐">
               <span class="option-label">久坐</span>
               <span class="option-desc">办公室工作，几乎不运动</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="activity" value="1.375">
+              <input type="radio" name="activity" value="1.375" aria-label="轻度活动">
               <span class="option-label">轻度活动</span>
               <span class="option-desc">每周1-3次轻度运动</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="activity" value="1.55">
+              <input type="radio" name="activity" value="1.55" aria-label="中度活动">
               <span class="option-label">中度活动</span>
               <span class="option-desc">每周3-5次中等强度运动</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="activity" value="1.725">
+              <input type="radio" name="activity" value="1.725" aria-label="高度活动">
               <span class="option-label">高度活动</span>
               <span class="option-desc">每周6-7次高强度运动</span>
             </label>
             <label class="option-card">
-              <input type="radio" name="activity" value="1.9">
+              <input type="radio" name="activity" value="1.9" aria-label="极高活动">
               <span class="option-label">极高活动</span>
               <span class="option-desc">体力劳动 + 每日训练</span>
             </label>
@@ -388,7 +388,7 @@
         </div>
       </div>
       <div class="share-box">
-        <input type="text" id="shareText" readonly>
+        <input type="text" id="shareText" aria-label="分享文本，可复制" readonly>
         <button class="btn btn-share" onclick="copyShareText()"><i class="fas fa-copy"></i> 复制</button>
       </div>
     </div>
@@ -402,7 +402,7 @@
     </div>
 
     <!-- 执行态：今日训练大卡 -->
-    <div id="wkTodayView" class="today-view"></div>
+    <div id="wkTodayView" class="today-view"><span id="secToday" aria-hidden="true"></span></div>
 
     <!-- 能力态：六边形面板 -->
     <div id="abilityPanel" class="ab-panel"></div>
@@ -503,6 +503,7 @@
 <script src="ability-report.js"></script>
 <script src="body-goal.js"></script>
 <script src="training-focus.js"></script>
+<script src="audit-followup.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
