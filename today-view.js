@@ -80,6 +80,8 @@ const WenKeleTodayView = {
             <label>重量kg<input type="number" class="tv-field" data-key="weight" data-ex="${j}" min="0" step="0.5" value="${rec && rec.weight != null ? rec.weight : ''}" placeholder="选填"></label>
             <label>RPE<input type="number" class="tv-field" data-key="rpe" data-ex="${j}" min="1" max="10" value="${rec && rec.rpe != null ? rec.rpe : ''}" placeholder="选填"></label>
           </div>
+          ${typeof WenKeleRecommendationUI !== 'undefined'
+            ? WenKeleRecommendationUI.cardExtrasHTML(this.state.planId, this.state.dayIdx, j, ex) : ''}
         </div>`;
     }).join('');
 
@@ -87,9 +89,18 @@ const WenKeleTodayView = {
       <div class="tv-head">
         <div>
           <div class="tv-title">${isToday ? '今天' : '下一个训练日'} · ${day.day} · ${day.focus}</div>
-          <div class="tv-sub">${day.duration || ''} ${allDone ? '· 本次训练已完成' : ''}</div>
+          <div class="tv-sub">${day.duration || ''} ${allDone ? '· 本次训练已完成' : ''}
+            ${typeof WenKeleRecommendationUI !== 'undefined'
+              ? `<span class="rc-difficulty">${WenKeleRecommendationUI.difficultyLabel(day)}</span>` : ''}
+          </div>
         </div>
-        <div class="tv-progress ${allDone ? 'is-full' : ''}">${doneCount}/${list.length}</div>
+        <div class="tv-head-actions">
+          ${typeof WenKeleRecommendationUI !== 'undefined' && list.length > 0
+            ? `<button type="button" class="rc-shield" data-rc-shield ${WenKeleRecommendationUI.shieldUsed(WenKeleRecommendationUI.weekKey()) ? 'disabled' : ''}>
+                 <i class="fas fa-moon"></i> 今天先歇
+               </button>` : ''}
+          <div class="tv-progress ${allDone ? 'is-full' : ''}">${doneCount}/${list.length}</div>
+        </div>
       </div>
       ${allDone ? '<div class="tv-done-banner"><i class="fas fa-circle-check"></i> 今天练完了，去「完整方案」看进阶路径，或明天回来继续。</div>' : ''}
       ${list.length === 0 ? '<div class="tv-empty">今天是休息日，恢复也是训练的一部分。</div>' : `<div class="tv-list">${cards}</div>`}
@@ -117,7 +128,23 @@ const WenKeleTodayView = {
       if (toggle) {
         const j = Number(toggle.dataset.toggle);
         this._toggle(this.state.dayIdx, j);
+        return;
       }
+      // 批次 A：教学展开 / 换一个 / 今天先歇（均在 tv-card-main 之外，不与打卡冲突）
+      const teachBtn = e.target.closest && e.target.closest('[data-rc-teach]');
+      if (teachBtn) {
+        const j = Number(teachBtn.dataset.rcTeach);
+        const body = root.querySelector(`[data-rc-teach-body="${j}"]`);
+        if (body) body.hidden = !body.hidden;
+        return;
+      }
+      const swapBtn = e.target.closest && e.target.closest('[data-rc-swap]');
+      if (swapBtn) {
+        this._swapExercise(Number(swapBtn.dataset.rcSwap));
+        return;
+      }
+      const shieldBtn = e.target.closest && e.target.closest('[data-rc-shield]');
+      if (shieldBtn) { this._useShield(); return; }
     });
     root.addEventListener('change', (e) => {
       const t = e.target;
@@ -133,6 +160,29 @@ const WenKeleTodayView = {
       T.saveRecord(this.state.planId, dayIdx, exIdx, { sets: null, reps: null, weight: null, rpe: null });
     }
     this._sync();
+  },
+
+  // 批次 A2：换动作只改当天动作对象，不动 planId、不碰记录位（C5）
+  _swapExercise(exIdx) {
+    if (typeof WenKeleRecommendationUI === 'undefined') return;
+    const day = this.state.weeklyPlan[this.state.dayIdx];
+    const next = WenKeleRecommendationUI.findSwap(day, exIdx);
+    if (!next) { if (typeof showToast === 'function') showToast('暂时没有可替换的动作'); return; }
+    day.exercises[exIdx] = { ...next };
+    this.render();
+    if (typeof showToast === 'function') showToast(`已换成「${next.name}」，记录仍保留`);
+  },
+
+  // 批次 A1：请假护盾，每周 1 次，不写打卡、不涨恒力
+  _useShield() {
+    if (typeof WenKeleRecommendationUI === 'undefined') return;
+    const U = WenKeleRecommendationUI;
+    const wk = U.weekKey();
+    const res = U.useShield(wk);
+    if (typeof showToast === 'function') {
+      showToast(res.ok ? '今天先歇，进度不会清零' : res.reason);
+    }
+    this.render();
   },
 
   _onField(input) {

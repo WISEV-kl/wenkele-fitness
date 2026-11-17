@@ -1,6 +1,6 @@
-# 推荐体验改进 — 功能契约（规格草案，待审查）
+# 推荐体验改进 — 功能契约
 
-> 状态：**规格草案（2026-11-17），待哥审查放行**。
+> 状态：**批次 A 已批准（2026-11-17 用户「执行计划」），正在实现**；批次 B 仍待逐项裁决。
 > 用户多次说「继续未完成的任务」；本文件把「待裁决」从空口问变成**可审查的两批选项**。
 > 来源：`~/.workbuddy/skills/qiaomu-fitness-coach/references/` 下
 > `popular-programs-review.md`（循证）与 `competitor-keep-review.md`（Keep 竞品），

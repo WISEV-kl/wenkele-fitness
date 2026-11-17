@@ -41,8 +41,8 @@ DEPLOY.md - GitHub 推送 + Vercel 导入执行清单、验证项与已知约束
 specs/2026-11-13-training-loop/ - 训练记录闭环功能契约（已实现）：requirements/plan/validation + addendum-c
 specs/2026-11-14-ability-map/ - 能力地图功能契约（T1-T8 已实现）：requirements/plan/validation/naming
 specs/2026-11-15-body-goal-routing/ - 体型方向路由契约（T1–T6 已实现）：requirements/plan/validation
-specs/2026-11-16-recommendation-refinement/ - 推荐体验改进契约（**规格草案，待审查，未实现**）：requirements/plan/validation
-  批次 A = 不改训练学的体验补齐（建议采纳）；批次 B = 改 data.js 真源（逐项裁决，本规格不实现）
+specs/2026-11-16-recommendation-refinement/ - 推荐体验改进契约（批次 A 已实现 / 批次 B 待裁决）：requirements/plan/validation
+  批次 A = 不改训练学的体验补齐（已交付）；批次 B = 改 data.js 真源（逐项裁决，本规格不实现）
 </config>
 
 法则: 极简·稳定·导航·版本精确
@@ -112,6 +112,16 @@ specs/2026-11-16-recommendation-refinement/ - 推荐体验改进契约（**规�
 - **脚本顺序**：data → db → tracker → tracker-ui → today-view → ability → ability-ui → ability-report → body-goal → app
 - 硬约束：前台禁循证术语 / 能力数据与打卡数据分离 / 次最大努力禁 1RM / 不部署 / 不检索网络资料
 - 未达 DoD：浏览器手工 UF 验收与人类最终接受待完成
+
+## 推荐体验改进（✅ 批次 A 已实现，2026-11-17）
+规格 `specs/2026-11-16-recommendation-refinement/`；**批次 B 未实现，待逐项裁决**。
+- `recommendation-ui.js`（143 行）：器械预告 / 教学要点 / 上次记录 / 换一个 / 请假护盾 / 难度标识 / 热量估算
+- `data.js` 49 个动作新增 `equipment` + `teach` 字段（既有值零改动，C10）
+- **C1 硬约束**：`getSystem` / `applyTimeBudget` / `getDayExercises` 选动作逻辑一行未改；
+  换动作只改当日动作对象、不动 planId、不碰记录位（C5）
+- 请假护盾每周 1 次、只记 shield 不写打卡、不涨恒力；训练日难度为纯展示（C3/C4）
+- 一次性脚本 `tools/add-equipment-fields.js`（幂等，保留供审计）
+- **线上分享链接仍是 11-16 版，不含本批次**；需用户明确指示才重新部署
 
 ## 体型方向路由（✅ T1–T6 已实现，2026-11-16）
 规格 `specs/2026-11-15-body-goal-routing/`；证据见其 `validation.md`。

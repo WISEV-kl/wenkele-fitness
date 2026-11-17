@@ -941,6 +941,10 @@ const FitnessApp = {
               <span class="day-name">${day.day}</span>
               <span class="day-focus">${day.focus}</span>
               <span class="day-duration"><i class="fas fa-clock"></i> ${day.duration}</span>
+              ${typeof WenKeleRecommendationUI !== 'undefined' && r.nutrition
+                ? (() => { const k = WenKeleRecommendationUI.estimateDayKcal(day, r.nutrition.targetCal);
+                    return k ? `<span class="day-kcal" title="粗估，非精确值">≈ ${k} kcal</span>` : ''; })()
+                : ''}
             </div>
             ${day.exercises.length > 0 ? `
             <div class="exercise-list">

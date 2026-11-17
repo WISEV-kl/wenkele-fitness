@@ -215,18 +215,18 @@ const FITNESS_DATA = {
       name: '胸部',
       icon: 'fas fa-heartbeat',
       home: [
-        { name: '墙壁俯卧撑', target: '胸肌、三头肌、前三角肌', sets: '3组', reps: '10-15次', rest: '60秒', cue: '身体成直线，双手略宽于肩，下降时胸部靠近墙壁', progress: '能标准完成 3组x15次，RPE<=7，动作无晃动 → 上斜俯卧撑' },
-        { name: '上斜俯卧撑（手撑椅子）', target: '胸肌、三头肌、前三角肌', sets: '3组', reps: '10-12次', rest: '60秒', cue: '手撑稳固平面，身体从头到脚成直线', progress: '3组x12次，胸部能轻触平面，身体不塌腰 → 跪姿俯卧撑' },
-        { name: '跪姿俯卧撑', target: '胸肌、三头肌、前三角肌', sets: '3组', reps: '10-12次', rest: '60-90秒', cue: '膝盖着地，小腿交叉抬起，上半身成直线', progress: '3组x12次，全程控制，可轻松完成最后一组 → 标准俯卧撑' },
-        { name: '标准俯卧撑', target: '胸肌、三头肌、前三角肌', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '双手略宽于肩，身体成直线，下降至胸距地2-3cm', progress: '4组x12次，RPE<=7，连续2次训练 → 下斜俯卧撑', errors: '塌腰、撅臀、肘部外展90度（应45-60度）、半程' },
-        { name: '下斜俯卧撑（脚抬高）', target: '上胸、肩部', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '脚放椅子/床上，增加上胸和肩部负荷', progress: '4组x12次，身体稳定不晃动 → 钻石俯卧撑' },
-        { name: '钻石俯卧撑', target: '胸内侧、三头肌', sets: '3组', reps: '8-10次', rest: '90秒', cue: '双手食指拇指相触成钻石形，肘部贴近身体', progress: '3组x10次，动作不变形 → 单手俯卧撑（辅助）' }
+        { name: '墙壁俯卧撑', target: '胸肌、三头肌、前三角肌', sets: '3组', reps: '10-15次', rest: '60秒', cue: '身体成直线，双手略宽于肩，下降时胸部靠近墙壁', progress: '能标准完成 3组x15次，RPE<=7，动作无晃动 → 上斜俯卧撑', equipment: '椅子/墙面', teach: { warmup: '先做肩绕环和弹力带外旋，激活肩袖', eccentric: '下放慢一点，胸肌全程有张力', common_error: '耸肩、塌腰、肘部外展过大' } },
+        { name: '上斜俯卧撑（手撑椅子）', target: '胸肌、三头肌、前三角肌', sets: '3组', reps: '10-12次', rest: '60秒', cue: '手撑稳固平面，身体从头到脚成直线', progress: '3组x12次，胸部能轻触平面，身体不塌腰 → 跪姿俯卧撑', equipment: '椅子/墙面', teach: { warmup: '先做肩绕环和弹力带外旋，激活肩袖', eccentric: '下放慢一点，胸肌全程有张力', common_error: '耸肩、塌腰、肘部外展过大' } },
+        { name: '跪姿俯卧撑', target: '胸肌、三头肌、前三角肌', sets: '3组', reps: '10-12次', rest: '60-90秒', cue: '膝盖着地，小腿交叉抬起，上半身成直线', progress: '3组x12次，全程控制，可轻松完成最后一组 → 标准俯卧撑', equipment: '徒手', teach: { warmup: '先做肩绕环和弹力带外旋，激活肩袖', eccentric: '下放慢一点，胸肌全程有张力', common_error: '耸肩、塌腰、肘部外展过大' } },
+        { name: '标准俯卧撑', target: '胸肌、三头肌、前三角肌', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '双手略宽于肩，身体成直线，下降至胸距地2-3cm', progress: '4组x12次，RPE<=7，连续2次训练 → 下斜俯卧撑', errors: '塌腰、撅臀、肘部外展90度（应45-60度）、半程', equipment: '徒手', teach: { warmup: '先做肩绕环和弹力带外旋，激活肩袖', eccentric: '下放慢一点，胸肌全程有张力', common_error: '耸肩、塌腰、肘部外展过大' } },
+        { name: '下斜俯卧撑（脚抬高）', target: '上胸、肩部', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '脚放椅子/床上，增加上胸和肩部负荷', progress: '4组x12次，身体稳定不晃动 → 钻石俯卧撑', equipment: '徒手', teach: { warmup: '先做肩绕环和弹力带外旋，激活肩袖', eccentric: '下放慢一点，胸肌全程有张力', common_error: '耸肩、塌腰、肘部外展过大' } },
+        { name: '钻石俯卧撑', target: '胸内侧、三头肌', sets: '3组', reps: '8-10次', rest: '90秒', cue: '双手食指拇指相触成钻石形，肘部贴近身体', progress: '3组x10次，动作不变形 → 单手俯卧撑（辅助）', equipment: '徒手', teach: { warmup: '先做肩绕环和弹力带外旋，激活肩袖', eccentric: '下放慢一点，胸肌全程有张力', common_error: '耸肩、塌腰、肘部外展过大' } },
       ],
       gym: [
-        { name: '史密斯机卧推（轻重量）', target: '胸肌、三头肌、前三角肌', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '肩胛骨收紧，下背部自然弓起，杠铃下降至乳头位置', progress: '能完成目标次数上限且RPE<=7，加2.5kg → 哑铃卧推' },
-        { name: '哑铃卧推', target: '胸肌、三头肌、前三角肌', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '哑铃下降至胸两侧，推起时哑铃向内靠拢，顶峰收缩', progress: '活动范围更大，左右侧独立，纠正不平衡 → 杠铃卧推' },
-        { name: '杠铃卧推', target: '胸肌、三头肌、前三角肌', sets: '4组', reps: '6-10次', rest: '90-120秒', cue: '肩胛骨收紧，杠铃下降至乳头位置，推起时不锁死肘部', progress: '增肌4组x6-10次，力量5组x3-5次，加2.5kg → 上斜卧推' },
-        { name: '上斜卧推', target: '上胸肌', sets: '4组', reps: '8-12次', rest: '90秒', cue: '凳子倾斜30-45度，杠铃下降至上胸位置', progress: '4组x12次 → 双杠臂屈伸' }
+        { name: '史密斯机卧推（轻重量）', target: '胸肌、三头肌、前三角肌', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '肩胛骨收紧，下背部自然弓起，杠铃下降至乳头位置', progress: '能完成目标次数上限且RPE<=7，加2.5kg → 哑铃卧推', equipment: '杠铃/哑铃', teach: { warmup: '先做肩绕环和弹力带外旋，激活肩袖', eccentric: '下放慢一点，胸肌全程有张力', common_error: '耸肩、塌腰、肘部外展过大' } },
+        { name: '哑铃卧推', target: '胸肌、三头肌、前三角肌', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '哑铃下降至胸两侧，推起时哑铃向内靠拢，顶峰收缩', progress: '活动范围更大，左右侧独立，纠正不平衡 → 杠铃卧推', equipment: '哑铃/水瓶', teach: { warmup: '先做肩绕环和弹力带外旋，激活肩袖', eccentric: '下放慢一点，胸肌全程有张力', common_error: '耸肩、塌腰、肘部外展过大' } },
+        { name: '杠铃卧推', target: '胸肌、三头肌、前三角肌', sets: '4组', reps: '6-10次', rest: '90-120秒', cue: '肩胛骨收紧，杠铃下降至乳头位置，推起时不锁死肘部', progress: '增肌4组x6-10次，力量5组x3-5次，加2.5kg → 上斜卧推', equipment: '杠铃/哑铃', teach: { warmup: '先做肩绕环和弹力带外旋，激活肩袖', eccentric: '下放慢一点，胸肌全程有张力', common_error: '耸肩、塌腰、肘部外展过大' } },
+        { name: '上斜卧推', target: '上胸肌', sets: '4组', reps: '8-12次', rest: '90秒', cue: '凳子倾斜30-45度，杠铃下降至上胸位置', progress: '4组x12次 → 双杠臂屈伸', equipment: '杠铃/哑铃', teach: { warmup: '先做肩绕环和弹力带外旋，激活肩袖', eccentric: '下放慢一点，胸肌全程有张力', common_error: '耸肩、塌腰、肘部外展过大' } },
       ]
     },
 
@@ -234,17 +234,17 @@ const FITNESS_DATA = {
       name: '背部',
       icon: 'fas fa-arrows-up',
       home: [
-        { name: '俯身 Y-T-W 举起', target: '中下斜方、菱形肌、后三角肌', sets: '3组', reps: '每个字母10次', rest: '60秒', cue: '俯身至背部与地面平行，手臂分别成Y/T/W形举起，顶峰收缩2秒', progress: '3组x12次/字母，可加轻重量' },
-        { name: '俯身划船（水瓶/哑铃）', target: '背阔肌、中背', sets: '3组', reps: '10-12次', rest: '90秒', cue: '俯身，背部平直，将重量拉向髋部，肘部贴身体，挤压肩胛骨', progress: '3组x12次，背部不弓起 → 弹力带划船/反向划船' },
-        { name: '反向划船（桌子/单杠下）', target: '背阔肌、中背', sets: '3组', reps: '8-12次', rest: '90秒', cue: '身体在桌子/单杠下方，双手抓住边缘，将胸部拉向桌子，身体成直线', progress: '3组x12次，胸部能触到杠/桌 → 辅助引体向上' },
-        { name: '辅助引体向上', target: '背阔肌、二头肌', sets: '3-4组', reps: '6-10次', rest: '120秒', cue: '弹力带套脚/膝盖，全幅度，下巴过杠，下降时手臂完全伸直', progress: '能不用辅助完成3组x8次，动作标准 → 标准引体向上' },
-        { name: '标准引体向上', target: '背阔肌、二头肌', sets: '4组', reps: '6-10次', rest: '120秒', cue: '启动时肩胛下沉，拉至下巴过杠，控制下降', progress: '4组x10次，RPE<=7 → 负重引体' }
+        { name: '俯身 Y-T-W 举起', target: '中下斜方、菱形肌、后三角肌', sets: '3组', reps: '每个字母10次', rest: '60秒', cue: '俯身至背部与地面平行，手臂分别成Y/T/W形举起，顶峰收缩2秒', progress: '3组x12次/字母，可加轻重量', equipment: '徒手', teach: { warmup: '先空手做几次「手肘往裤兜拉」找发力感', eccentric: '还原时别松劲，让背肌控制重量', common_error: '用手臂硬拉、耸肩、身体后仰借力' } },
+        { name: '俯身划船（水瓶/哑铃）', target: '背阔肌、中背', sets: '3组', reps: '10-12次', rest: '90秒', cue: '俯身，背部平直，将重量拉向髋部，肘部贴身体，挤压肩胛骨', progress: '3组x12次，背部不弓起 → 弹力带划船/反向划船', equipment: '哑铃/水瓶', teach: { warmup: '先空手做几次「手肘往裤兜拉」找发力感', eccentric: '还原时别松劲，让背肌控制重量', common_error: '用手臂硬拉、耸肩、身体后仰借力' } },
+        { name: '反向划船（桌子/单杠下）', target: '背阔肌、中背', sets: '3组', reps: '8-12次', rest: '90秒', cue: '身体在桌子/单杠下方，双手抓住边缘，将胸部拉向桌子，身体成直线', progress: '3组x12次，胸部能触到杠/桌 → 辅助引体向上', equipment: '椅子/墙面', teach: { warmup: '先空手做几次「手肘往裤兜拉」找发力感', eccentric: '还原时别松劲，让背肌控制重量', common_error: '用手臂硬拉、耸肩、身体后仰借力' } },
+        { name: '辅助引体向上', target: '背阔肌、二头肌', sets: '3-4组', reps: '6-10次', rest: '120秒', cue: '弹力带套脚/膝盖，全幅度，下巴过杠，下降时手臂完全伸直', progress: '能不用辅助完成3组x8次，动作标准 → 标准引体向上', equipment: '弹力带', teach: { warmup: '先空手做几次「手肘往裤兜拉」找发力感', eccentric: '还原时别松劲，让背肌控制重量', common_error: '用手臂硬拉、耸肩、身体后仰借力', cue2: '想象用手肘去够裤兜，让背肌主导' } },
+        { name: '标准引体向上', target: '背阔肌、二头肌', sets: '4组', reps: '6-10次', rest: '120秒', cue: '启动时肩胛下沉，拉至下巴过杠，控制下降', progress: '4组x10次，RPE<=7 → 负重引体', equipment: '徒手', teach: { warmup: '先空手做几次「手肘往裤兜拉」找发力感', eccentric: '还原时别松劲，让背肌控制重量', common_error: '用手臂硬拉、耸肩、身体后仰借力', cue2: '想象用手肘去够裤兜，让背肌主导' } },
       ],
       gym: [
-        { name: '高位下拉', target: '背阔肌', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '宽握，肩胛下沉，拉至上胸，控制还原', progress: '引体的替代，逐步增加重量' },
-        { name: '坐姿划船', target: '中背', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '保持背部平直，拉向腹部，挤压肩胛骨', progress: '增加重量' },
-        { name: '杠铃划船', target: '背阔肌、中背', sets: '4组', reps: '6-10次', rest: '120秒', cue: '俯身45度，杠铃贴腿拉向腹部，背部平直', progress: '大重量复合动作，增加重量' },
-        { name: '硬拉', target: '全身后链', sets: '5组', reps: '3-5次', rest: '2-3分钟', cue: '杠铃贴腿，髋铰链模式，背部平直，拉起时髋膝同时伸展', progress: '增加5kg，动作质量优先' }
+        { name: '高位下拉', target: '背阔肌', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '宽握，肩胛下沉，拉至上胸，控制还原', progress: '引体的替代，逐步增加重量', equipment: '徒手', teach: { warmup: '先空手做几次「手肘往裤兜拉」找发力感', eccentric: '还原时别松劲，让背肌控制重量', common_error: '用手臂硬拉、耸肩、身体后仰借力' } },
+        { name: '坐姿划船', target: '中背', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '保持背部平直，拉向腹部，挤压肩胛骨', progress: '增加重量', equipment: '杠铃/哑铃', teach: { warmup: '先空手做几次「手肘往裤兜拉」找发力感', eccentric: '还原时别松劲，让背肌控制重量', common_error: '用手臂硬拉、耸肩、身体后仰借力' } },
+        { name: '杠铃划船', target: '背阔肌、中背', sets: '4组', reps: '6-10次', rest: '120秒', cue: '俯身45度，杠铃贴腿拉向腹部，背部平直', progress: '大重量复合动作，增加重量', equipment: '杠铃/哑铃', teach: { warmup: '先空手做几次「手肘往裤兜拉」找发力感', eccentric: '还原时别松劲，让背肌控制重量', common_error: '用手臂硬拉、耸肩、身体后仰借力' } },
+        { name: '硬拉', target: '全身后链', sets: '5组', reps: '3-5次', rest: '2-3分钟', cue: '杠铃贴腿，髋铰链模式，背部平直，拉起时髋膝同时伸展', progress: '增加5kg，动作质量优先', equipment: '杠铃/哑铃', teach: { warmup: '先空手做几次「手肘往裤兜拉」找发力感', eccentric: '还原时别松劲，让背肌控制重量', common_error: '用手臂硬拉、耸肩、身体后仰借力' } },
       ]
     },
 
@@ -252,17 +252,17 @@ const FITNESS_DATA = {
       name: '腿部',
       icon: 'fas fa-running',
       home: [
-        { name: '坐站训练（椅子深蹲）', target: '股四头肌、臀肌', sets: '3组', reps: '12-15次', rest: '60秒', cue: '从椅子站起，再缓慢坐下（不完全坐实），膝盖与脚尖方向一致', progress: '3组x15次，不用手辅助 → 徒手深蹲' },
-        { name: '徒手深蹲', target: '股四头肌、臀肌、腘绳肌', sets: '3-4组', reps: '10-15次', rest: '90秒', cue: '双脚与肩同宽，脚尖外展15-30度，下蹲至大腿平行或更低，膝盖不内扣', progress: '4组x15次，下蹲轻松 → 保加利亚分腿蹲', errors: '膝盖内扣、脚跟离地、弯腰、半程' },
-        { name: '保加利亚分腿蹲', target: '股四头肌、臀肌（单腿）', sets: '3组', reps: '8-12次/侧', rest: '90秒', cue: '后脚放椅子/床上，前脚距椅子约一步，下蹲至前腿大腿平行，重心在前腿', progress: '3组x12次/侧 → 单腿深蹲（辅助）' },
-        { name: '单腿深蹲（辅助）', target: '股四头肌、臀肌（单腿）', sets: '3组', reps: '5-8次/侧', rest: '120秒', cue: '手扶栏杆/墙，另一条腿前伸，单腿下蹲至大腿平行', progress: '不扶物完成3组x8次/侧 → 手枪深蹲' },
-        { name: '臀桥', target: '臀肌、腘绳肌', sets: '3组', reps: '12-15次', rest: '60秒', cue: '仰卧屈膝，臀部发力顶起至膝-髋-肩成直线，顶峰收缩2秒', progress: '3组x15次，可单腿进阶' }
+        { name: '坐站训练（椅子深蹲）', target: '股四头肌、臀肌', sets: '3组', reps: '12-15次', rest: '60秒', cue: '从椅子站起，再缓慢坐下（不完全坐实），膝盖与脚尖方向一致', progress: '3组x15次，不用手辅助 → 徒手深蹲', equipment: '椅子/墙面', teach: { warmup: '先活动髋和膝，做几个徒手慢蹲', eccentric: '下蹲/下放阶段慢一点，膝盖对准脚尖', common_error: '膝盖内扣、身体前倾过多、半程' } },
+        { name: '徒手深蹲', target: '股四头肌、臀肌、腘绳肌', sets: '3-4组', reps: '10-15次', rest: '90秒', cue: '双脚与肩同宽，脚尖外展15-30度，下蹲至大腿平行或更低，膝盖不内扣', progress: '4组x15次，下蹲轻松 → 保加利亚分腿蹲', errors: '膝盖内扣、脚跟离地、弯腰、半程', equipment: '杠铃/哑铃', teach: { warmup: '先活动髋和膝，做几个徒手慢蹲', eccentric: '下蹲/下放阶段慢一点，膝盖对准脚尖', common_error: '膝盖内扣、身体前倾过多、半程' } },
+        { name: '保加利亚分腿蹲', target: '股四头肌、臀肌（单腿）', sets: '3组', reps: '8-12次/侧', rest: '90秒', cue: '后脚放椅子/床上，前脚距椅子约一步，下蹲至前腿大腿平行，重心在前腿', progress: '3组x12次/侧 → 单腿深蹲（辅助）', equipment: '椅子/墙面', teach: { warmup: '先活动髋和膝，做几个徒手慢蹲', eccentric: '下蹲/下放阶段慢一点，膝盖对准脚尖', common_error: '膝盖内扣、身体前倾过多、半程' } },
+        { name: '单腿深蹲（辅助）', target: '股四头肌、臀肌（单腿）', sets: '3组', reps: '5-8次/侧', rest: '120秒', cue: '手扶栏杆/墙，另一条腿前伸，单腿下蹲至大腿平行', progress: '不扶物完成3组x8次/侧 → 手枪深蹲', equipment: '杠铃/哑铃', teach: { warmup: '先活动髋和膝，做几个徒手慢蹲', eccentric: '下蹲/下放阶段慢一点，膝盖对准脚尖', common_error: '膝盖内扣、身体前倾过多、半程' } },
+        { name: '臀桥', target: '臀肌、腘绳肌', sets: '3组', reps: '12-15次', rest: '60秒', cue: '仰卧屈膝，臀部发力顶起至膝-髋-肩成直线，顶峰收缩2秒', progress: '3组x15次，可单腿进阶', equipment: '徒手', teach: { warmup: '先活动髋和膝，做几个徒手慢蹲', eccentric: '下蹲/下放阶段慢一点，膝盖对准脚尖', common_error: '膝盖内扣、身体前倾过多、半程' } },
       ],
       gym: [
-        { name: '腿举机', target: '股四头肌、臀肌', sets: '3-4组', reps: '10-15次', rest: '90秒', cue: '双脚与肩同宽，膝盖不内扣，下放至大腿与踏板平行', progress: '增加重量 → 史密斯深蹲' },
-        { name: '杠铃后蹲（Back Squat）', target: '股四头肌、臀肌、腘绳肌', sets: '4组', reps: '6-10次', rest: '120秒', cue: '杠铃放斜方肌上部，双脚与肩同宽，下蹲至大腿平行，核心收紧', progress: '增肌4组x6-10次，力量5组x3-5次，加2.5-5kg' },
-        { name: '罗马尼亚硬拉', target: '腘绳肌、臀肌', sets: '4组', reps: '8-12次', rest: '90秒', cue: '髋铰链模式，杠铃贴腿下放至腘绳肌拉伸感，背部平直', progress: '增加重量' },
-        { name: '腿弯举', target: '腘绳肌', sets: '3组', reps: '10-15次', rest: '60秒', cue: '俯卧，脚踝勾住滚垫，弯曲膝盖至90度，控制还原', progress: '增加重量' }
+        { name: '腿举机', target: '股四头肌、臀肌', sets: '3-4组', reps: '10-15次', rest: '90秒', cue: '双脚与肩同宽，膝盖不内扣，下放至大腿与踏板平行', progress: '增加重量 → 史密斯深蹲', equipment: '固定器械', teach: { warmup: '先活动髋和膝，做几个徒手慢蹲', eccentric: '下蹲/下放阶段慢一点，膝盖对准脚尖', common_error: '膝盖内扣、身体前倾过多、半程' } },
+        { name: '杠铃后蹲（Back Squat）', target: '股四头肌、臀肌、腘绳肌', sets: '4组', reps: '6-10次', rest: '120秒', cue: '杠铃放斜方肌上部，双脚与肩同宽，下蹲至大腿平行，核心收紧', progress: '增肌4组x6-10次，力量5组x3-5次，加2.5-5kg', equipment: '杠铃/哑铃', teach: { warmup: '先活动髋和膝，做几个徒手慢蹲', eccentric: '下蹲/下放阶段慢一点，膝盖对准脚尖', common_error: '膝盖内扣、身体前倾过多、半程' } },
+        { name: '罗马尼亚硬拉', target: '腘绳肌、臀肌', sets: '4组', reps: '8-12次', rest: '90秒', cue: '髋铰链模式，杠铃贴腿下放至腘绳肌拉伸感，背部平直', progress: '增加重量', equipment: '杠铃/哑铃', teach: { warmup: '先活动髋和膝，做几个徒手慢蹲', eccentric: '下蹲/下放阶段慢一点，膝盖对准脚尖', common_error: '膝盖内扣、身体前倾过多、半程' } },
+        { name: '腿弯举', target: '腘绳肌', sets: '3组', reps: '10-15次', rest: '60秒', cue: '俯卧，脚踝勾住滚垫，弯曲膝盖至90度，控制还原', progress: '增加重量', equipment: '杠铃/哑铃', teach: { warmup: '先活动髋和膝，做几个徒手慢蹲', eccentric: '下蹲/下放阶段慢一点，膝盖对准脚尖', common_error: '膝盖内扣、身体前倾过多、半程' } },
       ]
     },
 
@@ -270,15 +270,15 @@ const FITNESS_DATA = {
       name: '肩部',
       icon: 'fas fa-hand-paper',
       home: [
-        { name: '墙壁滑臂（Wall Slide）', target: '肩袖、中下斜方、肩胛稳定性', sets: '3组', reps: '10-12次', rest: '60秒', cue: '背贴墙，手臂成W形贴墙，缓慢上滑至Y形，全程不离开墙面', progress: '3组x15次，全程贴墙无代偿' },
-        { name: '俯身反向飞鸟', target: '后三角肌、菱形肌', sets: '3组', reps: '12-15次', rest: '60秒', cue: '俯身，手臂自然下垂，向两侧抬起至与肩平，顶峰收缩', progress: '加重量，3组x15次轻松完成' },
-        { name: 'Pike 俯卧撑', target: '肩部、上胸', sets: '3组', reps: '8-12次', rest: '90秒', cue: '身体成倒V形，头部朝下，下降时头顶向地面靠近', progress: '3组x12次 → 倒立撑（辅助）' }
+        { name: '墙壁滑臂（Wall Slide）', target: '肩袖、中下斜方、肩胛稳定性', sets: '3组', reps: '10-12次', rest: '60秒', cue: '背贴墙，手臂成W形贴墙，缓慢上滑至Y形，全程不离开墙面', progress: '3组x15次，全程贴墙无代偿', equipment: '椅子/墙面', teach: { warmup: '先做肩绕环和小重量侧平举', eccentric: '下放时控制住，别让重量砸下来', common_error: '耸肩借力、摆动身体、动作太快' } },
+        { name: '俯身反向飞鸟', target: '后三角肌、菱形肌', sets: '3组', reps: '12-15次', rest: '60秒', cue: '俯身，手臂自然下垂，向两侧抬起至与肩平，顶峰收缩', progress: '加重量，3组x15次轻松完成', equipment: '徒手', teach: { warmup: '先做肩绕环和小重量侧平举', eccentric: '下放时控制住，别让重量砸下来', common_error: '耸肩借力、摆动身体、动作太快' } },
+        { name: 'Pike 俯卧撑', target: '肩部、上胸', sets: '3组', reps: '8-12次', rest: '90秒', cue: '身体成倒V形，头部朝下，下降时头顶向地面靠近', progress: '3组x12次 → 倒立撑（辅助）', equipment: '椅子/墙面', teach: { warmup: '先做肩绕环和小重量侧平举', eccentric: '下放时控制住，别让重量砸下来', common_error: '耸肩借力、摆动身体、动作太快' } },
       ],
       gym: [
-        { name: '坐姿哑铃推举', target: '三角肌（前中束）', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '坐姿，背部贴靠背，哑铃从肩侧推起，不锁死肘部', progress: '4组x12次，核心稳定不晃动 → 站姿推举' },
-        { name: '站姿杠铃推举', target: '三角肌（前中束）、核心', sets: '4组', reps: '6-10次', rest: '120秒', cue: '站姿，核心收紧，不借力蹬腿，推至头顶上方', progress: '增加重量，注意腰椎不过度前凸' },
-        { name: '侧平举', target: '三角肌中束', sets: '3-4组', reps: '12-15次', rest: '60秒', cue: '站姿，哑铃从体侧抬起至与肩平，肘微屈，控制还原', progress: '增加重量' },
-        { name: '面拉（Face Pull）', target: '后三角肌、肩袖', sets: '3组', reps: '15-20次', rest: '60秒', cue: '绳索拉至面部，外旋，肩胛后缩', progress: '改善圆肩的黄金动作' }
+        { name: '坐姿哑铃推举', target: '三角肌（前中束）', sets: '3-4组', reps: '8-12次', rest: '90秒', cue: '坐姿，背部贴靠背，哑铃从肩侧推起，不锁死肘部', progress: '4组x12次，核心稳定不晃动 → 站姿推举', equipment: '哑铃/水瓶', teach: { warmup: '先做肩绕环和小重量侧平举', eccentric: '下放时控制住，别让重量砸下来', common_error: '耸肩借力、摆动身体、动作太快' } },
+        { name: '站姿杠铃推举', target: '三角肌（前中束）、核心', sets: '4组', reps: '6-10次', rest: '120秒', cue: '站姿，核心收紧，不借力蹬腿，推至头顶上方', progress: '增加重量，注意腰椎不过度前凸', equipment: '杠铃/哑铃', teach: { warmup: '先做肩绕环和小重量侧平举', eccentric: '下放时控制住，别让重量砸下来', common_error: '耸肩借力、摆动身体、动作太快' } },
+        { name: '侧平举', target: '三角肌中束', sets: '3-4组', reps: '12-15次', rest: '60秒', cue: '站姿，哑铃从体侧抬起至与肩平，肘微屈，控制还原', progress: '增加重量', equipment: '徒手', teach: { warmup: '先做肩绕环和小重量侧平举', eccentric: '下放时控制住，别让重量砸下来', common_error: '耸肩借力、摆动身体、动作太快' } },
+        { name: '面拉（Face Pull）', target: '后三角肌、肩袖', sets: '3组', reps: '15-20次', rest: '60秒', cue: '绳索拉至面部，外旋，肩胛后缩', progress: '改善圆肩的黄金动作', equipment: '绳索', teach: { warmup: '先做肩绕环和小重量侧平举', eccentric: '下放时控制住，别让重量砸下来', common_error: '耸肩借力、摆动身体、动作太快' } },
       ]
     },
 
@@ -286,15 +286,15 @@ const FITNESS_DATA = {
       name: '核心',
       icon: 'fas fa-circle-notch',
       home: [
-        { name: '死虫式（Dead Bug）', target: '腹横肌、核心稳定性', sets: '3组', reps: '10次/侧', rest: '60秒', cue: '仰卧，手臂指向天花板，对侧手脚缓慢伸展，腰部始终贴地', progress: '3组x15次/侧，腰部不抬起' },
-        { name: '鸟狗式（Bird Dog）', target: '核心稳定性、下背', sets: '3组', reps: '10次/侧', rest: '60秒', cue: '四足支撑，对侧手脚伸展，身体不旋转，保持2秒', progress: '3组x15次/侧，身体稳定 → 平板支撑' },
-        { name: '平板支撑', target: '核心稳定性', sets: '3组', reps: '30-60秒', rest: '60秒', cue: '肘部在肩下方，身体成直线，核心收紧，不塌腰不撅臀', progress: '能保持60秒标准姿势 → 侧平板' },
-        { name: '侧平板', target: '侧腹（腹斜肌）', sets: '3组', reps: '20-40秒/侧', rest: '60秒', cue: '单肘支撑，身体成侧面直线，髋部不塌', progress: '每侧40秒稳定 → 悬垂举腿' }
+        { name: '死虫式（Dead Bug）', target: '腹横肌、核心稳定性', sets: '3组', reps: '10次/侧', rest: '60秒', cue: '仰卧，手臂指向天花板，对侧手脚缓慢伸展，腰部始终贴地', progress: '3组x15次/侧，腰部不抬起', equipment: '徒手', teach: { warmup: '先做几次腹式呼吸，让腰部贴地', eccentric: '还原时慢慢放，别让腰离开地面', common_error: '塌腰、憋气、追求次数不管姿态' } },
+        { name: '鸟狗式（Bird Dog）', target: '核心稳定性、下背', sets: '3组', reps: '10次/侧', rest: '60秒', cue: '四足支撑，对侧手脚伸展，身体不旋转，保持2秒', progress: '3组x15次/侧，身体稳定 → 平板支撑', equipment: '徒手', teach: { warmup: '先做几次腹式呼吸，让腰部贴地', eccentric: '还原时慢慢放，别让腰离开地面', common_error: '塌腰、憋气、追求次数不管姿态' } },
+        { name: '平板支撑', target: '核心稳定性', sets: '3组', reps: '30-60秒', rest: '60秒', cue: '肘部在肩下方，身体成直线，核心收紧，不塌腰不撅臀', progress: '能保持60秒标准姿势 → 侧平板', equipment: '徒手', teach: { warmup: '先做几次腹式呼吸，让腰部贴地', eccentric: '还原时慢慢放，别让腰离开地面', common_error: '塌腰、憋气、追求次数不管姿态' } },
+        { name: '侧平板', target: '侧腹（腹斜肌）', sets: '3组', reps: '20-40秒/侧', rest: '60秒', cue: '单肘支撑，身体成侧面直线，髋部不塌', progress: '每侧40秒稳定 → 悬垂举腿', equipment: '徒手', teach: { warmup: '先做几次腹式呼吸，让腰部贴地', eccentric: '还原时慢慢放，别让腰离开地面', common_error: '塌腰、憋气、追求次数不管姿态' } },
       ],
       gym: [
-        { name: '悬垂举腿', target: '下腹、核心', sets: '3组', reps: '8-12次', rest: '90秒', cue: '单杠悬垂，双腿伸直（或屈膝）举至水平，控制下降，不摆动', progress: '增加次数或负重' },
-        { name: '绳索卷腹', target: '腹直肌', sets: '3组', reps: '12-15次', rest: '60秒', cue: '跪姿，绳索在头后，卷腹向下，顶峰收缩', progress: '增加重量' },
-        { name: 'Pallof Press', target: '抗旋转核心', sets: '3组', reps: '10次/侧', rest: '60秒', cue: '绳索从侧面拉，双手向前推，身体不旋转', progress: '增加重量' }
+        { name: '悬垂举腿', target: '下腹、核心', sets: '3组', reps: '8-12次', rest: '90秒', cue: '单杠悬垂，双腿伸直（或屈膝）举至水平，控制下降，不摆动', progress: '增加次数或负重', equipment: '单杠', teach: { warmup: '先做几次腹式呼吸，让腰部贴地', eccentric: '还原时慢慢放，别让腰离开地面', common_error: '塌腰、憋气、追求次数不管姿态' } },
+        { name: '绳索卷腹', target: '腹直肌', sets: '3组', reps: '12-15次', rest: '60秒', cue: '跪姿，绳索在头后，卷腹向下，顶峰收缩', progress: '增加重量', equipment: '绳索', teach: { warmup: '先做几次腹式呼吸，让腰部贴地', eccentric: '还原时慢慢放，别让腰离开地面', common_error: '塌腰、憋气、追求次数不管姿态' } },
+        { name: 'Pallof Press', target: '抗旋转核心', sets: '3组', reps: '10次/侧', rest: '60秒', cue: '绳索从侧面拉，双手向前推，身体不旋转', progress: '增加重量', equipment: '绳索', teach: { warmup: '先做几次腹式呼吸，让腰部贴地', eccentric: '还原时慢慢放，别让腰离开地面', common_error: '塌腰、憋气、追求次数不管姿态' } },
       ]
     },
 
@@ -302,15 +302,15 @@ const FITNESS_DATA = {
       name: '有氧与体能',
       icon: 'fas fa-heart',
       home: [
-        { name: '快走', target: '心肺、脂肪消耗', sets: '1组', reps: '20-40分钟', rest: '-', cue: '心率100-120bpm，能正常说话', progress: '能连续快走40分钟无疲劳 → 走跑交替' },
-        { name: '走跑交替', target: '心肺适应', sets: '8-10组', reps: '跑1分钟+走2分钟', rest: '-', cue: '跑的比例逐渐增加', progress: '能连续跑20分钟 → 持续慢跑' },
-        { name: '持续慢跑', target: '心肺耐力', sets: '1组', reps: '20-40分钟', rest: '-', cue: '心率120-150bpm，能说短句', progress: '能连续慢跑30分钟 → HIIT' },
-        { name: 'HIIT', target: '心肺爆发、后燃效应', sets: '8-15组', reps: '全力20-30秒+休息30-60秒', rest: '30-60秒', cue: '全力冲刺或动作，休息时慢走', progress: '每周不超过2-3次，需要基础心肺', errors: '零基础、关节问题、心血管问题禁忌' }
+        { name: '快走', target: '心肺、脂肪消耗', sets: '1组', reps: '20-40分钟', rest: '-', cue: '心率100-120bpm，能正常说话', progress: '能连续快走40分钟无疲劳 → 走跑交替', equipment: '徒手', teach: { warmup: '先从快走或低强度开始热身 5 分钟', common_error: '一上来就冲强度、呼吸乱、忽视疲劳信号' } },
+        { name: '走跑交替', target: '心肺适应', sets: '8-10组', reps: '跑1分钟+走2分钟', rest: '-', cue: '跑的比例逐渐增加', progress: '能连续跑20分钟 → 持续慢跑', equipment: '徒手', teach: { warmup: '先从快走或低强度开始热身 5 分钟', common_error: '一上来就冲强度、呼吸乱、忽视疲劳信号' } },
+        { name: '持续慢跑', target: '心肺耐力', sets: '1组', reps: '20-40分钟', rest: '-', cue: '心率120-150bpm，能说短句', progress: '能连续慢跑30分钟 → HIIT', equipment: '徒手', teach: { warmup: '先从快走或低强度开始热身 5 分钟', common_error: '一上来就冲强度、呼吸乱、忽视疲劳信号' } },
+        { name: 'HIIT', target: '心肺爆发、后燃效应', sets: '8-15组', reps: '全力20-30秒+休息30-60秒', rest: '30-60秒', cue: '全力冲刺或动作，休息时慢走', progress: '每周不超过2-3次，需要基础心肺', errors: '零基础、关节问题、心血管问题禁忌', equipment: '徒手', teach: { warmup: '先从快走或低强度开始热身 5 分钟', common_error: '一上来就冲强度、呼吸乱、忽视疲劳信号' } },
       ],
       gym: [
-        { name: '椭圆机', target: '心肺、低冲击', sets: '1组', reps: '30-45分钟', rest: '-', cue: '阻力中等，心率120-150bpm', progress: '增加阻力或时间' },
-        { name: '划船机', target: '心肺、全身耐力', sets: '1组', reps: '20-30分钟', rest: '-', cue: '腿-核心-手臂顺序发力，控制节奏', progress: '增加距离或强度' },
-        { name: '楼梯机', target: '心肺、下肢耐力', sets: '1组', reps: '20-30分钟', rest: '-', cue: '全脚掌踩踏，不扶扶手', progress: '增加速度或时间' }
+        { name: '椭圆机', target: '心肺、低冲击', sets: '1组', reps: '30-45分钟', rest: '-', cue: '阻力中等，心率120-150bpm', progress: '增加阻力或时间', equipment: '固定器械', teach: { warmup: '先从快走或低强度开始热身 5 分钟', common_error: '一上来就冲强度、呼吸乱、忽视疲劳信号' } },
+        { name: '划船机', target: '心肺、全身耐力', sets: '1组', reps: '20-30分钟', rest: '-', cue: '腿-核心-手臂顺序发力，控制节奏', progress: '增加距离或强度', equipment: '杠铃/哑铃', teach: { warmup: '先从快走或低强度开始热身 5 分钟', common_error: '一上来就冲强度、呼吸乱、忽视疲劳信号' } },
+        { name: '楼梯机', target: '心肺、下肢耐力', sets: '1组', reps: '20-30分钟', rest: '-', cue: '全脚掌踩踏，不扶扶手', progress: '增加速度或时间', equipment: '固定器械', teach: { warmup: '先从快走或低强度开始热身 5 分钟', common_error: '一上来就冲强度、呼吸乱、忽视疲劳信号' } },
       ]
     }
   },
