@@ -111,11 +111,24 @@ const PlanGen = {
     const isGym = scenario === 'gym' || scenario === 'mixed';
     const isHome = scenario === 'home_none' || scenario === 'home_simple' || scenario === 'mixed';
 
+    // B3/B4：按经验等级选起点、同 focus 第二次出现时轮转。
+    // 不传 params / 非法 level / rotation=0 时索引恒为 0 —— 旧行为逐字不变（C2）。
+    const levelIndex = { beginner: 0, novice: 0, intermediate: 1, advanced: 2 };
+    const baseIdx = params && Object.prototype.hasOwnProperty.call(levelIndex, params.level)
+      ? Math.min(levelIndex[params.level], 99) : 0;
+    const rotation = params && Number.isInteger(params.rotation) && params.rotation > 0
+      ? params.rotation : 0;
+    const pick = (pool) => {
+      if (!pool || pool.length === 0) return null;
+      const idx = (baseIdx + rotation) % pool.length;
+      return pool[idx];
+    };
     const push = (group, variant) => {
       const lib = FITNESS_DATA.exerciseLibrary[group];
       if (!lib) return;
       const pool = variant === 'gym' ? lib.gym : lib.home;
-      if (pool && pool.length > 0) exercises.push({ group: lib.name, ...pool[0] });
+      const ex = pick(pool);
+      if (ex) exercises.push({ group: lib.name, ...ex });
     };
 
     const focus = dayFocus.toLowerCase();
@@ -148,15 +161,19 @@ const PlanGen = {
       else { push('legs', 'home'); }
       if (focus.includes('有氧') === false && exercises.length < 2) push('core', isGym ? 'gym' : 'home');
     } else if (focus.includes('全身') || focus.includes('力量训练')) {
-      // 全身训练：腿 + 推 + 拉
-      const legGroup = isGym ? FITNESS_DATA.exerciseLibrary.legs.gym[0] : FITNESS_DATA.exerciseLibrary.legs.home[1];
-      const pushGroup = isGym ? FITNESS_DATA.exerciseLibrary.chest.gym[1] : FITNESS_DATA.exerciseLibrary.chest.home[3];
-      const pullGroup = isGym ? FITNESS_DATA.exerciseLibrary.back.gym[1] : FITNESS_DATA.exerciseLibrary.back.home[1];
-      const coreGroup = isGym ? FITNESS_DATA.exerciseLibrary.core.gym[0] : FITNESS_DATA.exerciseLibrary.core.home[2];
-      exercises.push({ group: '腿部', ...legGroup });
-      exercises.push({ group: '胸部', ...pushGroup });
-      exercises.push({ group: '背部', ...pullGroup });
-      exercises.push({ group: '核心', ...coreGroup });
+      // 全身训练：腿 + 推 + 拉。B4：索引加 rotation，但 rotation=0 时与旧代码逐字一致。
+      const isGymDay = isGym;
+      const at = (group, variant, base) => {
+        const lib = FITNESS_DATA.exerciseLibrary[group];
+        const pool = (variant === 'gym' || isGymDay) ? lib.gym : lib.home;
+        const list = pool && pool.length ? pool : (lib.home || []);
+        // B3：baseIdx 来自经验等级；rotation 来自 B4；两者叠加，旧行为（均为 0）逐字不变。
+        return list[(base + baseIdx + rotation) % list.length];
+      };
+      exercises.push({ group: '腿部', ...at('legs', isGym ? 'gym' : 'home', isGym ? 0 : 1) });
+      exercises.push({ group: '胸部', ...at('chest', isGym ? 'gym' : 'home', isGym ? 1 : 3) });
+      exercises.push({ group: '背部', ...at('back', isGym ? 'gym' : 'home', 1) });
+      exercises.push({ group: '核心', ...at('core', isGym ? 'gym' : 'home', isGym ? 0 : 2) });
     } else if (focus.includes('深蹲') || focus.includes('卧推') || focus.includes('硬拉')) {
       // 力量训练日
       if (focus.includes('深蹲')) { exercises.push({ group: '腿部', ...(isGym ? FITNESS_DATA.exerciseLibrary.legs.gym[1] : FITNESS_DATA.exerciseLibrary.legs.home[1]) }); }
@@ -252,12 +269,22 @@ const PlanGen = {
 
   // 完整周计划
   buildWeeklyPlan(system, scenario, specialCondition, params) {
-    return system.schedule.map(day => ({
-      day: day.day,
-      focus: day.focus,
-      duration: day.duration,
-      exercises: PlanGen.getDayExercises(day.focus, scenario, specialCondition, params)
-    }));
+    // B4：同一 focus 第二次出现时轮转取池，避免周一周五动作完全相同。
+    // 只影响动作选择，不改 schedule / duration / 完成率分母（规格 C2）。
+    const seenFocus = {};
+    return system.schedule.map(day => {
+      const key = day.focus || '';
+      const rotation = seenFocus[key] || 0;
+      seenFocus[key] = rotation + 1;
+      // 副本传参：不污染调用方给的 params（后续天各自独立）
+      const dayParams = params && rotation > 0 ? { ...params, rotation } : params;
+      return {
+        day: day.day,
+        focus: day.focus,
+        duration: day.duration,
+        exercises: PlanGen.getDayExercises(day.focus, scenario, specialCondition, dayParams)
+      };
+    });
   }
 };
 
@@ -622,7 +649,9 @@ const FitnessApp = {
     const bmiCat = Calc.bmiCategory(bmi);
 
     // T4：方向 → 三参数（体系 goal / 热量 heat / 部位权重 focus），共用一套引擎
+    // B3：把已有 experience 映射为动作梯度 level，复用同一 params 通道（C3 不新增提问）
     const bgParams = WenKeleBodyGoal.getParams(f.bodyGoal);
+    if (bgParams) bgParams.level = f.experience;
     const baseSystem = PlanGen.getSystem(f.goal, f.experience, bmi, f.specialCondition);
     const system = PlanGen.applyTimeBudget(baseSystem, f.goal, f.daysPerWeek);
     const weeklyPlan = PlanGen.buildWeeklyPlan(system, f.scenario, f.specialCondition, bgParams);

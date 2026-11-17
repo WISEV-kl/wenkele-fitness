@@ -43,8 +43,8 @@ specs/2026-11-14-ability-map/ - 能力地图功能契约（T1-T8 已实现）：
 specs/2026-11-15-body-goal-routing/ - 体型方向路由契约（T1–T6 已实现）：requirements/plan/validation
 specs/2026-11-16-recommendation-refinement/ - 推荐体验改进契约（批次 A 已实现 / 批次 B 待裁决）：requirements/plan/validation
   批次 A = 不改训练学的体验补齐（已交付）；批次 B = 改 data.js 真源（逐项裁决，本规格不实现）
-specs/2026-11-17-training-science-correction/ - 训练学真源修正契约（**规格草案，待审查，未实现**）
-  B1 容量≥10组 / B2 5-3-1降级 / B3 动作梯度个体化 / B4 周内轮转；B5-B8 维持不做
+specs/2026-11-17-training-science-correction/ - 训练学真源修正契约（**B1-B4 已实现**，B5-B8 维持不做）
+  B1 容量≥10组 / B2 5-3-1降级（9处含时间预算表）/ B3 动作梯度 / B4 周内轮转
 </config>
 
 法则: 极简·稳定·导航·版本精确
