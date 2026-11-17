@@ -50,6 +50,8 @@ specs/2026-11-17-training-science-correction/ - 训练学真源修正契约（**
   B1 容量≥10组 / B2 5-3-1降级（9处含时间预算表）/ B3 动作梯度 / B4 周内轮转
 specs/2026-11-17-training-focus-entry/ - 训练侧重入口契约（**已实现**，审计 #1 缺口修复）
   恢复力量/体能/体态三体系入口；trainingFocus 正交维度；makePlanId 破坏性变更
+specs/2026-11-17-audit-followup/ - 产品审计后续契约（**规格草案，待审查，未实现**）
+  P1 数据导出 / P2 草稿保存 / P3 结果页导航 / P4 无障碍 / P5 能力有限参与（推翻 C3，需确认）；登录不做
 </config>
 
 法则: 极简·稳定·导航·版本精确
