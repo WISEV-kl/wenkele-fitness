@@ -21,6 +21,8 @@ ability.js - 能力数据层：WenKeleAbility，开场 ABCD / 6 轴能力分 / �
 ability-ui.js - 能力 UI 层：WenKeleAbilityUI，开场问卷（T2）+ 原生 SVG 六边形（T3）+ 段位与节点（T4）
 ability-report.js - 自测与报告层：WenKeleAbilityReport，周期自测（T5）+ 阶段回顾（T6），从 UI 层拆出守 400 行上限
 body-goal.js - 体型方向契约：WenKeleBodyGoal，方向取值域 / goal+heat 解耦 / 部位权重 / BMI 守卫
+ai-coach.js - AI 教练解读层（约 200 行）：WenKeleAICoach，结构化输出/白名单校验/越权拦截/三级降级
+  解释层 AI；规则引擎零改（C1）；local 标注「规则解读」不冒充 AI；可插拔 cloud provider
 audit-followup.js - 审计后续层（约 200 行）：WenKeleAuditFollowup，数据导出/草稿/目录/无障碍/能力起点建议
 training-focus.js - 训练侧重契约（59 行）：WenKeleTrainingFocus，auto/strength/conditioning/posture
   与 bodyGoal 正交 —— 方向管热量+部位，侧重管体系；体态优先触发 skipFocus 互斥
@@ -53,6 +55,8 @@ specs/2026-11-17-training-focus-entry/ - 训练侧重入口契约（**已实现*
   恢复力量/体能/体态三体系入口；trainingFocus 正交维度；makePlanId 破坏性变更
 specs/2026-11-17-audit-followup/ - 产品审计后续契约（**P1-P5 已实现**，2026-11-17）
   P1 数据导出 / P2 草稿保存 / P3 结果页导航 / P4 无障碍 / P5 能力有限参与（C3 有限推翻）；登录不做
+specs/2026-11-18-ai-coach/ - AI 教练解读契约（**已实现**，2026-11-18）：解释层 AI，处方层坚持规则
+INTERVIEW.md - 面试叙事（AI 产品经理作品）：场景→技术→交互→指标→失败迭代闭环，含 90 秒速讲与演示脚本
 </config>
 
 法则: 极简·稳定·导航·版本精确
@@ -119,7 +123,7 @@ specs/2026-11-17-audit-followup/ - 产品审计后续契约（**P1-P5 已实现*
 - **自测与报告**（`ability-report.js`，158 行）：默认 4 周轻提示不弹窗；可只测 1–2 轴；
   青少年/产后/中老年禁自测（C5）；报告用户点才生成、可关闭，无排名/评级/百分比
 - **段位阈值**按真实节点总数 28 校准为 `[0,2,5,8,12,16,20,24,28]`，顶层可达
-- **脚本顺序**：data → db → tracker → tracker-ui → today-view → ability → ability-ui → ability-report → body-goal → training-focus → audit-followup → app
+- **脚本顺序**：data → db → tracker → tracker-ui → today-view → ability → ability-ui → ability-report → body-goal → training-focus → audit-followup → ai-coach → app
 - 硬约束：前台禁循证术语 / 能力数据与打卡数据分离 / 次最大努力禁 1RM / 不部署 / 不检索网络资料
 - **C3 有限推翻（2026-11-17 用户「全做」）**：能力数据仍**绝不进入** getSystem/applyTimeBudget/
   NutritionGen/getDayExercises（实测能力有无 → 引擎输出 6257 字符逐字相同），
@@ -172,5 +176,6 @@ node test_recommendation.js # 推荐体验批次 A（31 断言）
 node test_training_science.js # 训练学 B1-B4（29 断言）
 node test_training_focus.js # 训练侧重入口（46 断言）
 node test_audit_followup.js # 审计后续 P1-P5（45 断言）
+node test_ai_coach.js       # AI 教练解读 golden set（35 断言 + 四项指标）
 python -m http.server 8899  # 本地预览，访问 / 与 /app.html
 ```

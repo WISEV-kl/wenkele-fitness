@@ -2391,6 +2391,16 @@ body {
 .ab-node.is-unlocked .ab-node-dot { background: var(--primary); color: #fff; }
 .ab-node-link { width: 10px; height: 1px; background: var(--border); }
 
+/* AI 教练解读：解释层，来源可见 + 免责声明常驻 */
+.ai-coach-card { border-left: 4px solid var(--info); }
+.ai-coach-disclaimer { font-size: 12px; color: var(--text-3); margin: 4px 0 12px; }
+.ai-coach-section { padding: 8px 0; border-bottom: 1px dashed var(--border); }
+.ai-coach-section b { font-size: 13px; color: var(--text-1); }
+.ai-coach-section p { margin: 4px 0 0; font-size: 13px; line-height: 1.7; color: var(--text-2); }
+.ai-coach-source { margin-top: 12px; font-size: 11px; color: var(--text-3); }
+.ai-coach-actions { display: flex; gap: 8px; margin-top: 14px; }
+.ai-coach-hint { color: var(--text-3); font-size: 13px; }
+
 /* 审计后续 P5：起点建议卡（只展示，不改算法） */
 .start-hint-card { border-left: 4px solid var(--primary); }
 .start-hint-card p { font-size: 14px; line-height: 1.7; color: var(--text-2); }

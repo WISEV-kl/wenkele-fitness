@@ -872,6 +872,46 @@ const FitnessApp = {
     return 'plan_' + h.toString(36);
   },
 
+  // AI 教练解读：只消费已校验的结构化结果，原文绝不进 DOM（规格 C4）
+  generateAiCoach(planId) {
+    if (typeof WenKeleAICoach === 'undefined' || !this.state.currentResult) return;
+    const body = document.getElementById('aiCoachBody');
+    const fb = document.getElementById('btnAiFeedback');
+    if (!body) return;
+    body.textContent = '正在整理…';
+    let ctx = null;
+    try {
+      let axes = null;
+      if (typeof WenKeleAbility !== 'undefined') {
+        const weakest = WenKeleAbility.getAxes().filter(a => a.key !== 'steady' && !a.pending)
+          .sort((a, b) => a.value - b.value)[0];
+        axes = weakest || null;
+      }
+      const stats = typeof WenKeleTracker !== 'undefined'
+        ? WenKeleTracker.getProgress(planId, this.state.currentResult.weeklyPlan) : null;
+      ctx = WenKeleAICoach.buildContext(this.state.currentResult, planId, axes, stats);
+    } catch (e) { ctx = null; }
+    const render = (res) => {
+      if (!res || !res.text) {
+        body.textContent = '暂时无法生成解读，请稍后再试。';
+        if (fb) fb.hidden = true;
+        return;
+      }
+      const t = res.text;
+      body.innerHTML = `
+        <div class="ai-coach-section"><b>本周观察</b><p>${t.observation}</p></div>
+        <div class="ai-coach-section"><b>为什么会这样</b><p>${t.reason}</p></div>
+        <div class="ai-coach-section"><b>下周一个小调整</b><p>${t.adjustment}</p></div>
+        <p class="ai-coach-source"><i class="fas fa-info-circle"></i> 来源：${res.label}${res.degraded ? ' · 本地规则解读' : ''} · ${new Date(res.at).toLocaleString('zh-CN')}</p>`;
+      if (fb) fb.hidden = false;
+    };
+    if (!ctx) { render(WenKeleAICoach.explain(null)); return; }
+    // 默认 local：不配置云服务也能完整演示；cloud 为可选注入点
+    Promise.resolve(WenKeleAICoach.explain(ctx, { provider: 'local' })).then(render).catch(() => {
+      body.textContent = '解读生成失败，已跳过。';
+    });
+  },
+
   // ---- 渲染结果 ----
   renderResult(result, options) {
     const opts = options || {};
@@ -892,6 +932,13 @@ const FitnessApp = {
             if (typeof showToast === 'function') {
               showToast(r.ok ? `已导出 ${r.name}` : (r.reason || '导出失败'));
             }
+          }
+          const aiBtn = e.target.closest && e.target.closest('#btnAiExplain');
+          if (aiBtn) { this.generateAiCoach(result.planId); return; }
+          const fbBtn = e.target.closest && e.target.closest('#btnAiFeedback');
+          if (fbBtn) {
+            WenKeleAICoach.recordFeedback({ reason: '用户标记不准确' });
+            if (typeof showToast === 'function') showToast('已记录，感谢反馈');
           }
         });
         resultBody.dataset.afBound = '1';
@@ -1263,6 +1310,23 @@ const FitnessApp = {
         </div>
       </section>`;
 
+    // AI 教练解读卡：解释层，不碰处方；特殊人群不渲染（C6）
+    let aiCoachCard = '';
+    if (typeof WenKeleAICoach !== 'undefined' && !['youth', 'elderly', 'postpartum'].includes(this.state.form.specialCondition)) {
+      aiCoachCard = `
+        <section class="result-card ai-coach-card" id="aiCoachCard">
+          <h2><i class="fas fa-comments"></i> AI 教练解读</h2>
+          <p class="ai-coach-disclaimer">解读仅供参考，不替代医疗建议；不修改你的训练处方。</p>
+          <div class="ai-coach-body" id="aiCoachBody">
+            <p class="ai-coach-hint">把你的打卡记录变成一句教练反馈。</p>
+          </div>
+          <div class="ai-coach-actions">
+            <button type="button" class="btn btn-secondary" id="btnAiExplain"><i class="fas fa-wand-magic-sparkles"></i> 生成解读</button>
+            <button type="button" class="btn btn-ghost" id="btnAiFeedback" hidden>不准？</button>
+          </div>
+        </section>`;
+    }
+
     // P1 导出 + P3 目录条：只在「完整方案」Tab 内，不污染今日训练视图
     const utilityBar = `
       <div class="af-bar">
@@ -1283,7 +1347,7 @@ const FitnessApp = {
           </section>`;
       }
     }
-    return utilityBar + adviceCard + startHintCard + goalCard + profileCard + weekCard + progressCard
+    return utilityBar + adviceCard + startHintCard + aiCoachCard + goalCard + profileCard + weekCard + progressCard
       + nutritionCard + recoveryCard + specialCard + substituteCard + evidenceCard + safetyCard;
   },
 

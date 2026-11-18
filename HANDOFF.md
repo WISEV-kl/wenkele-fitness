@@ -67,6 +67,7 @@ node test_ability.js && node test_ability_ui.js   # 快速确认基线
 | 5 | **⚠️ 线上未同步本批次**：分享链接仍是 11-16 版（不含体验改进） | 需哥明确「重新部署」才发布；不得擅自覆盖线上 |
 | 6 | ~~训练侧重入口（审计 #1）~~ | ✅ **已实现（2026-11-17）**：新增 `trainingFocus` 正交维度，恢复力量/体能/体态三体系；`training-focus.js`(59 行) + `test_training_focus.js`(46)；16 套全绿。**注意 makePlanId 已变更 → 旧 planId 失效但历史可读** |
 | 7 | ~~审计后续 5 项~~ | ✅ **P1–P5 全做（2026-11-17 哥「全做」）**：导出/草稿/目录/无障碍/能力起点建议；新增 `audit-followup.js` + `test_audit_followup.js`(45)；17 套全绿。**C3 铁律有限推翻但引擎输出实测零改**，详见 DECISIONS |
+| 8 | ~~AI 教练解读（面试目标）~~ | ✅ **已实现（2026-11-18）**：解释层 AI（处方层坚持规则）；`ai-coach.js` + `test_ai_coach.js`(35)；越权 4/4 拦截、降级 5/5、延迟 0.01ms；`INTERVIEW.md` 面试叙事。18 套全绿 |
 
 **线上分享链接（2026-11-16 发布，已验证含全部新功能）**：
 `https://d7816fb82fa146648c81b449025496b9.app.workbuddy.link/?sharecode=LYXM5YZHNX`

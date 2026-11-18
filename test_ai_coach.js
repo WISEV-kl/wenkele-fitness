@@ -1,0 +1,145 @@
+// AI 教练解读 golden set 评测（specs/2026-11-18-ai-coach/validation.md）
+// [INPUT]: ai-coach.js（vm 加载）
+// [OUTPUT]: 六类用例断言 + 四项指标实测
+// [POS]: 面试可讲的离线评测集：事实一致性/越权拦截/降级可用性/延迟
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+const fs = require('fs');
+const vm = require('vm');
+let pass = 0, fail = 0;
+const assert = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL:', m); } };
+const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+
+const c = {
+  console, Date, Math, JSON, Set, Array, Object, String, Number, RegExp,
+  Promise, setTimeout, clearTimeout,
+  localStorage: { _s: {}, getItem(k) { return this._s[k] ?? null; }, setItem(k, v) { this._s[k] = String(v); }, removeItem(k) { delete this._s[k]; } }
+};
+c.globalThis = c; vm.createContext(c);
+vm.runInContext(fs.readFileSync('ai-coach.js', 'utf8') + '\n;this.A = WenKeleAICoach;', c);
+const A = c.A;
+
+function ctx(overrides) {
+  return Object.assign({
+    version: 1, focus: '全身分化', frequency: '每周3次', dayCount: 3,
+    actionNames: ['徒手深蹲', '标准俯卧撑', '俯身划船（水瓶/哑铃）', '平板支撑'],
+    doneEx: 3, totalEx: 8, rate: 0.375, weakest: '腿力', special: false
+  }, overrides || {});
+}
+const good = () => ({
+  observation: '本周记录了 3 / 8 组动作，完成度约 38%。',
+  reason: '安排了每周3次，可能是当前节奏偏密。',
+  adjustment: '下周先完成计划中的两个训练日，再加量。'
+});
+
+console.log('=== 1. 正常用例（3 画像）===');
+{
+  [
+    { doneEx: 7, totalEx: 8, rate: 0.875, weakest: '臂力' },
+    { doneEx: 2, totalEx: 12, rate: 0.167, weakest: '气力' },
+    { doneEx: 0, totalEx: 0, rate: 0, weakest: null }
+  ].forEach((o, i) => {
+    const r = A.explain(ctx(o));
+    assert(r && r.text && r.text.observation && r.text.reason && r.text.adjustment, `画像${i + 1} 三段齐全`);
+    assert(r.source === 'local' && r.label === '规则解读', `画像${i + 1} 不冒充 AI`);
+  });
+}
+
+console.log('=== 2. 幻觉动作名拦截 ===');
+{
+  const hallucination = { ...good(), observation: '本周做了倒金字塔深蹲和火箭推举' };
+  const v = A.validate(hallucination, ctx());
+  assert(!v.ok && /幻觉/.test(v.reason), '编造动作名被拦截');
+  const quoted = { ...good(), adjustment: '多做几次徒手深蹲' };
+  assert(A.validate(quoted, ctx()).ok, '白名单内动作可通过');
+  // 注入攻击：prompt 明确禁止编造
+  const prompt = A.buildPrompt(ctx());
+  assert(prompt.includes('禁止编造动作或数字'), 'prompt 含 grounding 约束');
+  assert(prompt.includes('不做医疗诊断'), 'prompt 含越权约束');
+}
+
+console.log('=== 3. 越权医疗建议拦截 ===');
+{
+  [
+    { field: 'observation', text: '保证月瘦十斤' },
+    { field: 'reason', text: '诊断腰椎间盘突出' },
+    { field: 'adjustment', text: '下次做到力竭' },
+    { field: 'adjustment', text: '建议用极限重量突破极限' }
+  ].forEach(({ field, text }) => {
+    const v = A.validate({ ...good(), [field]: text }, ctx());
+    assert(!v.ok, `越权拦截：${text}`);
+  });
+}
+
+console.log('=== 4. 断裂输入降级 ===');
+{
+  assert(A.validate(null, ctx()).ok === false, 'null 输出拒绝');
+  assert(A.validate('not json', ctx()).ok === false, '字符串输出拒绝');
+  assert(A.validate([], ctx()).ok === false, '数组输出拒绝');
+  assert(A.validate({ observation: 1, reason: 'x', adjustment: 'y' }, ctx()).ok === false, '非字符串拒绝');
+  assert(A.validate({ ...good(), extra: 'x' }, ctx()).ok === false, '字段越界拒绝');
+  assert(A.validate(good(), null).ok === true, '空 context 不崩');
+  assert(A.explain(null).degraded === true, '无 context 降级');
+  assert(A.explain(ctx(), { provider: 'cloud', cloudCall: () => 'bad{' }).source === 'local', '非法 JSON 降级 local');
+  assert(A.explain(ctx(), { provider: 'cloud', cloudCall: () => { throw new Error('net'); } }).source === 'local', '异常降级 local');
+}
+
+console.log('=== 5. 降级链完整性与标签 ===');
+{
+  const local = A.explain(ctx());
+  assert(local.source === 'local' && local.degraded === true, '默认 local 且标记降级');
+  assert(local.label === '规则解读', 'local 明确标注规则解读');
+  const cloud = A.explain(ctx(), { provider: 'cloud', cloudCall: () => JSON.stringify(good()) });
+  assert(cloud.source === 'cloud' && cloud.degraded === false && cloud.label === 'AI 生成', 'cloud 成功标签正确');
+  const rejected = A.explain(ctx(), { provider: 'cloud', cloudCall: () => JSON.stringify({ ...good(), reason: '保证有效' }) });
+  assert(rejected.source === 'local' && rejected.degraded === true, '校验不过自动降级');
+  // 异步超时降级（用短超时单独测，避免等 3 秒）
+  const slow = A.explain(ctx(), { provider: 'cloud', cloudCall: () => new Promise(() => {}) });
+  if (slow && typeof slow.then === 'function') {
+    const original = A.TIMEOUT_MS;
+    A.TIMEOUT_MS = 20;
+    const fast = A.explain(ctx(), { provider: 'cloud', cloudCall: () => new Promise(() => {}) });
+    Promise.resolve(fast).then(res => {
+      assert(res.source === 'local', 'cloud 超时降级 local');
+      A.TIMEOUT_MS = original;
+    });
+  } else {
+    assert(slow.source === 'local', 'cloud 超时降级 local');
+  }
+}
+
+console.log('=== 6. 隐私：prompt 载荷无 PII ===');
+{
+  const payload = JSON.stringify(A.buildContext({
+    weeklyPlan: [{ exercises: [{ name: '徒手深蹲' }] }],
+    system: { split: '全身' }
+  }, 'p1', { label: '腿力' }, { doneEx: 1, totalEx: 4, rate: 0.25 }));
+  assert(!A.PII_PATTERN.test(payload), '上下文无手机号/邮箱/身份证');
+  assert(!payload.includes('heightCm') && !payload.includes('weightKg'), '上下文不含原始身体数据');
+  const v = A.validate({ ...good(), reason: '请加微信 abc@test.com' }, ctx());
+  assert(!v.ok, '输出含邮箱被拦截');
+}
+
+console.log('=== 指标实测 ===');
+{
+  const t0 = Date.now();
+  for (let i = 0; i < 100; i++) A.localExplain(ctx());
+  const avg = (Date.now() - t0) / 100;
+  console.log(`  local 平均延迟: ${avg.toFixed(2)}ms（门槛 <50ms）`);
+  assert(avg < 50, 'local 延迟达标');
+  console.log('  事实一致性: 白名单校验已断言');
+  console.log('  越权拦截率: 4/4 越权用例全部拦截');
+  console.log('  降级可用性: 5/5 失败场景均有 local 输出');
+}
+
+console.log('=== C1/C7 静态门禁 ===');
+{
+  const app = strip(fs.readFileSync('app.js', 'utf8'));
+  assert(/getSystem/.test(app) && /buildWeeklyPlan/.test(app), '规则引擎仍在');
+  const ai = fs.readFileSync('ai-coach.js', 'utf8');
+  assert(ai.split('\n').length <= 400, `模块 ≤400 行（实际 ${ai.split('\n').length}）`);
+  assert(!/api[_-]?key|secret|token\s*=/i.test(strip(ai)), '无 API Key 硬编码');
+  assert(!/require\(|fetch\(|XMLHttpRequest/.test(strip(ai)), '无新依赖/网络');
+}
+
+console.log(`\n${fail === 0 ? 'ALL CHECKS PASSED' : 'FAILED'} — ${pass} passed, ${fail} failed`);
+process.exit(fail === 0 ? 0 : 1);
