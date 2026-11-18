@@ -875,6 +875,7 @@ const FitnessApp = {
   // AI 教练解读：只消费已校验的结构化结果，原文绝不进 DOM（规格 C4）
   generateAiCoach(planId) {
     if (typeof WenKeleAICoach === 'undefined' || !this.state.currentResult) return;
+    if (!WenKeleAICoach.isEnabledFor(planId)) return; // kill switch / 灰度未命中
     const body = document.getElementById('aiCoachBody');
     const fb = document.getElementById('btnAiFeedback');
     if (!body) return;
@@ -1336,7 +1337,8 @@ const FitnessApp = {
 
     // AI 教练解读卡：解释层，不碰处方；特殊人群不渲染（C6）
     let aiCoachCard = '';
-    if (typeof WenKeleAICoach !== 'undefined' && !['youth', 'elderly', 'postpartum'].includes(this.state.form.specialCondition)) {
+    if (typeof WenKeleAICoach !== 'undefined' && WenKeleAICoach.isEnabledFor(r.planId)
+        && !['youth', 'elderly', 'postpartum'].includes(this.state.form.specialCondition)) {
       aiCoachCard = `
         <section class="result-card ai-coach-card" id="aiCoachCard">
           <h2><i class="fas fa-comments"></i> AI 教练解读</h2>

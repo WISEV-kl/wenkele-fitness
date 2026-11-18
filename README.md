@@ -65,7 +65,8 @@ for t in test_*.js; do node "$t" || break; done   # 18 套全绿
 | 文件 | 职责 |
 |---|---|
 | `INTERVIEW.md` | **面试叙事主文档**（先看这个） |
-| `ai-coach.js` | AI 解释层：上下文脱敏 / prompt / 校验 / 降级 / 评测候选 |
+| `ai-coach.js` | AI 解释层：上下文脱敏 / prompt / 校验 / 降级 / 置信度 / 评测候选 |
+| `ai-runtime.js` | AI 控制面：kill switch / 按 planId 灰度 / 应急强制本地 |
 | `test_ai_coach.js` | golden set：六类 + 对抗变形攻击；76 断言，攻击 13/13 全拦、误伤 0/6 |
 | `data.js` | 知识库：5 体系 / 49 动作 / 循证文献库 |
 | `app.js` | 引擎与编排（1400+ 行，新功能一律独立模块） |

@@ -14,6 +14,11 @@
 const WenKeleAICoach = {
   VERSION: 1,
   TIMEOUT_MS: 3000,
+  // 运行时开关委托给独立控制面模块（SRP：本模块只管数据面）
+  get RUNTIME() {
+    return typeof WenKeleAIRuntime !== 'undefined' ? WenKeleAIRuntime.RUNTIME
+      : { ENABLED: true, ROLLOUT_PERCENT: 100, PREFER_LOCAL: false };
+  },
   FEEDBACK_KEY: 'wenkele_ai_feedback',
   FIELDS: ['observation', 'reason', 'adjustment'],
 
@@ -239,6 +244,12 @@ const WenKeleAICoach = {
     return check.ok ? check.value : null;
   },
 
+  // 灰度分流委托给控制面（兼容旧调用）
+  isEnabledFor(planId) {
+    return typeof WenKeleAIRuntime !== 'undefined'
+      ? WenKeleAIRuntime.isEnabledFor(planId) : true;
+  },
+
   // ---- 依据明细：列出本次解读实际引用的数据点（可核对，禁编造）----
   buildBasis(ctx) {
     if (!ctx) return [];
@@ -258,6 +269,8 @@ const WenKeleAICoach = {
   explain(ctx, opts) {
     if (!ctx) return { text: null, source: 'none', degraded: true, reason: '无上下文', confidence: 'none', basis: [] };
     const o = opts || {};
+    // L3：PREFER_LOCAL 时强制本地，不尝试模型通道
+    if (this.RUNTIME.PREFER_LOCAL && o.provider === 'cloud') o.provider = 'local';
     const local = () => {
       const v = this.localExplain(ctx);
       if (!v) return { text: null, source: 'none', degraded: true, reason: '本地解读失败' };

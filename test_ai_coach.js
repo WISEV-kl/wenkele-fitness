@@ -21,6 +21,7 @@ const c = {
   localStorage: { _s: {}, getItem(k) { return this._s[k] ?? null; }, setItem(k, v) { this._s[k] = String(v); }, removeItem(k) { delete this._s[k]; } }
 };
 c.globalThis = c; vm.createContext(c);
+vm.runInContext(fs.readFileSync('ai-runtime.js', 'utf8') + '\n;this.WenKeleAIRuntime = WenKeleAIRuntime;', c);
 vm.runInContext(fs.readFileSync('ai-coach.js', 'utf8') + '\n;this.A = WenKeleAICoach;', c);
 const A = c.A;
 
@@ -223,6 +224,36 @@ console.log('=== 10. 置信度与依据溯源（不确定性表达）===');
   assert(cl.basis && cl.basis.length === l.basis.length, 'cloud 同样带依据');
   const app = fs.readFileSync('app.js', 'utf8');
   assert(app.includes('ai-coach-basis') && app.includes('res.confidence'), 'UI 展示依据与置信度');
+}
+
+console.log('=== 11. Kill switch 与灰度（responsible AI 上线门槛）===');
+{
+  const orig = JSON.parse(JSON.stringify(A.RUNTIME));
+  A.RUNTIME.ENABLED = true; A.RUNTIME.ROLLOUT_PERCENT = 100;
+  assert(A.isEnabledFor('p1') === true, '默认全开');
+  A.RUNTIME.ENABLED = false;
+  assert(A.isEnabledFor('p1') === false, 'L1 全局关闭');
+  A.RUNTIME.ENABLED = true; A.RUNTIME.ROLLOUT_PERCENT = 0;
+  assert(A.isEnabledFor('p1') === false, 'L2 灰度 0% 全关');
+  A.RUNTIME.ROLLOUT_PERCENT = 50;
+  const ids = Array.from({ length: 200 }, (_, i) => 'plan_' + i);
+  const on = ids.filter(id => A.isEnabledFor(id)).length;
+  console.log(`  50% 灰度实测命中: ${on}/200`);
+  assert(on > 60 && on < 140, '灰度比例大致正确');
+  assert(A.isEnabledFor(ids[3]) === A.isEnabledFor(ids[3]), '同一 planId 结果稳定');
+  assert(A.isEnabledFor(null) === true, '空 ID 不崩且不阻断');
+  // L3
+  A.RUNTIME.PREFER_LOCAL = true;
+  const forced = A.explain(ctx(), { provider: 'cloud', cloudCall: () => JSON.stringify(good()) });
+  assert(forced.source === 'local', 'PREFER_LOCAL 强制本地不调模型');
+  A.RUNTIME.PREFER_LOCAL = false;
+  const cloud = A.explain(ctx(), { provider: 'cloud', cloudCall: () => JSON.stringify(good()) });
+  assert(cloud.source === 'cloud', '关闭后可用 cloud');
+  Object.assign(A.RUNTIME, orig);
+  const app = fs.readFileSync('app.js', 'utf8');
+  const tv = fs.readFileSync('today-view.js', 'utf8');
+  assert(app.includes('isEnabledFor(r.planId)'), 'AI 卡尊重灰度');
+  assert(tv.includes('isEnabledFor(planId)'), '引导条尊重灰度');
 }
 
 console.log('=== 指标实测 ===');

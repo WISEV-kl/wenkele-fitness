@@ -104,7 +104,7 @@ const WenKeleTodayView = {
         </div>
       </div>
       ${allDone ? '<div class="tv-done-banner"><i class="fas fa-circle-check"></i> 今天练完了，去「完整方案」看进阶路径，或明天回来继续。</div>' : ''}
-      ${typeof WenKeleAICoach !== 'undefined' && !this.state.special
+      ${typeof WenKeleAICoach !== 'undefined' && WenKeleAICoach.isEnabledFor(planId) && !this.state.special
         ? `<button type="button" class="tv-ai-teaser" data-ai-teaser>
              <i class="fas fa-comments"></i> 想知道这份方案为什么这么排？看看教练解读
              <i class="fas fa-arrow-right"></i>
