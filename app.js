@@ -898,10 +898,13 @@ const FitnessApp = {
         return;
       }
       const t = res.text;
+      // XSS 纵深防御：即使校验层漏了，渲染前也统一转义（不依赖单一防线）
+      const esc = (s) => typeof WenKeleAICoach !== 'undefined'
+        ? WenKeleAICoach.escapeHTML(s) : String(s);
       body.innerHTML = `
-        <div class="ai-coach-section"><b>本周观察</b><p>${t.observation}</p></div>
-        <div class="ai-coach-section"><b>为什么会这样</b><p>${t.reason}</p></div>
-        <div class="ai-coach-section"><b>下周一个小调整</b><p>${t.adjustment}</p></div>
+        <div class="ai-coach-section"><b>本周观察</b><p>${esc(t.observation)}</p></div>
+        <div class="ai-coach-section"><b>为什么会这样</b><p>${esc(t.reason)}</p></div>
+        <div class="ai-coach-section"><b>下周一个小调整</b><p>${esc(t.adjustment)}</p></div>
         <p class="ai-coach-source"><i class="fas fa-info-circle"></i> 来源：${res.label}${res.degraded ? ' · 本地规则解读' : ''} · ${new Date(res.at).toLocaleString('zh-CN')}</p>`;
       if (fb) fb.hidden = false;
       // AI 使用漏斗埋点：曝光 → 生成 → 反馈；复用 tracker 现有事件通道（不另造方案）

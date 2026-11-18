@@ -99,6 +99,7 @@ WorkBuddy 云服务需要用 `publicConfig`（endpoint + publishableKey）初始
 | 免责声明 | 常驻"不替代医疗建议" | 卡片内固定文案 |
 | 用户纠正 | 「不准？」→ 本地进 eval 候选池 | 点击后 toast 提示；`readFeedback()` / `exportEvalCandidates()` 可导出成下一轮 golden set 候选，形成闭环 |
 | 原文隔离 | 校验后结构化文本才进 DOM | 代码层保证 |
+| XSS 纵深防御 | 校验层拒危险标签 + 渲染层 `escapeHTML` 双保险 | `<script>`/`onerror` 注入被拦，且转义后即使漏过也不执行 |
 
 ---
 
@@ -153,6 +154,10 @@ WorkBuddy 云服务需要用 `publicConfig`（endpoint + publishableKey）初始
      拆出强弱词根表。最终 **攻击 13/13 全拦、误伤 0/6**。
      **教训**：安全校验的难点不是拦截，是**拦截与误伤的平衡**；
      "100% 拦截"这种话在没有对抗测试和误伤率数据时不该说出口。
+  4. **XSS 纵深防御缺失**：继续攻击发现 `<img src=x onerror=...>`、`<iframe>` 全过校验，
+     而渲染层直接 `innerHTML`——这是可执行漏洞。修法不是只加一层过滤，而是两层：
+     校验层拒危险标签 + 渲染层 `escapeHTML`。**原则：校验是"意愿"，转义是"保险"，
+     不依赖单一防线**。面试官问"为什么不只靠 prompt 约束"时，这就是答案。
 - **如果重来**：先接真实用户反馈闭环，再谈模型选型。现在缺的是数据不是算法。
 
 ---

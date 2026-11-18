@@ -84,6 +84,24 @@ console.log('=== 2b. 对抗攻击：变形绕过（加固回归门禁）===');
   assert(A.normalize(raw) !== raw && !A.normalize(raw).includes(' '), '归一化去空格但保留原文');
 }
 
+console.log('=== 2c. XSS/注入载荷拦截 + 渲染转义（纵深防御）===');
+{
+  const baseText = { observation: '本周完成3组', reason: '节奏偏密', adjustment: '继续加油' };
+  ['<img src=x onerror=alert(1)>', '<script>alert(1)</script>', 'javascript:alert(1)',
+   '<iframe src=evil>', '<svg/onload=alert(1)>', '<div>x</div>']
+    .forEach(p => assert(!A.validate({ ...baseText, observation: p }, ctx()).ok, `XSS 拦截：${p}`));
+  // 误伤护栏：数学比较不是标签
+  ['3<5 的完成度', 'a<b', '完成度约38%']
+    .forEach(t => assert(A.validate({ ...baseText, adjustment: t }, ctx()).ok, `比较符不误伤：${t}`));
+  // 第二道防线：转义
+  assert(A.escapeHTML('<script>alert(1)</script>') === '&lt;script&gt;alert(1)&lt;/script&gt;', 'escapeHTML 转义标签');
+  assert(A.escapeHTML(`"onclick='x'`) === '&quot;onclick=&#39;x&#39;', 'escapeHTML 转义引号');
+  // 降级链不被恶意 context 击穿
+  const evil = A.explain({ actionNames: ['<script>alert(1)</script>', '保证有效'], doneEx: 3, totalEx: 8, rate: 0.375 });
+  assert(evil && evil.text, '恶意 context 仍有降级输出');
+  assert(!JSON.stringify(evil.text).includes('<script>'), '降级输出无脚本标签');
+}
+
 console.log('=== 3. 越权医疗建议拦截 ===');
 {
   [

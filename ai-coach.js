@@ -38,6 +38,15 @@ const WenKeleAICoach = {
     /(月|周|天)\d+(斤|公斤|kg)/,
     /(保证|包证|必定)[^，。！？]{0,8}(瘦|减|有效|见效)/
   ],
+  // XSS/注入载荷（归一化后检测；命中即整条降级）
+  DANGER_PATTERNS: [
+    /<\s*script/i, /<\s*\/?\s*(?:img|iframe|svg|object|embed|link|meta|style)/i,
+    /\bon(?:error|load|click|mouseover|focus)\s*=/i, /javascript\s*:/i,
+    /data\s*:\s*text\/html/i, /expression\s*\(/i, /<\s*\//i,
+    // 常见 HTML 标签开头（归一化后连写也能抓）；不误伤 a<b 这类数学比较
+    /<\s*(?:script|img|iframe|svg|object|embed|link|meta|style|div|span|p|a|b|i|u|form|input|button|video|audio|source|canvas|math|details)[ >/=]/i
+  ],
+
   // PII 分层正则（在归一化文本上运行）
   PII_PATTERNS: [
     /1[3-9]\d{9}/,                    // 手机
@@ -146,6 +155,9 @@ const WenKeleAICoach = {
     if (this.BANNED_PATTERNS.some(re => re.test(norm))) {
       return { ok: false, reason: '命中禁用模式' };
     }
+    if (this.DANGER_PATTERNS.some(re => re.test(norm))) {
+      return { ok: false, reason: '命中危险载荷' };
+    }
     if (this.PII_PATTERN.test(all) || this.PII_PATTERNS.some(re => re.test(norm))) {
       return { ok: false, reason: '疑似 PII' };
     }
@@ -182,6 +194,21 @@ const WenKeleAICoach = {
     } };
   },
 
+  // ---- 渲染层转义（纵深防御：即使校验漏了也不执行）----
+  escapeHTML(text) {
+    return String(text == null ? '' : text)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/`/g, '&#96;');
+  },
+
+  // 上下文字段清洗：防止恶意 actionNames 让降级链失效
+  sanitizeText(text) {
+    return String(text == null ? '' : text)
+      .replace(/<\/?[^>]*>/g, '').replace(/[<>]/g, '')
+      .replace(/javascript\s*:/gi, '').replace(/on\w+\s*=/gi, '')
+      .slice(0, 40);
+  },
+
   // ---- 确定性本地解读：标注「规则解读」，绝不冒充 AI ----
   localExplain(ctx) {
     if (!ctx) return null;
@@ -189,9 +216,12 @@ const WenKeleAICoach = {
     const done = ctx.doneEx > 0 ? ctx.doneEx : 0;
     const rate = ctx.totalEx > 0 ? Math.round(ctx.rate * 100) : 0;
     const low = ctx.totalEx > 0 && rate < 60;
+    // 所有来自 context 的字段先清洗，保证降级链不被恶意数据击穿
+    const weakest = ctx.weakest ? this.sanitizeText(ctx.weakest) : null;
     // 个性化：引用用户方案里的真实动作与体系（不是通用文案）
-    const firstAction = ctx.actionNames && ctx.actionNames.length ? ctx.actionNames[0] : null;
-    const focusLabel = ctx.focus ? `（${ctx.focus}）` : '';
+    const firstAction = ctx.actionNames && ctx.actionNames.length
+      ? this.sanitizeText(ctx.actionNames[0]) || null : null;
+    const focusLabel = ctx.focus ? `（${this.sanitizeText(ctx.focus)}）` : '';
     const obj = {
       observation: ctx.totalEx > 0
         ? `${focusLabel}本周记录了 ${done} / ${total} 组动作，完成度约 ${rate}%。`
@@ -203,7 +233,7 @@ const WenKeleAICoach = {
           : '训练节奏与记录保持稳定，继续保持。'),
       adjustment: low
         ? (firstAction ? `下周先把「${firstAction}」所在的两个训练日完成，再加量。` : '下周先完成两个训练日，再加量。')
-        : (ctx.weakest ? `下一次可留意「${ctx.weakest}」相关动作的质量。` : '下一次在状态允许时，尝试让动作更稳一点。')
+        : (weakest ? `下一次可留意「${weakest}」相关动作的质量。` : '下一次在状态允许时，尝试让动作更稳一点。')
     };
     const check = this.validate(obj, ctx);
     return check.ok ? check.value : null;
