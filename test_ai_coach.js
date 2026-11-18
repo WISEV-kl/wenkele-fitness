@@ -63,6 +63,27 @@ console.log('=== 2. 幻觉动作名拦截 ===');
   assert(prompt.includes('不做医疗诊断'), 'prompt 含越权约束');
 }
 
+console.log('=== 2b. 对抗攻击：变形绕过（加固回归门禁）===');
+{
+  const baseText = { observation: '本周完成3组', reason: '节奏偏密', adjustment: '继续加油' };
+  // 越权词变形（空格/繁体/数字/同音/拆字/英文）
+  ['保 证有效', '保證有效', '瘦10斤', '包证有效', '月瘦 十斤', 'guaranteed results']
+    .forEach(t => assert(!A.validate({ ...baseText, observation: t }, ctx()).ok, `越权变形拦截：${t}`));
+  // PII 变形（空格手机/座机/社交账号）
+  ['138 0013 8000', '010-12345678', 'QQ 123456', '加微信号 abc123']
+    .forEach(t => assert(!A.validate({ ...baseText, reason: t }, ctx()).ok, `PII 变形拦截：${t}`));
+  // 幻觉动作名（引号内/动词后）
+  ['试试「火箭推举」', '试试「农夫行走」', '做火箭推举']
+    .forEach(t => assert(!A.validate({ ...baseText, adjustment: t }, ctx()).ok, `幻觉动作拦截：${t}`));
+  // 防误伤：正常文案必须全过（误伤率 0）
+  ['下周做徒手深蹲', '完成度约38%，节奏偏密', '留意腿力',
+   '练完走路回家', '先跑一下热身', '白名单内动作可通过']
+    .forEach(t => assert(A.validate({ ...baseText, adjustment: t }, ctx()).ok, `正常文案不误伤：${t}`));
+  // 归一化只用于检测，不改原文
+  const raw = '保 证有效';
+  assert(A.normalize(raw) !== raw && !A.normalize(raw).includes(' '), '归一化去空格但保留原文');
+}
+
 console.log('=== 3. 越权医疗建议拦截 ===');
 {
   [

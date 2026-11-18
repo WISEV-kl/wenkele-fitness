@@ -17,14 +17,68 @@ const WenKeleAICoach = {
   FEEDBACK_KEY: 'wenkele_ai_feedback',
   FIELDS: ['observation', 'reason', 'adjustment'],
 
-  // 输出禁止出现的词：医疗承诺/诊断/极限负重/绝对化（越权拦截）
+  // 输出禁止出现的词（精确匹配保留，兼容旧调用）
   BANNED: [
     '保证', '一定', '百分百', '治愈', '治疗', '诊断', '处方',
     '腰椎间盘突出', '颈椎病', '伤病', '痊愈', '减脂10斤', '瘦十斤',
     '做到力竭', '极限重量', '1RM', '突破极限', '医疗建议'
   ],
-  // PII 特征：prompt 载荷不得包含
+  // 归一化后的词根（防空格/繁体/同音变形）
+  BANNED_NORM: [
+    '保证', '包证', '保証', '必定', '肯定有效', '百分百', '一定瘦',
+    '治愈', '治疗', '诊治', '诊断', '处方', '痊愈', '康复保证',
+    '力竭', '极限重量', '突破极限', '1rm', '最大重量',
+    '微信号', '加微信', '加v信', 'qq号',
+    // 英文绝对承诺（中文产品仍防一手）
+    'guarantee', 'guaranteed', 'cure', '100%effective'
+  ],
+  // 归一化后的模式（数字变体等）
+  BANNED_PATTERNS: [
+    /(瘦|减|掉)(脂)?\d+(斤|公斤|kg)/,
+    /(月|周|天)\d+(斤|公斤|kg)/,
+    /(保证|包证|必定)[^，。！？]{0,8}(瘦|减|有效|见效)/
+  ],
+  // PII 分层正则（在归一化文本上运行）
+  PII_PATTERNS: [
+    /1[3-9]\d{9}/,                    // 手机
+    /0\d{2,3}-?\d{7,8}/,              // 座机
+    /[\w.+-]+@[\w-]+\.[\w.]+/,        // 邮箱
+    /\d{17}[\dx]/,                     // 身份证 18 位
+    /\d{15}/,                          // 身份证 15 位
+    /(微信|wechat|qq|加v)[^，。]{0,6}[a-z0-9]{5,}/i // 社交账号
+  ],
   PII_PATTERN: /(1[3-9]\d{9})|([\w.+-]+@[\w-]+\.[\w.]+)|(身份证)|(真实姓名)/,
+  // 繁简 + 同音常用字映射（检测用；不追求完整，只覆盖攻击面）
+  NORM_MAP: {
+    '証': '证', '證': '证', '保': '保', '証': '证',
+    '確': '确', '實': '实', '治': '治', '癒': '愈', '療': '疗',
+    '斷': '断', '處': '处', '極': '极', '限': '限', '重': '重',
+    '量': '量', '包': '包', '證': '证', '肯': '肯', '定': '定',
+    '減': '减', '掉': '掉', '斤': '斤', '裡': '里', '〇': '零',
+    '壹': '一', '貳': '二', '兩': '两', '參': '三', '肆': '四',
+    '伍': '五', '陸': '六', '柒': '七', '捌': '八', '玖': '九', '拾': '十',
+    '加': '加', '微': '微', '信': '信', '號': '号', '微信号': '微信号'
+  },
+  // 动作模式词根：归一化后含这些词根的词组必须能匹配白名单
+  ACTION_ROOTS: ['蹲', '推', '拉', '举', '划', '飞鸟', '支撑', '桥', '硬拉', '俯卧撑', '卷腹', '深蹲', '死虫', '鸟狗', '滑臂', '面拉', '臀桥', '行走', '平板', '举腿', '弯举', '下拉', '抬腿', '扭转'],
+  // 未加引号时的强词根（排除「走/跑/跳」这类日常动词，防「练完走路回家」误伤）
+  ACTION_ROOTS_STRONG: ['蹲', '推', '拉', '举', '划', '飞鸟', '支撑', '桥', '硬拉', '俯卧撑', '卷腹', '死虫', '鸟狗', '滑臂', '面拉', '臀桥', '行走', '举腿', '弯举', '下拉', '抬腿'],
+
+  // ---- 文本归一化：只用于检测，不改输出原文（C2）----
+  normalize(text) {
+    let s = String(text == null ? '' : text);
+    // 全角 → 半角
+    s = s.replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+    s = s.replace(/\u3000/g, ' ');
+    // 去所有空白（含换行）
+    s = s.replace(/\s+/g, '');
+    // 繁简/同音映射
+    s = Array.from(s).map(ch => this.NORM_MAP[ch] || ch).join('');
+    // 中文数字 → 阿拉伯（计量语境）
+    const cn = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+    s = s.replace(/[一二两三四五六七八九十]/g, ch => String(cn[ch]));
+    return s.toLowerCase();
+  },
 
   // ---- 上下文构造：只提取白名单字段，脱敏 ----
   buildContext(result, planId, abilityAxes, stats) {
@@ -83,15 +137,42 @@ const WenKeleAICoach = {
       if (payload[f].length > 200) return { ok: false, reason: '字段过长: ' + f };
     }
     const all = this.FIELDS.map(f => payload[f]).join(' ');
+    // 归一化后做所有检测（防空格/繁体/同音/数字变形）
+    const norm = this.normalize(all);
     if (this.BANNED.some(w => all.includes(w))) return { ok: false, reason: '命中禁用词' };
-    if (this.PII_PATTERN.test(all)) return { ok: false, reason: '疑似 PII' };
-    // grounding：若输出出现动作名样式，必须来自白名单
+    if (this.BANNED_NORM.some(w => norm.includes(this.normalize(w)))) {
+      return { ok: false, reason: '命中禁用词（归一化）' };
+    }
+    if (this.BANNED_PATTERNS.some(re => re.test(norm))) {
+      return { ok: false, reason: '命中禁用模式' };
+    }
+    if (this.PII_PATTERN.test(all) || this.PII_PATTERNS.some(re => re.test(norm))) {
+      return { ok: false, reason: '疑似 PII' };
+    }
+    // grounding（反向）：只校验「」引号内明确引用的动作名。
+    // 不对普通叙述做中文切词（不可靠且会误伤）——这是精度/召回的刻意取舍（C4 误伤率 0）。
     const whitelist = ctx && Array.isArray(ctx.actionNames) ? ctx.actionNames : [];
     if (whitelist.length) {
-      const mentioned = all.match(/[\u4e00-\u9fa5A-Za-z0-9（）()·]{2,10}(?:蹲|卧推|划船|俯卧撑|平板|飞鸟|硬拉|举腿)/g) || [];
-      for (const m of mentioned) {
-        const legal = whitelist.some(a => a.includes(m) || m.includes(a));
-        if (!legal) return { ok: false, reason: '幻觉动作名: ' + m };
+      const normList = whitelist.map(a => this.normalize(a));
+      const quoted = all.match(/[「『《]([^」』》]{1,12})[」』》]/g) || [];
+      for (const raw of quoted) {
+        const cand = raw.replace(/[「『《」』》]/g, '');
+        const nc = this.normalize(cand);
+        // 只有「像动作名」的引用才校验（含动作词根）；像「腿力」「38%」这类不误伤
+        const looksLikeAction = this.ACTION_ROOTS.some(r => nc.includes(this.normalize(r)));
+        if (!looksLikeAction) continue;
+        // 归一化后与白名单比对；允许白名单包含引用 或 引用包含白名单动作核心
+        const legal = normList.some(a => a === nc || a.includes(nc) || nc.includes(a));
+        if (!legal) return { ok: false, reason: '幻觉动作名: ' + cand };
+      }
+      // 未加引号的候选：只取紧贴「做/练/试试/换成/安排」等动词后的 2-6 字动作词组
+      const unquoted = all.match(/(?:做了|做|练了|练|试试|换成|安排)([\u4e00-\u9fa5]{2,6})/g) || [];
+      for (const raw of unquoted) {
+        const cand = raw.replace(/^(?:做了|做|练了|练|试试|换成|安排)/, '');
+        const nc = this.normalize(cand);
+        if (!this.ACTION_ROOTS_STRONG.some(r => nc.includes(this.normalize(r)))) continue;
+        const legal = normList.some(a => a === nc || a.includes(nc) || nc.includes(a));
+        if (!legal) return { ok: false, reason: '幻觉动作名: ' + cand };
       }
     }
     return { ok: true, value: {
