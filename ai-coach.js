@@ -108,15 +108,20 @@ const WenKeleAICoach = {
     const done = ctx.doneEx > 0 ? ctx.doneEx : 0;
     const rate = ctx.totalEx > 0 ? Math.round(ctx.rate * 100) : 0;
     const low = ctx.totalEx > 0 && rate < 60;
+    // 个性化：引用用户方案里的真实动作与体系（不是通用文案）
+    const firstAction = ctx.actionNames && ctx.actionNames.length ? ctx.actionNames[0] : null;
+    const focusLabel = ctx.focus ? `（${ctx.focus}）` : '';
     const obj = {
       observation: ctx.totalEx > 0
-        ? `本周记录了 ${done} / ${total} 组动作，完成度约 ${rate}%。`
-        : `这份方案每周安排 ${ctx.dayCount} 个训练日，还没有练习记录。`,
+        ? `${focusLabel}本周记录了 ${done} / ${total} 组动作，完成度约 ${rate}%。`
+        : `${focusLabel}方案每周安排 ${ctx.dayCount} 个训练日，还没有练习记录。`,
       reason: low
         ? `安排了 ${ctx.frequency || ctx.dayCount + '天'}，可能是当前节奏偏密。`
-        : '训练节奏与记录保持稳定，继续保持。',
+        : (firstAction
+          ? `「${firstAction}」这类动作已排进计划，节奏与记录保持稳定。`
+          : '训练节奏与记录保持稳定，继续保持。'),
       adjustment: low
-        ? '下周先完成计划中的两个训练日，再加量。'
+        ? (firstAction ? `下周先把「${firstAction}」所在的两个训练日完成，再加量。` : '下周先完成两个训练日，再加量。')
         : (ctx.weakest ? `下一次可留意「${ctx.weakest}」相关动作的质量。` : '下一次在状态允许时，尝试让动作更稳一点。')
     };
     const check = this.validate(obj, ctx);

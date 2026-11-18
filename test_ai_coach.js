@@ -122,6 +122,16 @@ console.log('=== 6. 隐私：prompt 载荷无 PII ===');
   assert(!v.ok, '输出含邮箱被拦截');
 }
 
+console.log('=== 7b. 个性化：解读引用真实方案而非通用文案 ===');
+{
+  const a = ctx({ focus: '全身分化', actionNames: ['徒手深蹲', '标准俯卧撑'], rate: 0.375 });
+  const b = ctx({ focus: '力量专项', actionNames: ['杠铃卧推', '硬拉'], rate: 0.875 });
+  const ta = A.localExplain(a), tb = A.localExplain(b);
+  assert(JSON.stringify(ta) !== JSON.stringify(tb), '不同方案 → 不同解读');
+  assert(ta.observation.includes('全身分化') && tb.observation.includes('力量专项'), '引用训练体系');
+  assert(ta.adjustment.includes('徒手深蹲') && tb.reason.includes('杠铃卧推'), '引用真实动作名');
+}
+
 console.log('=== 7. 反馈闭环：用户纠正 → eval 候选池 ===');
 {
   c.localStorage._s = {};
