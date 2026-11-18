@@ -174,6 +174,15 @@ console.log('=== 指标实测 ===');
   console.log('  降级可用性: 5/5 失败场景均有 local 输出');
 }
 
+console.log('=== 9. 可发现性：今日训练 → AI 解读引导 ===');
+{
+  const tv = fs.readFileSync('today-view.js', 'utf8');
+  assert(tv.includes('data-ai-teaser'), '今日训练含 AI 引导入口');
+  assert(tv.includes("FitnessApp.switchView('plan')"), '点击切到完整方案 Tab');
+  assert(tv.includes("getElementById('aiCoachCard')"), '滚动到 AI 卡');
+  assert(tv.includes('!this.state.special'), '特殊人群不显示引导');
+}
+
 console.log('=== C1/C7 静态门禁 ===');
 {
   const app = strip(fs.readFileSync('app.js', 'utf8'));

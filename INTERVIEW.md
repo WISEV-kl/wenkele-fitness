@@ -154,7 +154,8 @@ cd fitness-coach
 node test_ai_coach.js          # 展示 golden set：越权拦截/降级/延迟
 node test_training_science.js  # 展示规则引擎的确定性测试
 node test_training_focus.js    # 展示三体系入口（产品决策落地）
-python -m http.server 8899     # 打开 app.html → 生成方案 → 完整方案 Tab → AI 教练解读
+python -m http.server 8899     # 打开 app.html → 生成方案 → 今日训练底部有「想知道为什么这么排？」引导
+                               # 点击直达完整方案 Tab 的 AI 教练解读卡
 ```
 
 **演示话术顺序**：

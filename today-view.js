@@ -16,6 +16,7 @@ const WenKeleTodayView = {
     const root = document.getElementById('wkTodayView');
     if (!root || !result || !planId) return;
     this.state.planId = planId;
+    this.state.special = !!result.special;
     this.state.weeklyPlan = result.weeklyPlan || [];
     WenKeleTracker.ensurePlan(planId, this.state.weeklyPlan);
     this.state.dayIdx = this.resolveDayIdx();
@@ -103,6 +104,11 @@ const WenKeleTodayView = {
         </div>
       </div>
       ${allDone ? '<div class="tv-done-banner"><i class="fas fa-circle-check"></i> 今天练完了，去「完整方案」看进阶路径，或明天回来继续。</div>' : ''}
+      ${typeof WenKeleAICoach !== 'undefined' && !this.state.special
+        ? `<button type="button" class="tv-ai-teaser" data-ai-teaser>
+             <i class="fas fa-comments"></i> 想知道这份方案为什么这么排？看看教练解读
+             <i class="fas fa-arrow-right"></i>
+           </button>` : ''}
       ${list.length === 0 ? '<div class="tv-empty">今天是休息日，恢复也是训练的一部分。</div>' : `<div class="tv-list">${cards}</div>`}
       <div class="tv-daynav">
         ${weeklyPlan.map((d, i) => `<button type="button" class="tv-daybtn ${i === dayIdx ? 'active' : ''}" data-day="${i}" ${(!d.exercises || d.exercises.length === 0) ? 'disabled' : ''}>${d.day}</button>`).join('')}
@@ -145,6 +151,18 @@ const WenKeleTodayView = {
       }
       const shieldBtn = e.target.closest && e.target.closest('[data-rc-shield]');
       if (shieldBtn) { this._useShield(); return; }
+      const teaser = e.target.closest && e.target.closest('[data-ai-teaser]');
+      if (teaser) {
+        // 从执行态引导到规划态的 AI 解读卡（可发现性）
+        if (typeof FitnessApp !== 'undefined') {
+          FitnessApp.switchView('plan');
+          setTimeout(() => {
+            const card = document.getElementById('aiCoachCard');
+            if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 60);
+        }
+        return;
+      }
     });
     root.addEventListener('change', (e) => {
       const t = e.target;

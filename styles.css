@@ -2391,6 +2391,16 @@ body {
 .ab-node.is-unlocked .ab-node-dot { background: var(--primary); color: #fff; }
 .ab-node-link { width: 10px; height: 1px; background: var(--border); }
 
+/* 今日训练 → AI 解读引导条（可发现性） */
+.tv-ai-teaser {
+  display: block; width: calc(100% - 28px); margin: 14px 14px 4px; padding: 12px;
+  text-align: left; border: 1px dashed var(--info); border-radius: 8px;
+  background: var(--color-background-secondary, var(--surface));
+  color: var(--text-2); font-size: 12px; cursor: pointer;
+}
+.tv-ai-teaser:hover { border-color: var(--primary); color: var(--primary-dark); }
+.tv-ai-teaser i:last-child { float: right; }
+
 /* AI 教练解读：解释层，来源可见 + 免责声明常驻 */
 .ai-coach-card { border-left: 4px solid var(--info); }
 .ai-coach-disclaimer { font-size: 12px; color: var(--text-3); margin: 4px 0 12px; }
