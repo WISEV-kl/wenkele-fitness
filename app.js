@@ -904,6 +904,12 @@ const FitnessApp = {
         <div class="ai-coach-section"><b>下周一个小调整</b><p>${t.adjustment}</p></div>
         <p class="ai-coach-source"><i class="fas fa-info-circle"></i> 来源：${res.label}${res.degraded ? ' · 本地规则解读' : ''} · ${new Date(res.at).toLocaleString('zh-CN')}</p>`;
       if (fb) fb.hidden = false;
+      // AI 使用漏斗埋点：曝光 → 生成 → 反馈；复用 tracker 现有事件通道（不另造方案）
+      if (typeof WenKeleTracker !== 'undefined') {
+        WenKeleTracker.track('ai_explain_generated', {
+          source: res.source, degraded: !!res.degraded, label: res.label
+        });
+      }
     };
     if (!ctx) { render(WenKeleAICoach.explain(null)); return; }
     // 默认 local：不配置云服务也能完整演示；cloud 为可选注入点
@@ -938,6 +944,9 @@ const FitnessApp = {
           const fbBtn = e.target.closest && e.target.closest('#btnAiFeedback');
           if (fbBtn) {
             WenKeleAICoach.recordFeedback({ reason: '用户标记不准确' });
+            if (typeof WenKeleTracker !== 'undefined') {
+              WenKeleTracker.track('ai_explain_feedback', { reason: '用户标记不准确' });
+            }
             if (typeof showToast === 'function') showToast('已记录，感谢反馈');
           }
         });
@@ -967,6 +976,11 @@ const FitnessApp = {
 
     // P4：结果卡补 aria-labelledby（零视觉改动）
     if (typeof WenKeleAuditFollowup !== 'undefined') WenKeleAuditFollowup.enhanceA11y();
+    // AI 漏斗：曝光（回访还原不重复计，与 plan_generated 同口径）
+    if (!opts.restored && typeof WenKeleTracker !== 'undefined'
+        && !['youth', 'elderly', 'postpartum'].includes(this.state.form.specialCondition)) {
+      WenKeleTracker.track('ai_coach_impression', { planId });
+    }
 
     // 生成分享文本
     this.buildShareText(result);

@@ -195,6 +195,20 @@ const WenKeleAICoach = {
     } catch (e) { return []; }
   },
 
+  // AI 使用漏斗：从 tracker 现有事件流聚合（曝光→生成→反馈），不另造存储
+  getFunnel(events) {
+    const list = Array.isArray(events) ? events : [];
+    const count = (name) => list.filter(e => e && e.name === name).length;
+    const impression = count('ai_coach_impression');
+    const generated = count('ai_explain_generated');
+    const feedback = count('ai_explain_feedback');
+    return {
+      impression, generated, feedback,
+      generateRate: impression ? +(generated / impression).toFixed(3) : 0,
+      feedbackRate: generated ? +(feedback / generated).toFixed(3) : 0
+    };
+  },
+
   // 评测候选：带上下文指纹，便于复现；不携带 PII
   exportEvalCandidates() {
     return this.readFeedback().map((f, i) => ({

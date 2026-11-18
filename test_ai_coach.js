@@ -136,6 +136,22 @@ console.log('=== 7. 反馈闭环：用户纠正 → eval 候选池 ===');
   assert(!A.PII_PATTERN.test(JSON.stringify(evalSet)), 'eval 候选无 PII');
 }
 
+console.log('=== 8. AI 使用漏斗聚合（复用 tracker 事件流）===');
+{
+  const events = [
+    { name: 'ai_coach_impression' }, { name: 'ai_coach_impression' },
+    { name: 'ai_explain_generated' },
+    { name: 'ai_explain_generated' }, { name: 'ai_explain_feedback' },
+    { name: 'workout_checked' }
+  ];
+  const f = A.getFunnel(events);
+  assert(f.impression === 2 && f.generated === 2 && f.feedback === 1, '三级事件正确计数');
+  assert(f.generateRate === 1, '生成率 2/2=1');
+  assert(f.feedbackRate === 0.5, '反馈率 1/2=0.5');
+  const empty = A.getFunnel(null);
+  assert(empty.impression === 0 && empty.generateRate === 0, '空事件不崩');
+}
+
 console.log('=== 指标实测 ===');
 {
   const t0 = Date.now();
