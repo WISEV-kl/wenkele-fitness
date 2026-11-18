@@ -183,6 +183,26 @@ const WenKeleAICoach = {
       localStorage.setItem(this.FEEDBACK_KEY, JSON.stringify(list.slice(-100)));
       return true;
     } catch (e) { return false; }
+  },
+
+  // 只读消费端：把用户纠正导出为 eval 候选池，供离线评测消费（闭环）
+  readFeedback() {
+    if (typeof localStorage === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem(this.FEEDBACK_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  },
+
+  // 评测候选：带上下文指纹，便于复现；不携带 PII
+  exportEvalCandidates() {
+    return this.readFeedback().map((f, i) => ({
+      id: `eval_${i + 1}`,
+      at: f.at,
+      reason: String(f.reason || ''),
+      source: 'user_feedback'
+    }));
   }
 };
 

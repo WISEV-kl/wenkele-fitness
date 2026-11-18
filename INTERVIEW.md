@@ -96,7 +96,7 @@ WorkBuddy 云服务需要用 `publicConfig`（endpoint + publishableKey）初始
 | 越权拦截 | 医疗词/承诺词/极限负重 → 整条丢弃 | "保证月瘦十斤" → 降级 |
 | 来源可见 | 卡内标注"规则解读/AI 生成 + 时间" | 两种标签都可见 |
 | 免责声明 | 常驻"不替代医疗建议" | 卡片内固定文案 |
-| 用户纠正 | 「不准？」→ 本地进 eval 候选池 | 点击后 toast 提示 |
+| 用户纠正 | 「不准？」→ 本地进 eval 候选池 | 点击后 toast 提示；`readFeedback()` / `exportEvalCandidates()` 可导出成下一轮 golden set 候选，形成闭环 |
 | 原文隔离 | 校验后结构化文本才进 DOM | 代码层保证 |
 
 ---

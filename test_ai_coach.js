@@ -122,6 +122,20 @@ console.log('=== 6. 隐私：prompt 载荷无 PII ===');
   assert(!v.ok, '输出含邮箱被拦截');
 }
 
+console.log('=== 7. 反馈闭环：用户纠正 → eval 候选池 ===');
+{
+  c.localStorage._s = {};
+  assert(A.readFeedback().length === 0, '初始无反馈');
+  assert(A.recordFeedback({ reason: '用户标记不准确' }) === true, '记录反馈成功');
+  assert(A.recordFeedback({ reason: '完成度描述有误' }) === true, '第二条反馈');
+  const fb = A.readFeedback();
+  assert(fb.length === 2 && fb[0].at && fb[0].reason, '可读回且带时间戳');
+  const evalSet = A.exportEvalCandidates();
+  assert(evalSet.length === 2 && evalSet[0].id === 'eval_1', '导出为 eval 候选');
+  assert(evalSet[0].source === 'user_feedback', '来源可追溯');
+  assert(!A.PII_PATTERN.test(JSON.stringify(evalSet)), 'eval 候选无 PII');
+}
+
 console.log('=== 指标实测 ===');
 {
   const t0 = Date.now();
