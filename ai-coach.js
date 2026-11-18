@@ -135,8 +135,16 @@ const WenKeleAICoach = {
         label: '规则解读', at: new Date().toISOString()
       };
     };
-    // 无 cloud provider 或显式 local → 直接确定性解读
-    if (o.provider !== 'cloud' || typeof o.cloudCall !== 'function') return local();
+    // 无 cloud provider 或显式 local → 直接确定性解读。
+    // cloud 是显式注入契约（宿主 keyless 通道），本项目未激活云服务 → 默认 local。
+    // 不伪造 fetch：没有 publicConfig 时手写请求违反云服务接入规范（见 skill）。
+    if (o.provider !== 'cloud') return local();
+    if (typeof o.cloudCall !== 'function') {
+      const r = local();
+      r.cloudUnavailable = true;
+      r.cloudReason = '未配置 keyless 模型通道，已使用本地规则解读';
+      return r;
+    }
     try {
       const raw = o.cloudCall(this.buildPrompt(ctx));
       // 支持 Promise 与同步返回；超时由调用方注入（测试可模拟 reject）

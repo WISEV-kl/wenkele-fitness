@@ -88,6 +88,9 @@ console.log('=== 5. 降级链完整性与标签 ===');
   const local = A.explain(ctx());
   assert(local.source === 'local' && local.degraded === true, '默认 local 且标记降级');
   assert(local.label === '规则解读', 'local 明确标注规则解读');
+  const noCloud = A.explain(ctx(), { provider: 'cloud' });
+  assert(noCloud.source === 'local' && noCloud.cloudUnavailable === true,
+    '请求 cloud 但未注入通道 → 明确标注不可用原因（不伪造实现）');
   const cloud = A.explain(ctx(), { provider: 'cloud', cloudCall: () => JSON.stringify(good()) });
   assert(cloud.source === 'cloud' && cloud.degraded === false && cloud.label === 'AI 生成', 'cloud 成功标签正确');
   const rejected = A.explain(ctx(), { provider: 'cloud', cloudCall: () => JSON.stringify({ ...good(), reason: '保证有效' }) });
