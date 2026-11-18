@@ -209,6 +209,22 @@ console.log('=== 8. AI 使用漏斗聚合（复用 tracker 事件流）===');
   assert(empty.impression === 0 && empty.generateRate === 0, '空事件不崩');
 }
 
+console.log('=== 10. 置信度与依据溯源（不确定性表达）===');
+{
+  const c2 = ctx();
+  const l = A.explain(c2);
+  assert(l.confidence === 'high', 'local 标确定性（规则）');
+  assert(l.confidenceNote && !/[0-9]+%/.test(l.confidenceNote), '不造精确百分比');
+  assert(Array.isArray(l.basis) && l.basis.length >= 3, '依据明细非空');
+  assert(l.basis.some(b => b.includes('3 / 8')), '依据含真实统计数据');
+  assert(l.basis.some(b => b.includes('徒手深蹲')), '依据含真实动作名');
+  const cl = A.explain(c2, { provider: 'cloud', cloudCall: () => JSON.stringify(good()) });
+  assert(cl.confidence === 'medium', 'cloud 标中等（需核实）', cl.confidence);
+  assert(cl.basis && cl.basis.length === l.basis.length, 'cloud 同样带依据');
+  const app = fs.readFileSync('app.js', 'utf8');
+  assert(app.includes('ai-coach-basis') && app.includes('res.confidence'), 'UI 展示依据与置信度');
+}
+
 console.log('=== 指标实测 ===');
 {
   const t0 = Date.now();

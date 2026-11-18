@@ -239,16 +239,35 @@ const WenKeleAICoach = {
     return check.ok ? check.value : null;
   },
 
+  // ---- 依据明细：列出本次解读实际引用的数据点（可核对，禁编造）----
+  buildBasis(ctx) {
+    if (!ctx) return [];
+    const basis = [];
+    if (ctx.totalEx > 0) basis.push(`本周完成 ${ctx.doneEx} / ${ctx.totalEx} 组动作`);
+    else basis.push(`方案安排 ${ctx.dayCount} 个训练日`);
+    if (ctx.focus) basis.push(`训练体系：${this.sanitizeText(ctx.focus)}`);
+    if (ctx.frequency) basis.push(`频率：${this.sanitizeText(ctx.frequency)}`);
+    if (ctx.weakest) basis.push(`较弱项：${this.sanitizeText(ctx.weakest)}`);
+    if (ctx.actionNames && ctx.actionNames.length) {
+      basis.push(`动作示例：${ctx.actionNames.slice(0, 3).map(a => this.sanitizeText(a)).join('、')}`);
+    }
+    return basis.slice(0, 6);
+  },
+
   // ---- 统一入口：provider 选择 + 超时 + 三级降级 ----
   explain(ctx, opts) {
-    if (!ctx) return { text: null, source: 'none', degraded: true, reason: '无上下文' };
+    if (!ctx) return { text: null, source: 'none', degraded: true, reason: '无上下文', confidence: 'none', basis: [] };
     const o = opts || {};
     const local = () => {
       const v = this.localExplain(ctx);
       if (!v) return { text: null, source: 'none', degraded: true, reason: '本地解读失败' };
       return {
         text: v, source: 'local', degraded: true,
-        label: '规则解读', at: new Date().toISOString()
+        label: '规则解读', at: new Date().toISOString(),
+        // 确定性模板不是模型推测 —— 标 high 但说清是「规则确定」，不是「AI 确信」
+        confidence: 'high',
+        confidenceNote: '基于规则与你的记录逐字生成，可核对',
+        basis: this.buildBasis(ctx)
       };
     };
     // 无 cloud provider 或显式 local → 直接确定性解读。
@@ -273,7 +292,11 @@ const WenKeleAICoach = {
         if (!checked.ok) return local();
         return {
           text: checked.value, source: 'cloud', degraded: false,
-          label: 'AI 生成', at: new Date().toISOString()
+          label: 'AI 生成', at: new Date().toISOString(),
+          // 不虚构模型自报的精确百分比（常未校准，overconfident）
+          confidence: 'medium',
+          confidenceNote: 'AI 生成，建议对照依据核实',
+          basis: this.buildBasis(ctx)
         };
       };
       if (raw && typeof raw.then === 'function') {

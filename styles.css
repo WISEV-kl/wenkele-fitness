@@ -2391,6 +2391,12 @@ body {
 .ab-node.is-unlocked .ab-node-dot { background: var(--primary); color: #fff; }
 .ab-node-link { width: 10px; height: 1px; background: var(--border); }
 
+/* AI 解读：置信度与依据溯源（不确定性表达） */
+.ai-coach-confidence { margin: 6px 0 0; font-size: 11px; color: var(--text-3); font-style: italic; }
+.ai-coach-basis { margin-top: 10px; font-size: 12px; }
+.ai-coach-basis summary { cursor: pointer; color: var(--primary-dark); }
+.ai-coach-basis ul { margin: 8px 0 0; padding-left: 20px; color: var(--text-2); line-height: 1.8; }
+
 /* 今日训练 → AI 解读引导条（可发现性） */
 .tv-ai-teaser {
   display: block; width: calc(100% - 28px); margin: 14px 14px 4px; padding: 12px;
