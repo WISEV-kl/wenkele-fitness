@@ -24,6 +24,7 @@ c.globalThis = c; vm.createContext(c);
 vm.runInContext(fs.readFileSync('ai-runtime.js', 'utf8') + '\n;this.WenKeleAIRuntime = WenKeleAIRuntime;', c);
 vm.runInContext(fs.readFileSync('ai-grounding.js', 'utf8') + '\n;this.WenKeleAIGrounding = WenKeleAIGrounding;', c);
 vm.runInContext(fs.readFileSync('ai-templates.js', 'utf8') + '\n;this.WenKeleAITemplates = WenKeleAITemplates;', c);
+vm.runInContext(fs.readFileSync('ai-feedback.js', 'utf8') + '\n;this.WenKeleAIFeedback = WenKeleAIFeedback;', c);
 vm.runInContext(fs.readFileSync('ai-coach.js', 'utf8') + '\n;this.A = WenKeleAICoach;', c);
 const A = c.A;
 
@@ -210,7 +211,7 @@ console.log('=== 7. 反馈闭环：用户纠正 → eval 候选池 ===');
   const fb = A.readFeedback();
   assert(fb.length === 2 && fb[0].at && fb[0].reason, '可读回且带时间戳');
   const evalSet = A.exportEvalCandidates();
-  assert(evalSet.length === 2 && evalSet[0].id === 'eval_1', '导出为 eval 候选');
+  assert(evalSet.length === 2 && String(evalSet[0].id).startsWith('eval_'), '导出为 eval 候选');
   assert(evalSet[0].source === 'user_feedback', '来源可追溯');
   assert(!A.PII_PATTERN.test(JSON.stringify(evalSet)), 'eval 候选无 PII');
 }
@@ -314,6 +315,23 @@ console.log('=== 13. cloud 通道可达性（消除死路径）===');
   const app = fs.readFileSync('app.js', 'utf8');
   assert(!/provider:\s*'local'/.test(app), 'app.js 不再硬传 local（死路径消除）');
   R.cloudCall = original;
+}
+
+console.log('=== 14. 反馈可追溯（数据飞轮闭环）===');
+{
+  c.localStorage._s = {};
+  const out = A.explain(ctx());
+  const p = { reason: '用户标记不准确', output: out.text, source: out.source, variant: out.variant };
+  assert(A.recordFeedback(p) === true, '带指纹记录成功');
+  assert(A.recordFeedback(p) === false, '同一解读 60 秒内去重');
+  const ev = A.exportEvalCandidates();
+  assert(ev.length === 1 && ev[0].outputHash && ev[0].outputHash.startsWith('h_'), '候选带解读指纹');
+  assert(ev[0].modelSource === out.source && ev[0].variant === out.variant, '候选带来源与变体');
+  assert(A.hashOutput(out.text) === A.hashOutput(out.text), '指纹确定性（可复现定位）');
+  assert(A.hashOutput(out.text) !== A.hashOutput({ ...out.text, reason: '改一个字' }), '内容不同指纹不同');
+  assert(!JSON.stringify(ev).includes('observation'), '不存原文（隐私最小化）');
+  // 无指纹的旧格式仍兼容
+  assert(A.recordFeedback({ reason: '旧格式' }) === true, '旧反馈格式兼容');
 }
 
 console.log('=== 指标实测 ===');

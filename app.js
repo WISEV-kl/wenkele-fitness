@@ -898,6 +898,7 @@ const FitnessApp = {
         if (fb) fb.hidden = true;
         return;
       }
+      WenKeleAICoach._lastResult = res; // 供「不准？」绑定被评解读指纹
       const t = res.text;
       // XSS 纵深防御：即使校验层漏了，渲染前也统一转义（不依赖单一防线）
       const esc = (s) => typeof WenKeleAICoach !== 'undefined'
@@ -960,7 +961,14 @@ const FitnessApp = {
           if (aiBtn) { this.generateAiCoach(result.planId); return; }
           const fbBtn = e.target.closest && e.target.closest('#btnAiFeedback');
           if (fbBtn) {
-            WenKeleAICoach.recordFeedback({ reason: '用户标记不准确' });
+            // 绑定被评解读的指纹：eval 候选能复现「当时说了什么」，飞轮才闭合
+            const last = WenKeleAICoach._lastResult || null;
+            WenKeleAICoach.recordFeedback({
+              reason: '用户标记不准确',
+              output: last && last.text,
+              source: last && last.source,
+              variant: last && last.variant
+            });
             if (typeof WenKeleTracker !== 'undefined') {
               WenKeleTracker.track('ai_explain_feedback', { reason: '用户标记不准确' });
             }

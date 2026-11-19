@@ -282,7 +282,7 @@ const WenKeleAICoach = {
       const v = this.localExplain(ctx, variant);
       if (!v) return { text: null, source: 'none', degraded: true, reason: '本地解读失败' };
       return {
-        text: v, source: 'local', degraded: true,
+        text: v, source: 'local', degraded: true, variant,
         label: '规则解读', at: new Date().toISOString(),
         // 确定性模板不是模型推测 —— 标 high 但说清是「规则确定」，不是「AI 确信」
         confidence: 'high',
@@ -315,7 +315,7 @@ const WenKeleAICoach = {
         const checked = this.validate(parsed, ctx);
         if (!checked.ok) return local();
         return {
-          text: checked.value, source: 'cloud', degraded: false,
+          text: checked.value, source: 'cloud', degraded: false, variant,
           label: 'AI 生成', at: new Date().toISOString(),
           // 不虚构模型自报的精确百分比（常未校准，overconfident）
           confidence: 'medium',
@@ -335,27 +335,18 @@ const WenKeleAICoach = {
     }
   },
 
-  // ---- 用户反馈：进入 eval 候选池（本地，不上传）----
-  recordFeedback(payload) {
-    if (typeof localStorage === 'undefined' || !payload) return false;
-    try {
-      const raw = localStorage.getItem(this.FEEDBACK_KEY);
-      const list = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(list)) return false;
-      list.push({ at: new Date().toISOString(), reason: String(payload.reason || '') });
-      localStorage.setItem(this.FEEDBACK_KEY, JSON.stringify(list.slice(-100)));
-      return true;
-    } catch (e) { return false; }
+  // 反馈/可追溯委托给独立模块（SRP，模块行数守住上限）
+  hashOutput(text) {
+    return typeof WenKeleAIFeedback !== 'undefined' ? WenKeleAIFeedback.hashOutput(text) : null;
   },
-
-  // 只读消费端：把用户纠正导出为 eval 候选池，供离线评测消费（闭环）
+  recordFeedback(payload) {
+    return typeof WenKeleAIFeedback !== 'undefined' ? WenKeleAIFeedback.record(payload) : false;
+  },
   readFeedback() {
-    if (typeof localStorage === 'undefined') return [];
-    try {
-      const raw = localStorage.getItem(this.FEEDBACK_KEY);
-      const list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list : [];
-    } catch (e) { return []; }
+    return typeof WenKeleAIFeedback !== 'undefined' ? WenKeleAIFeedback.read() : [];
+  },
+  exportEvalCandidates() {
+    return typeof WenKeleAIFeedback !== 'undefined' ? WenKeleAIFeedback.exportCandidates() : [];
   },
 
   // AI 使用漏斗：从 tracker 现有事件流聚合（曝光→生成→反馈），不另造存储
@@ -370,16 +361,6 @@ const WenKeleAICoach = {
       generateRate: impression ? +(generated / impression).toFixed(3) : 0,
       feedbackRate: generated ? +(feedback / generated).toFixed(3) : 0
     };
-  },
-
-  // 评测候选：带上下文指纹，便于复现；不携带 PII
-  exportEvalCandidates() {
-    return this.readFeedback().map((f, i) => ({
-      id: `eval_${i + 1}`,
-      at: f.at,
-      reason: String(f.reason || ''),
-      source: 'user_feedback'
-    }));
   }
 };
 

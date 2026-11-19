@@ -69,6 +69,7 @@ for t in test_*.js; do node "$t" || break; done   # 18 套全绿
 | `ai-runtime.js` | AI 控制面：kill switch / 灰度 / 应急本地 / 宿主云通道注入 / 变体轮转 |
 | `ai-grounding.js` | 事实核验：数字 groundedness（完成率/组数/训练日句式锚定，防编造） |
 | `ai-templates.js` | 3 个确定性解读变体（同一批事实、换角度组织，可复现的多样性） |
+| `ai-feedback.js` | 反馈可追溯：解读指纹 + 去抖 + eval 候选导出（数据飞轮闭环） |
 | `test_ai_coach.js` | golden set：六类 + 对抗变形 + groundedness + 换角度；断言数以 `node test_ai_coach.js` 输出为准 |
 | `data.js` | 知识库：5 体系 / 49 动作 / 循证文献库 |
 | `app.js` | 引擎与编排（1400+ 行，新功能一律独立模块） |
