@@ -66,8 +66,9 @@ for t in test_*.js; do node "$t" || break; done   # 18 套全绿
 |---|---|
 | `INTERVIEW.md` | **面试叙事主文档**（先看这个） |
 | `ai-coach.js` | AI 解释层：上下文脱敏 / prompt / 校验 / 降级 / 置信度 / 评测候选 |
-| `ai-runtime.js` | AI 控制面：kill switch / 按 planId 灰度 / 应急强制本地 |
+| `ai-runtime.js` | AI 控制面：kill switch / 灰度 / 应急本地 / 宿主云通道注入 / 变体轮转 |
 | `ai-grounding.js` | 事实核验：数字 groundedness（完成率/组数/训练日句式锚定，防编造） |
+| `ai-templates.js` | 3 个确定性解读变体（同一批事实、换角度组织，可复现的多样性） |
 | `test_ai_coach.js` | golden set：六类 + 对抗变形攻击；76 断言，攻击 13/13 全拦、误伤 0/6 |
 | `data.js` | 知识库：5 体系 / 49 动作 / 循证文献库 |
 | `app.js` | 引擎与编排（1400+ 行，新功能一律独立模块） |

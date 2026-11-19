@@ -915,6 +915,11 @@ const FitnessApp = {
             <ul>${res.basis.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
           </details>` : ''}`;
       if (fb) fb.hidden = false;
+      // 生成后按钮语义切换：「换个角度」而非暗示 AI 重新思考（产品诚实）
+      const aiBtn = document.getElementById('btnAiExplain');
+      if (aiBtn) aiBtn.innerHTML = '<i class="fas fa-rotate"></i> 换个角度';
+      const hint = document.getElementById('aiVariantHint');
+      if (hint) hint.hidden = false;
       // AI 使用漏斗埋点：曝光 → 生成 → 反馈；复用 tracker 现有事件通道（不另造方案）
       if (typeof WenKeleTracker !== 'undefined') {
         WenKeleTracker.track('ai_explain_generated', {
@@ -924,7 +929,8 @@ const FitnessApp = {
     };
     if (!ctx) { render(WenKeleAICoach.explain(null)); return; }
     // 默认 local：不配置云服务也能完整演示；cloud 为可选注入点
-    Promise.resolve(WenKeleAICoach.explain(ctx, { provider: 'local' })).then(render).catch(() => {
+    // 不硬指定 provider：宿主若注入 cloud 通道走模型，否则自动 local（消除死路径）
+    Promise.resolve(WenKeleAICoach.explain(ctx)).then(render).catch(() => {
       body.textContent = '解读生成失败，已跳过。';
     });
   },
@@ -1348,6 +1354,7 @@ const FitnessApp = {
           </div>
           <div class="ai-coach-actions">
             <button type="button" class="btn btn-secondary" id="btnAiExplain"><i class="fas fa-wand-magic-sparkles"></i> 生成解读</button>
+            <span class="ai-coach-variant-hint" id="aiVariantHint" hidden>同一份记录，换个角度再读一遍</span>
             <button type="button" class="btn btn-ghost" id="btnAiFeedback" hidden>不准？</button>
           </div>
         </section>`;

@@ -225,31 +225,25 @@ const WenKeleAICoach = {
   },
 
   // ---- 确定性本地解读：标注「规则解读」，绝不冒充 AI ----
-  localExplain(ctx) {
+  // 三个变体模板委托给独立模块（SRP）；字段先清洗，保证降级链不被恶意数据击穿
+  localExplain(ctx, variant) {
     if (!ctx) return null;
-    const total = ctx.totalEx > 0 ? ctx.totalEx : ctx.dayCount * 4;
+    const total = ctx.totalEx > 0 ? ctx.totalEx : (ctx.dayCount || 0) * 4;
     const done = ctx.doneEx > 0 ? ctx.doneEx : 0;
     const rate = ctx.totalEx > 0 ? Math.round(ctx.rate * 100) : 0;
-    const low = ctx.totalEx > 0 && rate < 60;
-    // 所有来自 context 的字段先清洗，保证降级链不被恶意数据击穿
-    const weakest = ctx.weakest ? this.sanitizeText(ctx.weakest) : null;
-    // 个性化：引用用户方案里的真实动作与体系（不是通用文案）
-    const firstAction = ctx.actionNames && ctx.actionNames.length
-      ? this.sanitizeText(ctx.actionNames[0]) || null : null;
-    const focusLabel = ctx.focus ? `（${this.sanitizeText(ctx.focus)}）` : '';
-    const obj = {
-      observation: ctx.totalEx > 0
-        ? `${focusLabel}本周记录了 ${done} / ${total} 组动作，完成度约 ${rate}%。`
-        : `${focusLabel}方案每周安排 ${ctx.dayCount} 个训练日，还没有练习记录。`,
-      reason: low
-        ? `安排了 ${ctx.frequency || ctx.dayCount + '天'}，可能是当前节奏偏密。`
-        : (firstAction
-          ? `「${firstAction}」这类动作已排进计划，节奏与记录保持稳定。`
-          : '训练节奏与记录保持稳定，继续保持。'),
-      adjustment: low
-        ? (firstAction ? `下周先把「${firstAction}」所在的两个训练日完成，再加量。` : '下周先完成两个训练日，再加量。')
-        : (weakest ? `下一次可留意「${weakest}」相关动作的质量。` : '下一次在状态允许时，尝试让动作更稳一点。')
+    const f = {
+      recorded: ctx.totalEx > 0, done, total, rate,
+      dayCount: ctx.dayCount || 0,
+      low: ctx.totalEx > 0 && rate < 60,
+      weakest: ctx.weakest ? this.sanitizeText(ctx.weakest) : null,
+      firstAction: ctx.actionNames && ctx.actionNames.length
+        ? (this.sanitizeText(ctx.actionNames[0]) || null) : null,
+      focusLabel: ctx.focus ? `（${this.sanitizeText(ctx.focus)}）` : '',
+      frequency: ctx.frequency ? this.sanitizeText(ctx.frequency) : String(ctx.dayCount || 0)
     };
+    const obj = typeof WenKeleAITemplates !== 'undefined'
+      ? WenKeleAITemplates.build(variant, f) : null;
+    if (!obj) return null;
     const check = this.validate(obj, ctx);
     return check.ok ? check.value : null;
   },
@@ -281,8 +275,11 @@ const WenKeleAICoach = {
     const o = opts || {};
     // L3：PREFER_LOCAL 时强制本地，不尝试模型通道
     if (this.RUNTIME.PREFER_LOCAL && o.provider === 'cloud') o.provider = 'local';
+    // 「换个角度」：显式 variant 优先，否则确定性轮转（可复现的多样性）
+    const variant = typeof o.variant === 'number' ? o.variant
+      : (typeof WenKeleAIRuntime !== 'undefined' ? WenKeleAIRuntime.nextVariant() : 0);
     const local = () => {
-      const v = this.localExplain(ctx);
+      const v = this.localExplain(ctx, variant);
       if (!v) return { text: null, source: 'none', degraded: true, reason: '本地解读失败' };
       return {
         text: v, source: 'local', degraded: true,
@@ -293,18 +290,22 @@ const WenKeleAICoach = {
         basis: this.buildBasis(ctx)
       };
     };
-    // 无 cloud provider 或显式 local → 直接确定性解读。
-    // cloud 是显式注入契约（宿主 keyless 通道），本项目未激活云服务 → 默认 local。
+    // provider 选择：显式 opts > 宿主注入通道 > 默认 local。
+    // 宿主激活云服务后调用 WenKeleAIRuntime.setCloudCall(fn) 即可启用，无需改产品代码。
     // 不伪造 fetch：没有 publicConfig 时手写请求违反云服务接入规范（见 skill）。
-    if (o.provider !== 'cloud') return local();
-    if (typeof o.cloudCall !== 'function') {
+    const hostCloud = typeof WenKeleAIRuntime !== 'undefined' && WenKeleAIRuntime.hasCloud()
+      ? WenKeleAIRuntime.cloudCall : null;
+    const useCloud = o.provider === 'cloud' || (!o.provider && hostCloud);
+    if (!useCloud) return local();
+    const call = typeof o.cloudCall === 'function' ? o.cloudCall : hostCloud;
+    if (typeof call !== 'function') {
       const r = local();
       r.cloudUnavailable = true;
       r.cloudReason = '未配置 keyless 模型通道，已使用本地规则解读';
       return r;
     }
     try {
-      const raw = o.cloudCall(this.buildPrompt(ctx));
+      const raw = call(this.buildPrompt(ctx));
       // 支持 Promise 与同步返回；超时由调用方注入（测试可模拟 reject）
       const settle = (v) => {
         let parsed = v;

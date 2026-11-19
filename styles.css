@@ -2391,6 +2391,9 @@ body {
 .ab-node.is-unlocked .ab-node-dot { background: var(--primary); color: #fff; }
 .ab-node-link { width: 10px; height: 1px; background: var(--border); }
 
+/* AI 解读：换角度提示（确定性多样性） */
+.ai-coach-variant-hint { align-self: center; font-size: 11px; color: var(--text-3); font-style: italic; }
+
 /* AI 解读：置信度与依据溯源（不确定性表达） */
 .ai-coach-confidence { margin: 6px 0 0; font-size: 11px; color: var(--text-3); font-style: italic; }
 .ai-coach-basis { margin-top: 10px; font-size: 12px; }

@@ -14,6 +14,21 @@ const WenKeleAIRuntime = {
     ROLLOUT_PERCENT: 100, // L2 灰度：0-100，按 planId hash 分流
     PREFER_LOCAL: false   // L3 应急：true = 强制只走规则解读（模型异常时才打开）
   },
+  // 宿主注入的 cloud 通道（keyless SDK 适配器）。默认 null = 未启用。
+  // 宿主激活云服务后，用 setCloudCall(fn) 注入，产品代码即可走真实模型通道。
+  cloudCall: null,
+  setCloudCall(fn) {
+    this.cloudCall = (typeof fn === 'function') ? fn : null;
+    return !!this.cloudCall;
+  },
+  hasCloud() { return typeof this.cloudCall === 'function'; },
+
+  // 「换个角度」轮转计数器：确定性多样性（可复现），非随机
+  variantSeq: 0,
+  nextVariant() {
+    this.variantSeq = (this.variantSeq + 1) % 3;
+    return this.variantSeq;
+  },
 
   // 按 planId 稳定 hash 分流（无账号也能灰度）
   isEnabledFor(planId) {

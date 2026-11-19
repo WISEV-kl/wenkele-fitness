@@ -23,6 +23,7 @@ const c = {
 c.globalThis = c; vm.createContext(c);
 vm.runInContext(fs.readFileSync('ai-runtime.js', 'utf8') + '\n;this.WenKeleAIRuntime = WenKeleAIRuntime;', c);
 vm.runInContext(fs.readFileSync('ai-grounding.js', 'utf8') + '\n;this.WenKeleAIGrounding = WenKeleAIGrounding;', c);
+vm.runInContext(fs.readFileSync('ai-templates.js', 'utf8') + '\n;this.WenKeleAITemplates = WenKeleAITemplates;', c);
 vm.runInContext(fs.readFileSync('ai-coach.js', 'utf8') + '\n;this.A = WenKeleAICoach;', c);
 const A = c.A;
 
@@ -274,6 +275,45 @@ console.log('=== 11. Kill switch 与灰度（responsible AI 上线门槛）===')
   const tv = fs.readFileSync('today-view.js', 'utf8');
   assert(app.includes('isEnabledFor(r.planId)'), 'AI 卡尊重灰度');
   assert(tv.includes('isEnabledFor(planId)'), '引导条尊重灰度');
+}
+
+console.log('=== 12. 换个角度：确定性多样性（可复现）===');
+{
+  const c4 = ctx();
+  const seq = [A.explain(c4), A.explain(c4), A.explain(c4)];
+  const texts = seq.map(r => JSON.stringify(r.text));
+  assert(new Set(texts).size === 3, '连续三次解读各不相同');
+  assert(JSON.stringify(A.explain(c4).text) === texts[0], '第四次回到第一个（可复现）');
+  [0, 1, 2].forEach(v => {
+    const r = A.explain(c4, { variant: v });
+    assert(r.text && r.text.observation && r.text.reason && r.text.adjustment, `变体 ${v} 三段齐全`);
+    assert(r.basis && r.basis.length > 0, `变体 ${v} 依据明细仍在`);
+  });
+  // 三变体都引用真实事实（至少一个含组数，全部不编造）
+  seq.forEach((r, i) => {
+    const all = JSON.stringify(r.text);
+    assert(all.includes('3') || all.includes('8'), `变体 ${i} 含真实统计数字`);
+    assert(!/100%|8 \/ 8/.test(all), `变体 ${i} 无编造完成率`);
+  });
+  const app = fs.readFileSync('app.js', 'utf8');
+  assert(app.includes('换个角度'), 'UI 文案诚实（非 AI 重新思考）');
+  assert(app.includes('aiVariantHint'), 'UI 有换角度提示');
+}
+
+console.log('=== 13. cloud 通道可达性（消除死路径）===');
+{
+  const R = c.WenKeleAIRuntime;
+  const original = R.cloudCall;
+  R.setCloudCall(null);
+  assert(A.explain(ctx()).source === 'local', '未注入 → local');
+  assert(R.setCloudCall(() => JSON.stringify(good())) === true, '注入返回成功');
+  const r = A.explain(ctx());
+  assert(r.source === 'cloud' && r.label === 'AI 生成', '注入后自动走 cloud（产品代码无需改）');
+  R.setCloudCall(null);
+  assert(A.explain(ctx()).source === 'local', '清空后回落 local');
+  const app = fs.readFileSync('app.js', 'utf8');
+  assert(!/provider:\s*'local'/.test(app), 'app.js 不再硬传 local（死路径消除）');
+  R.cloudCall = original;
 }
 
 console.log('=== 指标实测 ===');
