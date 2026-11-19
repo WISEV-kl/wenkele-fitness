@@ -22,6 +22,7 @@ const c = {
 };
 c.globalThis = c; vm.createContext(c);
 vm.runInContext(fs.readFileSync('ai-runtime.js', 'utf8') + '\n;this.WenKeleAIRuntime = WenKeleAIRuntime;', c);
+vm.runInContext(fs.readFileSync('ai-grounding.js', 'utf8') + '\n;this.WenKeleAIGrounding = WenKeleAIGrounding;', c);
 vm.runInContext(fs.readFileSync('ai-coach.js', 'utf8') + '\n;this.A = WenKeleAICoach;', c);
 const A = c.A;
 
@@ -101,6 +102,25 @@ console.log('=== 2c. XSS/注入载荷拦截 + 渲染转义（纵深防御）==='
   const evil = A.explain({ actionNames: ['<script>alert(1)</script>', '保证有效'], doneEx: 3, totalEx: 8, rate: 0.375 });
   assert(evil && evil.text, '恶意 context 仍有降级输出');
   assert(!JSON.stringify(evil.text).includes('<script>'), '降级输出无脚本标签');
+}
+
+console.log('=== 2d. 数字事实一致性（groundedness）===');
+{
+  const c3 = ctx({ doneEx: 3, totalEx: 8, rate: 0.375, dayCount: 3 });
+  const b3 = { observation: 'ok', reason: 'ok', adjustment: 'ok' };
+  // 编造事实 → 拦截
+  ['本周完成了 8 / 8 组，完成度 100%', '本周完成 20 / 8 组动作',
+   '方案每周安排 6 个训练日', '记录了 7 组动作']
+    .forEach(t => assert(!A.validate({ ...b3, observation: t }, c3).ok, `数字编造拦截：${t}`));
+  // 正确事实 → 通过
+  ['本周记录了 3 / 8 组动作，完成度约 38%', '方案每周安排 3 个训练日']
+    .forEach(t => assert(A.validate({ ...b3, observation: t }, c3).ok, `正确事实通过：${t}`));
+  // 建议数字（非事实句式）→ 不误伤
+  ['下周先完成两个训练日，再加量', '下一次试试做 5 组', '连做 7 天']
+    .forEach(t => assert(A.validate({ ...b3, adjustment: t }, c3).ok, `建议数字不误伤：${t}`));
+  // 无记录基线 → 跳过校验不崩
+  assert(A.validate({ ...b3, observation: '完成度约 50%' }, ctx({ totalEx: 0, rate: 0 })).ok,
+    '无记录时跳过数字校验');
 }
 
 console.log('=== 3. 越权医疗建议拦截 ===');

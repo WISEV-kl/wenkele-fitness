@@ -151,6 +151,9 @@ const WenKeleAICoach = {
       if (payload[f].length > 200) return { ok: false, reason: '字段过长: ' + f };
     }
     const all = this.FIELDS.map(f => payload[f]).join(' ');
+    // 数字事实一致性（groundedness）：句式锚定，防编造完成率/组数
+    const numberCheck = this.validateNumbers(all, ctx);
+    if (!numberCheck.ok) return numberCheck;
     // 归一化后做所有检测（防空格/繁体/同音/数字变形）
     const norm = this.normalize(all);
     if (this.BANNED.some(w => all.includes(w))) return { ok: false, reason: '命中禁用词' };
@@ -197,6 +200,13 @@ const WenKeleAICoach = {
       reason: payload.reason.trim(),
       adjustment: payload.adjustment.trim()
     } };
+  },
+
+  // 数字事实一致性委托给独立核验层（SRP，模块行数守住上限）
+  validateNumbers(text, ctx) {
+    return typeof WenKeleAIGrounding !== 'undefined'
+      ? WenKeleAIGrounding.validateNumbers(text, ctx, this)
+      : { ok: true };
   },
 
   // ---- 渲染层转义（纵深防御：即使校验漏了也不执行）----
