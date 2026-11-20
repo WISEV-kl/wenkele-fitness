@@ -48,3 +48,5 @@ for (const [group, lib] of Object.entries(FD.exerciseLibrary)) {
   }
 }
 console.log(ok ? 'DATA INTEGRITY OK' : 'DATA INTEGRITY FAILED');
+// 门禁必须真实失败：否则全量测试脚本把损坏数据误判为通过（CI 假阳性）
+if (!ok) process.exit(1);

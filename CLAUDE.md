@@ -35,13 +35,13 @@ package.json - 项目元数据 + serve 脚本
 .gitignore - 忽略依赖/构建产物/环境文件
 test_data.js - 数据完整性测试（BMI/BMR/TDEE 计算验证 + 全库字段检查）
 test_e2e.js - 端到端逻辑测试（3 个用户画像用例的动作生成验证）
-test_timeline.js - 时间预算与循证专项测试（85 断言）
-test_tracker.js - 训练状态层（34 断言：CRUD/聚合/8周/连续/事件FIFO/损坏降级/完成率）
-test_tracker_ui.js - UI 层接线（23 断言：结构守卫/建议推导/5 事件/C6 行数）
-test_mount_contract.js - DOM 挂载契约（58 断言：25 组合 + 5 类特殊人群结构对齐，防 UI 静默跳过）
-test_today_view.js - 增量 C（28 断言：今日判定 / 双向同步 / 回访接线 / C13-C15）
-test_ability.js - 能力数据层（46 断言：ABCD/待点亮/4周/>8周基线/节点段位/木桶/降级）
-test_ability_ui.js - 能力 UI 渲染契约（34 断言：问卷与六边形真实产出 DOM）
+test_timeline.js - 时间预算与循证专项测试（断言数动态）
+test_tracker.js - 训练状态层（断言数以测试输出为准：CRUD/聚合/8周/连续/事件FIFO/损坏降级/完成率）
+test_tracker_ui.js - UI 层接线（断言数以测试输出为准：结构守卫/建议推导/5 事件/C6 行数）
+test_mount_contract.js - DOM 挂载契约（断言数以测试输出为准：25 组合 + 5 类特殊人群结构对齐，防 UI 静默跳过）
+test_today_view.js - 增量 C（断言数以测试输出为准：今日判定 / 双向同步 / 回访接线 / C13-C15）
+test_ability.js - 能力数据层（断言数以测试输出为准：ABCD/待点亮/4周/>8周基线/节点段位/木桶/降级）
+test_ability_ui.js - 能力 UI 渲染契约（断言数以测试输出为准：问卷与六边形真实产出 DOM）
 PLAN.md - 产品化计划书（技术方案/功能路线图/部署方案决策记录）
 DEPLOY.md - GitHub 推送 + Vercel 导入执行清单、验证项与已知约束
 specs/2026-11-13-training-loop/ - 训练记录闭环功能契约（已实现）：requirements/plan/validation + addendum-c
@@ -107,9 +107,9 @@ README.md - 对外第一入口（面试官/新会话）：3 分钟上手 + 5 个
 - **C11 单一数据源**：`today-view.js` 与 `tracker-ui.js` 都只读写 `WenKeleTracker`；
   任一处打卡都调用对方的 `render()` / `syncCheckboxes()` 双向同步，禁止两套状态
 - **DOM 契约**：`#viewTabs` / `#wkTodayView` / `#planOnlyBlocks`；结果视图靠 `view-today` / `view-plan` class 切换显隐
-- **脚本顺序**：data → db → tracker → tracker-ui → today-view → app
+- **脚本顺序**：以 `app.html` 底部为准（data → db → tracker → ... → ai-* → app；AI 控制模块必须在 `ai-coach.js` 之前）
 - 「重新制定方案」按钮回表单；回访恢复带 `restored:true`，不重复缓存、不误记 `plan_generated`
-- **未部署**（用户指示先本地看），线上仍为旧版；UF-9~14 待人类浏览器验收
+- **部署状态读 `HANDOFF.md` 头部**（已多次同步最新版）；UI 改造后可能暂未部署，以 HANDOFF 为准；UF-9~14 待人类浏览器验收
 
 ## 能力地图（✅ T1–T8 已实现，2026-11-16）
 规格 `specs/2026-11-14-ability-map/`；证据见其 `validation.md` 第 1b / 1c 节。
@@ -162,21 +162,21 @@ README.md - 对外第一入口（面试官/新会话）：3 分钟上手 + 5 个
 ```
 node test_data.js           # 数据完整性
 node test_e2e.js            # 端到端逻辑（3 用例）
-node test_timeline.js       # 时间预算 + 循证（85 断言）
-node test_tracker.js        # 训练状态层（41 断言）
-node test_tracker_ui.js     # UI 接线（23 断言）
-node test_mount_contract.js # DOM 挂载契约（58 断言）
-node test_today_view.js     # 增量 C 双视图（28 断言）
-node test_ability.js        # 能力数据层（47 断言）
-node test_ability_ui.js     # 能力 UI 渲染契约（40 断言）
-node test_ability_contract.js # 能力面板/段位/报告一致性（33 断言）
-node test_body_goal.js      # 方向数据契约（34 断言）
-node test_body_goal_engine.js # 引擎参数化与守卫（24 断言）
-node test_body_goal_ui.js   # 前台禁用词与回访还原（36 断言）
-node test_recommendation.js # 推荐体验批次 A（31 断言）
-node test_training_science.js # 训练学 B1-B4（29 断言）
-node test_training_focus.js # 训练侧重入口（46 断言）
-node test_audit_followup.js # 审计后续 P1-P5（45 断言）
+node test_timeline.js       # 时间预算 + 循证（断言数动态）
+node test_tracker.js        # 训练状态层（断言数动态）
+node test_tracker_ui.js     # UI 接线（断言数动态）
+node test_mount_contract.js # DOM 挂载契约（断言数动态）
+node test_today_view.js     # 增量 C 双视图（断言数动态）
+node test_ability.js        # 能力数据层（断言数动态）
+node test_ability_ui.js     # 能力 UI 渲染契约（断言数动态）
+node test_ability_contract.js # 能力面板/段位/报告一致性（断言数动态）
+node test_body_goal.js      # 方向数据契约（断言数动态）
+node test_body_goal_engine.js # 引擎参数化与守卫（断言数动态）
+node test_body_goal_ui.js   # 前台禁用词与回访还原（断言数动态）
+node test_recommendation.js # 推荐体验批次 A（断言数动态）
+node test_training_science.js # 训练学 B1-B4（断言数动态）
+node test_training_focus.js # 训练侧重入口（断言数动态）
+node test_audit_followup.js # 审计后续 P1-P5（断言数动态）
 node test_ai_coach.js       # AI 教练解读 golden set（断言数以测试输出为准）
 node test_input_validation.js # 端到端输入健壮性：全模块加载 + 畸形表单不产 NaN
 node test_landing_contract.js # 门面契约：无虚假登录 + CTA 锚点真实存在

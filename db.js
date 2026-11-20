@@ -59,13 +59,19 @@ const WenKeleDB = {
   },
 
   // ---- 匿名用户 ID ----
+  // 隐私模式/配额超限时 localStorage 会抛异常：降级到内存 ID，不让保存流程崩溃
   getUserId() {
-    let uid = localStorage.getItem(this.UID_KEY);
-    if (!uid) {
-      uid = 'wk_' + this._uuid();
-      localStorage.setItem(this.UID_KEY, uid);
+    try {
+      let uid = localStorage.getItem(this.UID_KEY);
+      if (!uid) {
+        uid = 'wk_' + this._uuid();
+        localStorage.setItem(this.UID_KEY, uid);
+      }
+      return uid;
+    } catch (e) {
+      if (!this._memoryUid) this._memoryUid = 'wk_' + this._uuid();
+      return this._memoryUid;
     }
-    return uid;
   },
 
   _uuid() {
@@ -177,10 +183,14 @@ const WenKeleDB = {
         return { ok: false, error: e.message };
       }
     }
-    // 本地删除
+    // 本地删除（写入失败也返回明确结果，不让隐私模式/配额超限崩溃）
     const list = this._readLocal().filter(r => r.id !== id);
-    localStorage.setItem(this.LOCAL_KEY, JSON.stringify(list));
-    return { ok: true };
+    try {
+      localStorage.setItem(this.LOCAL_KEY, JSON.stringify(list));
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
   }
 };
 

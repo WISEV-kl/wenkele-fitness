@@ -87,3 +87,5 @@ week.forEach(d => {
 });
 
 console.log('\n' + (bad === 0 ? 'E2E LOGIC OK — 三个用例动作字段全部完整' : 'E2E FAILED: ' + bad + ' 个字段缺失'));
+// 门禁必须真实失败：否则全量测试脚本把缺失字段误判为通过
+if (bad > 0) process.exit(1);
