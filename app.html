@@ -24,8 +24,8 @@
     </div>
     <nav class="header-nav">
       <a href="#formView" class="nav-link">开始测评</a>
-      <a href="#features" class="nav-link">能力</a>
-      <a href="#method" class="nav-link">方法论</a>
+      <a href="#features" class="nav-link" data-about-link="features">能力</a>
+      <a href="#method" class="nav-link" data-about-link="method">方法论</a>
     </nav>
   </div>
 </header>
@@ -424,7 +424,17 @@
     </div>
   </div>
 
-  <!-- 能力与方法论 -->
+  <!-- 关于温可乐：能力与方法论（默认收起，不干扰主流程） -->
+  <details class="about-drawer" id="aboutDrawer">
+    <summary class="about-toggle">
+      <span class="about-toggle-icon"><i class="fas fa-circle-info"></i></span>
+      <span class="about-toggle-text">
+        <strong>了解温可乐的方法论</strong>
+        <small>循证体系 · 7 步生成逻辑 · 为什么这样设计</small>
+      </span>
+      <span class="about-toggle-chevron"><i class="fas fa-chevron-down"></i></span>
+    </summary>
+    <div class="about-content">
   <section id="features" class="info-section">
     <h2>为什么选择 温可乐健身</h2>
     <div class="feature-grid">
@@ -476,6 +486,8 @@
       </div>
     </div>
   </section>
+    </div>
+  </details>
 
   <!-- 页脚 -->
   <footer class="site-footer">

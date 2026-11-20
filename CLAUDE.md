@@ -181,5 +181,6 @@ node test_ai_coach.js       # AI 教练解读 golden set（断言数以测试输
 node test_input_validation.js # 端到端输入健壮性：全模块加载 + 畸形表单不产 NaN
 node test_landing_contract.js # 门面契约：无虚假登录 + CTA 锚点真实存在
 node test_render_hardening.js # 读回路径：篡改不注入 XSS、损坏结构不白屏
+node test_ui_layout.js       # UI 布局：方法论抽屉 + 完整方案四分区
 python -m http.server 8899  # 本地预览，访问 / 与 /app.html
 ```

@@ -489,6 +489,19 @@ const FitnessApp = {
       });
     });
 
+    // 顶部导航「能力/方法论」→ 展开关于抽屉并定位（锚点仍有效）
+    document.querySelectorAll('[data-about-link]').forEach(link => {
+      link.addEventListener('click', () => {
+        const drawer = document.getElementById('aboutDrawer');
+        if (drawer) drawer.open = true;
+        // details 展开后目标才可见，稍延迟滚动
+        setTimeout(() => {
+          const target = document.getElementById(link.dataset.aboutLink);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      });
+    });
+
     // 键盘事件
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.nextStep();
@@ -1463,8 +1476,34 @@ const FitnessApp = {
           </section>`;
       }
     }
-    return utilityBar + adviceCard + startHintCard + aiCoachCard + goalCard + profileCard + weekCard + progressCard
-      + nutritionCard + recoveryCard + specialCard + substituteCard + evidenceCard + safetyCard;
+    // ---- 分区装配：把 13 张平铺卡片归入 4 个语义组，建立信息层级（UI 改造）----
+    const group = (icon, title, sub, cls, body) => `
+      <section class="result-group ${cls}">
+        <div class="group-head">
+          <span class="group-icon"><i class="fas ${icon}"></i></span>
+          <div class="group-title"><h2>${title}</h2><p>${sub}</p></div>
+        </div>
+        <div class="group-body">${body}</div>
+      </section>`;
+
+    // 概览条：一眼看懂这份方案（视觉锚点，减少逐卡扫读）
+    const overview = `
+      <div class="plan-overview">
+        <div class="overview-item"><span>训练体系</span><strong>${this.esc(r.system.split)}</strong></div>
+        <div class="overview-item"><span>频率</span><strong>${this.esc(r.system.frequency)}</strong></div>
+        <div class="overview-item"><span>目标热量</span><strong>${r.nutrition.targetCal} kcal</strong></div>
+        <div class="overview-item"><span>证据等级</span><strong>A–D 透明标注</strong></div>
+      </div>`;
+
+    return utilityBar
+      + `<div class="plan-overview-wrap">${overview}</div>`
+      + group('fa-bolt', '训练计划', '从你的数据到每周安排，一步一步', 'group-plan',
+          adviceCard + startHintCard + goalCard + profileCard + weekCard + progressCard)
+      + group('fa-robot', 'AI 教练解读', '用自然语言解释这份方案为什么这样排', 'group-ai', aiCoachCard)
+      + group('fa-utensils', '营养 · 恢复 · 适配', '吃、睡、恢复与特殊情况的完整闭环', 'group-life',
+          nutritionCard + recoveryCard + specialCard + substituteCard)
+      + group('fa-shield-halved', '依据与安全', '每个数字都有出处，安全红线不可越', 'group-trust',
+          evidenceCard + safetyCard);
   },
 
   // ---- 分享文本 ----
