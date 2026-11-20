@@ -788,7 +788,13 @@ body {
   display: flex; align-items: center; gap: 14px;
   margin-bottom: 16px;
   padding: 0 4px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
 }
+.group-head::-webkit-details-marker { display: none; }
+.group-chevron { margin-left: auto; color: var(--text-3); transition: transform 0.2s; }
+.result-group[open] .group-chevron { transform: rotate(180deg); }
 .group-icon {
   width: 38px; height: 38px; flex: none;
   border-radius: 11px;
@@ -959,6 +965,35 @@ body {
   border-bottom: 1px dashed var(--border);
 }
 .exercise-item:last-child { border-bottom: none; }
+
+/* 居家/健身房合并斜杠 */
+.variant-slash { color: var(--text-3); font-weight: 400; margin: 0 2px; }
+
+/* 动作详情：点击箭头展开（原生 details，零 JS） */
+.exercise-expand { flex: none; align-self: flex-start; }
+.exercise-expand summary {
+  list-style: none;
+  cursor: pointer;
+  width: 30px; height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-3);
+  transition: transform 0.2s, color 0.2s, border-color 0.2s;
+}
+.exercise-expand summary::-webkit-details-marker { display: none; }
+.exercise-expand summary:hover { color: var(--primary); border-color: var(--primary); }
+.exercise-expand[open] summary { transform: rotate(90deg); color: var(--primary); border-color: var(--primary); }
+.exercise-detail-body {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.detail-row { display: flex; gap: 8px; color: var(--text-2); }
+.detail-row b { flex: none; color: var(--text); font-weight: 600; }
 
 .exercise-main {
   display: flex;
@@ -1419,11 +1454,9 @@ body {
 
 .disclaimer {
   margin-top: 20px;
-  padding: 14px 16px;
-  background: var(--danger-light);
-  color: var(--danger);
-  border-radius: var(--radius-sm);
   font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.7;
 }
 
 .disclaimer i { margin-right: 6px; }

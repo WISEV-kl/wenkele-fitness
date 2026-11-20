@@ -88,9 +88,10 @@ console.log('=== 证据区与建议卡片契约 ===');
 {
   const result = buildResult({ ...base, goal: 'muscle', daysPerWeek: 3 });
   const html = FitnessApp.buildResultHTML(result);
-  assert(html.includes('evidence-card'), '结果页应含循证依据卡片');
-  assert(html.includes('rationale'), '应含时间预算说明区');
-  assert((html.match(/class="result-card/g) || []).length >= 8, '结果卡片数量不应因新增功能减少');
+  // 2026-11-20 规格变更：哥明确「依据与安全不要显示」「为什么这样安排频率与分化不给用户看」
+  assert(!html.includes('evidence-card'), '循证依据卡已隐藏（数据仍保留在 r）');
+  assert(!html.includes('rationale'), '时间预算推理说明已隐藏（内部知道即可）');
+  assert((html.match(/class="result-card/g) || []).length >= 6, '结果卡片数量满足精简后下限');
 }
 
 console.log(`\n${fail === 0 ? 'ALL CHECKS PASSED' : 'FAILED'} — ${pass} passed, ${fail} failed`);

@@ -1,6 +1,6 @@
-// UI 布局契约：方法论抽屉分离 + 完整方案 4 分区（specs/2026-11-20-ui-layout-refresh/）
+// UI 布局契约：方法论抽屉分离 + 完整方案 3 分区（依据/安全已隐藏）（specs/2026-11-20-ui-layout-refresh/）
 // [INPUT]: app.html / app.js / styles.css 结构扫描 + 真实渲染
-// [OUTPUT]: 抽屉默认收起、4 分区齐全、卡片无遗漏、锚点保留
+// [OUTPUT]: 抽屉默认收起、3 分区齐全、卡片无遗漏、锚点保留
 // [POS]: UI 改造回归门禁
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 const fs = require('fs'), vm = require('vm');
@@ -20,12 +20,12 @@ assert(app.includes('drawer.open = true'), '点击导航展开抽屉');
 assert(/id="(features|method)"/.test(html), '锚点保留（外部链接不破坏）');
 
 console.log('=== 2. 完整方案分区 ===');
-['group-plan', 'group-ai', 'group-life', 'group-trust'].forEach(g =>
+['group-plan', 'group-ai', 'group-life'].forEach(g =>
   assert(app.includes(g), `分区 ${g} 存在`));
 assert(app.includes('plan-overview'), '概览条存在');
 // 所有卡片变量都进入分组拼装
 const cards = ['adviceCard','startHintCard','goalCard','profileCard','weekCard','progressCard',
-  'aiCoachCard','nutritionCard','recoveryCard','specialCard','substituteCard','evidenceCard','safetyCard'];
+  'aiCoachCard','nutritionCard','recoveryCard','specialCard','substituteCard'];
 const assemble = app.slice(app.indexOf('+ group(\'fa-bolt\''));
 cards.forEach(v => assert(assemble.includes(v), `卡片 ${v} 已归入分区`));
 
@@ -59,10 +59,10 @@ A.state.form = { gender:'male', age:28, heightCm:175, weightKg:70, goal:'muscle'
   scenario:'home_none', daysPerWeek:3, activity:'1.55', specialCondition:'none' };
 A.generate(false);
 const out = A.buildResultHTML(A.state.currentResult);
-assert((out.match(/class="result-group /g) || []).length === 4, '渲染出 4 个分区');
+assert((out.match(/class="result-group /g) || []).length === 3, '渲染出 3 个分区');
 assert((out.match(/class="overview-item"/g) || []).length === 4, '概览条 4 项');
 assert(!/NaN|undefined|Infinity/.test(out), '无坏值');
-['aiCoachCard','secNutrition','secEvidence','secSafety'].forEach(id =>
+['aiCoachCard','secNutrition','secRecovery'].forEach(id =>
   assert(out.includes(`id="${id}"`), `关键 id ${id} 保留`));
 
 console.log(`\n${fail === 0 ? 'ALL CHECKS PASSED' : 'FAILED'} — ${pass} passed, ${fail} failed`);

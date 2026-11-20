@@ -212,6 +212,20 @@ const PlanGen = {
       PlanGen.applyFocus(exercises, params.focus, isGym, dayFocus, params.skipFocus);
     }
 
+    // mixed：为每个动作附「居家/健身房」两个版本，供渲染层斜杠合并显示。
+    // 主动作（gym）用自身；居家版优先同名，否则取同组第一项（KISS，不破坏主动作）。
+    if (scenario === 'mixed') {
+      const nameToKey = { '胸部': 'chest', '背部': 'back', '腿部': 'legs',
+        '肩部': 'shoulders', '核心': 'core', '有氧与体能': 'cardio' };
+      exercises.forEach(ex => {
+        const key = nameToKey[ex.group];
+        const lib = key && FITNESS_DATA.exerciseLibrary[key];
+        if (!lib || !lib.home || !lib.home.length) return;
+        const homeEx = lib.home.find(e => e.name === ex.name) || lib.home[0];
+        ex.variants = { home: homeEx, gym: ex };
+      });
+    }
+
     return exercises.slice(0, 5);
   },
 
@@ -1169,22 +1183,6 @@ const FitnessApp = {
           <span><i class="fas fa-sync-alt"></i> 组次：${r.system.reps}</span>
           <span><i class="fas fa-pause-circle"></i> 休息：${r.system.rest}</span>
         </div>
-        ${r.system.note ? `<div class="system-note"><i class="fas fa-lightbulb"></i> ${r.system.note}</div>` : ''}
-        ${r.system.timeBudget ? `
-        <details class="evidence-details rationale" open>
-          <summary><i class="fas fa-info-circle"></i> 为什么这样安排频率与分化？</summary>
-          <div class="evidence-body">
-            <p><strong>${r.system.timeBudget.principle.title}</strong> — ${r.system.timeBudget.principle.detail}</p>
-            <ul>
-              <li>你的可用天数：<strong>每周 ${r.system.timeBudget.days} 天</strong>（体系原本建议 ${r.system.timeBudget.originalFrequency}）</li>
-              <li>周容量由训练经验决定：<strong>${r.system.timeBudget.capacityByExperience}</strong>，不随天数改变</li>
-              <li>本次摊分：${r.system.timeBudget.capacityNote}</li>
-              <li>该分化适用：${r.system.timeBudget.applies}</li>
-            </ul>
-            <p class="evidence-source"><i class="fas fa-book"></i> 依据：${r.system.timeBudget.principle.source}</p>
-            <p class="evidence-caveat"><i class="fas fa-exclamation-circle"></i> 周内分布：${r.system.timeBudget.weekdaysSource}</p>
-          </div>
-        </details>` : ''}
         ${r.weeklyPlan.map((day, i) => `
           <div class="day-block">
             <div class="day-header">
@@ -1198,23 +1196,36 @@ const FitnessApp = {
             </div>
             ${day.exercises.length > 0 ? `
             <div class="exercise-list">
-              ${day.exercises.map((ex, j) => `
+              ${day.exercises.map((ex, j) => {
+                // mixed：居家 / 健身房 斜杠合并显示
+                const nameText = ex.variants
+                  ? `${ex.variants.home.name} <span class="variant-slash">/</span> ${ex.variants.gym.name}`
+                  : ex.name;
+                // 详情内容：备注 cue + 动作要求 teach（点击箭头展开，默认收起）
+                const teach = ex.teach || {};
+                const details = [
+                  ex.cue ? `<div class="detail-row"><b>要点</b>${ex.cue}</div>` : '',
+                  teach.warmup ? `<div class="detail-row"><b>热身</b>${teach.warmup}</div>` : '',
+                  teach.eccentric ? `<div class="detail-row"><b>节奏</b>${teach.eccentric}</div>` : '',
+                  ex.errors || teach.common_error
+                    ? `<div class="detail-row"><b>常见错误</b>${ex.errors || teach.common_error}</div>` : '',
+                  ex.progress ? `<div class="detail-row"><b>进阶</b>${ex.progress}</div>` : ''
+                ].filter(Boolean).join('');
+                return `
                 <div class="exercise-item">
                   <div class="exercise-main">
                     <span class="exercise-num">${j + 1}</span>
                     <div class="exercise-info">
-                      <div class="exercise-name">${ex.name} <span class="exercise-group">${ex.group}</span></div>
+                      <div class="exercise-name">${nameText} <span class="exercise-group">${ex.group}</span></div>
                       <div class="exercise-detail">
                         <span><i class="fas fa-layer-group"></i> ${ex.sets} x ${ex.reps}</span>
                         <span><i class="fas fa-hourglass-half"></i> 休息 ${ex.rest}</span>
                       </div>
-                      <div class="exercise-cue"><i class="fas fa-check-circle"></i> ${ex.cue}</div>
-                      ${ex.errors ? `<div class="exercise-error"><i class="fas fa-exclamation-triangle"></i> 常见错误：${ex.errors}</div>` : ''}
-                      <div class="exercise-progress"><i class="fas fa-arrow-up"></i> 进阶：${ex.progress}</div>
                     </div>
+                    ${details ? `<details class="exercise-expand"><summary title="查看动作详情"><i class="fas fa-chevron-right"></i></summary><div class="exercise-detail-body">${details}</div></details>` : ''}
                   </div>
-                </div>
-              `).join('')}
+                </div>`;
+              }).join('')}
             </div>` : `<div class="rest-day"><i class="fas fa-coffee"></i> 休息日，好好恢复</div>`}
           </div>
         `).join('')}
@@ -1478,13 +1489,14 @@ const FitnessApp = {
     }
     // ---- 分区装配：把 13 张平铺卡片归入 4 个语义组，建立信息层级（UI 改造）----
     const group = (icon, title, sub, cls, body) => `
-      <section class="result-group ${cls}">
-        <div class="group-head">
+      <details class="result-group ${cls}" open>
+        <summary class="group-head">
           <span class="group-icon"><i class="fas ${icon}"></i></span>
           <div class="group-title"><h2>${title}</h2><p>${sub}</p></div>
-        </div>
+          <span class="group-chevron"><i class="fas fa-chevron-down"></i></span>
+        </summary>
         <div class="group-body">${body}</div>
-      </section>`;
+      </details>`;
 
     // 概览条：一眼看懂这份方案（视觉锚点，减少逐卡扫读）
     const overview = `
@@ -1501,9 +1513,7 @@ const FitnessApp = {
           adviceCard + startHintCard + goalCard + profileCard + weekCard + progressCard)
       + group('fa-robot', 'AI 教练解读', '用自然语言解释这份方案为什么这样排', 'group-ai', aiCoachCard)
       + group('fa-utensils', '营养 · 恢复 · 适配', '吃、睡、恢复与特殊情况的完整闭环', 'group-life',
-          nutritionCard + recoveryCard + specialCard + substituteCard)
-      + group('fa-shield-halved', '依据与安全', '每个数字都有出处，安全红线不可越', 'group-trust',
-          evidenceCard + safetyCard);
+          nutritionCard + recoveryCard + specialCard + substituteCard);
   },
 
   // ---- 分享文本 ----
