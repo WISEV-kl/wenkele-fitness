@@ -963,8 +963,55 @@ const FitnessApp = {
   },
 
   // ---- 渲染结果 ----
+  // 渲染转义：外部存储读回的方案字段必须过这一层（纵深防御，不污染存储原文）
+  esc(v) {
+    return typeof WenKeleAICoach !== 'undefined'
+      ? WenKeleAICoach.escapeHTML(v) : String(v == null ? '' : v);
+  },
+
+  // 结构守卫：损坏/旧版历史方案不导致白屏（外部存储属不可信输入）
+  // 范式：递归合并到安全骨架，不逐字段打补丁（KISS/DRY，避免打地鼠式脆弱）
+  mergeSafe(got, safe) {
+    if (Array.isArray(safe)) return Array.isArray(got) ? got : safe;
+    if (safe && typeof safe === 'object') {
+      const g = got && typeof got === 'object' ? got : {};
+      const out = {};
+      for (const k of Object.keys(safe)) out[k] = this.mergeSafe(g[k], safe[k]);
+      // 保留骨架外的合法字段（如新增字段），但跳过 undefined
+      for (const k of Object.keys(g)) if (!(k in out) && g[k] !== undefined) out[k] = g[k];
+      return out;
+    }
+    // 基元：数字骨架要求有限数，否则回退
+    if (typeof safe === 'number') return isFinite(got) ? got : safe;
+    return (got === undefined || got === null) ? safe : got;
+  },
+
+  normalizeResult(r) {
+    const src = r && typeof r === 'object' ? r : {};
+    const data = FITNESS_DATA.nutrition;
+    const safe = {
+      planId: '', bodyGoal: '', trainingFocus: 'auto',
+      profile: { heightCm: 170, weightKg: 65, age: 28, gender: 'male', bmi: '22.0',
+        bmiCat: { label: '正常', color: 'var(--border)' }, bmr: 1600, tdee: 2400 },
+      system: { split: '全身分化', frequency: '每周 3 次', volume: '—' },
+      weeklyPlan: [],
+      nutrition: {
+        tdee: 2400, targetCal: 2000, minCal: 1500, deficitBlocked: false,
+        calDesc: { label: '维持', formula: '按维持热量估算' },
+        protein: { min: 100, max: 150, formula: { desc: '按体重估算', min: 1.2, max: 2.0 } },
+        fat: { g: 60, formula: { desc: '按体重估算', min: 0.6 } },
+        carb: { g: 250, formula: { desc: '剩余热量' } },
+        meals: data ? data.meals : [],
+        hydration: data ? data.hydration : {},
+        supplements: data ? data.supplements : []
+      }
+    };
+    return this.mergeSafe(src, safe);
+  },
+
   renderResult(result, options) {
     const opts = options || {};
+    result = this.normalizeResult(result);
     document.getElementById('formView').style.display = 'none';
     const view = document.getElementById('resultView');
     view.style.display = 'block';
@@ -1038,11 +1085,13 @@ const FitnessApp = {
   },
 
   buildResultHTML(r) {
+    r = this.normalizeResult(r); // 独立调用也有守卫（幂等）
     const p = r.profile;
     const genderLabel = p.gender === 'male' ? '男' : '女';
-    const expLabel = p.experience ? p.experience.label : '';
-    const goalLabel = p.goal ? p.goal.label : '';
-    const scenarioLabel = p.scenario ? p.scenario.label : '';
+    // 外部存储读回的标签字段先转义再进模板（XSS 纵深防御）
+    const expLabel = p.experience ? this.esc(p.experience.label) : '';
+    const goalLabel = p.goal ? this.esc(p.goal.label) : '';
+    const scenarioLabel = p.scenario ? this.esc(p.scenario.label) : '';
 
     // T4：结果页顶部的调整建议（排除当前方案自身，避免自己跟自己比）
     let adviceCard = '';
@@ -1088,7 +1137,7 @@ const FitnessApp = {
         </div>
         <div class="bmi-display" style="--bmi-color: ${p.bmiCat.color}">
           <div class="bmi-big">BMI <strong>${p.bmi}</strong></div>
-          <div class="bmi-tag" style="background: ${p.bmiCat.color}">${p.bmiCat.label}</div>
+          <div class="bmi-tag" style="background: ${this.esc(p.bmiCat.color)}">${this.esc(p.bmiCat.label)}</div>
           <div class="bmi-advice">${p.bmiCat.advice}</div>
           <div class="bmi-calc">
             <span>BMR（基础代谢）<strong>${p.bmr} kcal</strong></span>
@@ -1100,7 +1149,7 @@ const FitnessApp = {
     // 周计划卡片
     const weekCard = `
       <section class="result-card">
-        <h2><i class="fas fa-calendar-week"></i> 每周训练计划 — ${r.system.split}</h2>
+        <h2><i class="fas fa-calendar-week"></i> 每周训练计划 — ${this.esc(r.system.split)}</h2>
         <div class="system-info">
           <span><i class="fas fa-clock"></i> ${r.system.frequency}</span>
           <span><i class="fas fa-layer-group"></i> 训练量：${r.system.volume}</span>
