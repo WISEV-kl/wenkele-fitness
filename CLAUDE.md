@@ -179,5 +179,6 @@ node test_training_focus.js # 训练侧重入口（46 断言）
 node test_audit_followup.js # 审计后续 P1-P5（45 断言）
 node test_ai_coach.js       # AI 教练解读 golden set（断言数以测试输出为准）
 node test_input_validation.js # 端到端输入健壮性：全模块加载 + 畸形表单不产 NaN
+node test_landing_contract.js # 门面契约：无虚假登录 + CTA 锚点真实存在
 python -m http.server 8899  # 本地预览，访问 / 与 /app.html
 ```
