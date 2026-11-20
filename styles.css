@@ -1577,10 +1577,11 @@ body {
  * 页脚
  * ============================================================ */
 .site-footer {
-  background: #0f172a;
-  color: #94a3b8;
+  background: transparent;
+  color: var(--text-3);
   margin-top: 60px;
   padding: 40px 0;
+  border: none;
 }
 
 .footer-inner {
@@ -1592,14 +1593,14 @@ body {
 .footer-brand {
   font-size: 16px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-2);
   margin-bottom: 12px;
 }
 
-.footer-brand i { color: #34d399; margin-right: 6px; }
+.footer-brand i { color: var(--primary); margin-right: 6px; }
 
 .footer-disclaimer { font-size: 12px; margin-bottom: 16px; line-height: 1.7; }
-.footer-disclaimer strong { color: #e2e8f0; }
+.footer-disclaimer strong { color: var(--text-2); }
 
 .footer-copy { font-size: 12px; }
 
