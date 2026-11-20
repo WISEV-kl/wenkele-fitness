@@ -332,8 +332,8 @@ const NutritionGen = {
     const carbG = Math.max(0, Math.round((targetCal - proteinG * 4 - fatG * 9) / 4));
 
     return {
-      tdee: Math.round(tdeeValue),
-      targetCal: Math.round(targetCal),
+      tdee: isFinite(tdeeValue) ? Math.round(tdeeValue) : 2400,
+      targetCal: isFinite(targetCal) ? Math.round(targetCal) : 2000,
       calDesc,
       minCal,
       deficitBlocked: blocked,   // T4 健康下限守卫：结果页据此提示
@@ -655,8 +655,31 @@ const FitnessApp = {
   },
 
   // ---- 生成方案 ----
+  // 数值卫生：非数字/越界 → 合理默认值，防 NaN 污染方案与 AI context
+  // 幂等：合法值原样返回（正常用户输入结果逐字不变）
+  sanitizeForm(form) {
+    const num = (v, min, max, fallback) => {
+      const n = typeof v === 'number' ? v : parseFloat(v);
+      return (isNaN(n) || !isFinite(n)) ? fallback : Math.min(max, Math.max(min, n));
+    };
+    const cleaned = {
+      age: num(form.age, 14, 100, 28),
+      heightCm: num(form.heightCm, 120, 230, 170),
+      weightKg: num(form.weightKg, 30, 250, 65),
+      daysPerWeek: num(form.daysPerWeek, 2, 7, 3)
+    };
+    const act = parseFloat(form.activity);
+    cleaned.activity = isNaN(act) || !isFinite(act) ? 1.55 : form.activity;
+    const changed = Object.keys(cleaned).some(k => String(cleaned[k]) !== String(form[k]));
+    Object.assign(form, cleaned);
+    return changed;
+  },
+
   generate(regenerate) {
     const f = this.state.form;
+    if (this.sanitizeForm(f) && typeof showToast === 'function') {
+      showToast('部分输入超出合理范围，已按默认值计算');
+    }
     const bmi = Calc.bmi(f.weightKg, f.heightCm);
     const bmr = Calc.bmr(f.weightKg, f.heightCm, f.age, f.gender);
     const tdee = Calc.tdee(bmr, parseFloat(f.activity));
@@ -689,7 +712,10 @@ const FitnessApp = {
       trainingFocus: f.trainingFocus || 'auto', // 侧重随快照保存（旧方案视为 auto）
       profile: {
         heightCm: f.heightCm, weightKg: f.weightKg, age: f.age, gender: f.gender,
-        bmi: bmi.toFixed(1), bmiCat, bmr: Math.round(bmr), tdee: Math.round(tdee),
+        // 出口兜底：任何路径的 NaN/Infinity 都不进 HTML（纵深防御）
+        bmi: (isFinite(bmi) ? bmi : 22).toFixed(1), bmiCat,
+        bmr: isFinite(bmr) ? Math.round(bmr) : 1600,
+        tdee: isFinite(tdee) ? Math.round(tdee) : 2400,
         experience: FITNESS_DATA.assessment.experienceLevels.find(e => e.value === f.experience),
         goal: FITNESS_DATA.assessment.goals.find(g => g.value === effectiveGoal),
         scenario: FITNESS_DATA.assessment.scenarios.find(s => s.value === f.scenario)

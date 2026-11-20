@@ -177,6 +177,7 @@ node test_recommendation.js # 推荐体验批次 A（31 断言）
 node test_training_science.js # 训练学 B1-B4（29 断言）
 node test_training_focus.js # 训练侧重入口（46 断言）
 node test_audit_followup.js # 审计后续 P1-P5（45 断言）
-node test_ai_coach.js       # AI 教练解读 golden set（35 断言 + 四项指标）
+node test_ai_coach.js       # AI 教练解读 golden set（断言数以测试输出为准）
+node test_input_validation.js # 端到端输入健壮性：全模块加载 + 畸形表单不产 NaN
 python -m http.server 8899  # 本地预览，访问 / 与 /app.html
 ```
