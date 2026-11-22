@@ -531,6 +531,22 @@ const FitnessApp = {
       });
     });
 
+    // R4：导入备份（数据所有权闭环）——校验后合并，不覆盖现有数据
+    const importBtn = document.getElementById('btnImportBackup');
+    const importFile = document.getElementById('importFile');
+    if (importBtn && importFile) {
+      importBtn.addEventListener('click', () => importFile.click());
+      importFile.addEventListener('change', () => {
+        const file = importFile.files && importFile.files[0];
+        importFile.value = ''; // 允许重复选同一文件
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => this.importBackup(String(reader.result || ''));
+        reader.onerror = () => showToast('读取文件失败，请重试');
+        reader.readAsText(file);
+      });
+    }
+
     // 键盘事件
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.nextStep();
@@ -818,6 +834,34 @@ const FitnessApp = {
       btnSave.innerHTML = '<i class="fas fa-cloud-arrow-up"></i> 保存方案';
       showToast('保存失败：' + (res.error || '未知错误'));
     }
+  },
+
+  // ---- R4 导入备份：校验 → 合并恢复（绝不覆盖现有数据）----
+  async importBackup(text) {
+    const AF = WenKeleAuditFollowup;
+    const check = AF.validateBackup(text);
+    if (!check.ok) { showToast('导入失败：' + check.reason); return; }
+    const d = check.data;
+    let planAdded = false;
+    try {
+      const res = await WenKeleDB.savePlan(this.normalizeResult(d.plan));
+      planAdded = !!res.ok;
+    } catch (e) { planAdded = false; }
+    let recAdded = 0, abilityAdded = false;
+    if (d.records && typeof WenKeleTracker !== 'undefined') {
+      recAdded = WenKeleTracker.importRecords(d.records) || 0;
+    }
+    if (d.ability && typeof WenKeleAbility !== 'undefined') {
+      abilityAdded = !!WenKeleAbility.importState(d.ability);
+    }
+    this.loadHistory();
+    const parts = [];
+    if (planAdded) parts.push('方案已恢复');
+    if (recAdded) parts.push(`${recAdded} 组打卡记录`);
+    if (abilityAdded) parts.push('能力数据');
+    showToast(parts.length
+      ? '导入成功：' + parts.join('、')
+      : '导入完成：数据已存在或无需恢复');
   },
 
   // ---- 加载历史方案列表 ----

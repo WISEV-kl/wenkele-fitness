@@ -412,7 +412,11 @@
     <section class="history-panel" id="historyPanel">
       <div class="history-header">
         <h3><i class="fas fa-clock-rotate-left"></i> 我的方案</h3>
-        <span class="history-count" id="historyCount">加载中…</span>
+        <div class="history-header-actions">
+          <span class="history-count" id="historyCount">加载中…</span>
+          <button type="button" class="btn btn-ghost" id="btnImportBackup"><i class="fas fa-file-import"></i> 导入备份</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
       </div>
       <div class="history-list" id="historyList"></div>
     </section>

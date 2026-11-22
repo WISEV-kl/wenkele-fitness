@@ -45,6 +45,22 @@ const WenKeleAuditFollowup = {
     return { ok: true, name, bytes: text.length };
   },
 
+  // ---- R4 导入备份的校验（不可信输入，明确拒绝原因）----
+  validateBackup(text) {
+    let data;
+    try { data = JSON.parse(text); }
+    catch (e) { return { ok: false, reason: '文件不是有效的 JSON' }; }
+    if (!data || typeof data !== 'object') return { ok: false, reason: '文件内容为空' };
+    if (!data.plan || typeof data.plan !== 'object' || !data.plan.profile) {
+      return { ok: false, reason: '不是温可乐的备份文件（缺少方案数据）' };
+    }
+    if (!data.version) return { ok: false, reason: '备份文件缺少版本号' };
+    if (Number(data.version) > this.VERSION) {
+      return { ok: false, reason: '备份版本比当前更新，请升级后再导入' };
+    }
+    return { ok: true, data };
+  },
+
   // ---- P2 表单草稿（只写 sessionStorage，白名单字段）----
   saveDraft(form) {
     if (!form || typeof sessionStorage === 'undefined') return false;

@@ -692,6 +692,8 @@ body {
 .history-header h3 i { color: var(--primary); margin-right: 6px; }
 
 .history-count { font-size: 13px; color: var(--text-3); }
+.history-header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.history-header-actions .btn { padding: 6px 12px; font-size: 12px; }
 
 .history-list { display: flex; flex-direction: column; gap: 10px; }
 

@@ -295,6 +295,30 @@ const WenKeleTracker = {
     };
   },
 
+  // 导入打卡记录（R4 数据所有权）：合并不覆盖，现有记录优先，绝不删用户数据
+  importRecords(incoming) {
+    if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return 0;
+    const all = this._read(this.KEY_RECORDS, {});
+    let added = 0;
+    Object.keys(incoming).forEach(planId => {
+      const src = incoming[planId];
+      if (!src || typeof src !== 'object' || !src.days) return;
+      if (!all[planId]) { all[planId] = src; added++; return; }
+      const days = all[planId].days || (all[planId].days = {});
+      Object.keys(src.days).forEach(dayIdx => {
+        // 按记录位粒度合并：同天已有部分记录时，空的记录位仍要能导入（不能整 day 跳过）
+        if (!days[dayIdx]) { days[dayIdx] = src.days[dayIdx]; added++; return; }
+        Object.keys(src.days[dayIdx]).forEach(exIdx => {
+          if (days[dayIdx][exIdx]) return; // 现有记录位优先
+          days[dayIdx][exIdx] = src.days[dayIdx][exIdx];
+          added++;
+        });
+      });
+    });
+    this._write(this.KEY_RECORDS, all);
+    return added;
+  },
+
   // ---- T7 回访缓存：打开页面直接回到当前方案 ----
   // C12：只存本地；result 沿用现有结构，不新增敏感字段
   saveLastPlan(planId, result) {

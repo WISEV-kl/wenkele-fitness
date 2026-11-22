@@ -68,6 +68,14 @@ const WenKeleAbility = {
 
   saveState(state) { return this._write(this.KEY_ABILITY, state); },
 
+  // 导入能力状态（R4）：仅当前为空时恢复，不覆盖用户现有数据
+  importState(incoming) {
+    if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return false;
+    const cur = this.getState();
+    if (cur.onboarding || (cur.axes && Object.keys(cur.axes).length)) return false; // 已有数据不覆盖
+    return this._write(this.KEY_ABILITY, incoming);
+  },
+
   _validGrade(g) { return Object.prototype.hasOwnProperty.call(this.GRADE_SCORE, g); },
 
   // 开场问卷：点亮 5 条自测轴；恒力来自行为数据，不占问卷题
