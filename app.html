@@ -383,9 +383,10 @@
           <p>基于你的身体数据与训练目标生成 · 循证科学体系</p>
         </div>
         <div class="result-actions">
-          <button class="btn btn-secondary" id="btnEdit"><i class="fas fa-pen"></i> 修改信息</button>
           <button class="btn btn-save" id="btnSave"><i class="fas fa-cloud-arrow-up"></i> 保存方案</button>
-          <button class="btn btn-primary" id="btnRegenerate"><i class="fas fa-sync-alt"></i> 重新生成</button>
+          <button class="btn btn-secondary" id="btnEdit"><i class="fas fa-pen"></i> 修改信息</button>
+          <button class="btn btn-tertiary" id="btnRegenerate"><i class="fas fa-sync-alt"></i> 重新生成</button>
+          <button class="btn btn-tertiary" id="btnNewPlan"><i class="fas fa-plus"></i> 重新制定方案</button>
         </div>
       </div>
       <div class="share-box">
@@ -396,11 +397,10 @@
 
     <!-- 双视图切换：执行态（默认）/ 规划态 -->
     <div class="view-tabs" id="viewTabs">
-      <button type="button" class="view-tab active" data-view="today"><i class="fas fa-bolt"></i> 今日训练</button>
-      <button type="button" class="view-tab" data-view="ability"><i class="fas fa-chart-simple"></i> 能力地图</button>
-      <button type="button" class="view-tab" data-view="progress"><i class="fas fa-chart-line"></i> 进展</button>
-      <button type="button" class="view-tab" data-view="plan"><i class="fas fa-file-lines"></i> 完整方案</button>
-      <button type="button" class="view-tab-new" id="btnNewPlan"><i class="fas fa-plus"></i> 重新制定方案</button>
+      <button type="button" class="view-tab active" data-view="today" data-group="do"><i class="fas fa-bolt"></i> 今日训练</button>
+      <button type="button" class="view-tab" data-view="ability" data-group="insight"><i class="fas fa-chart-simple"></i> 能力地图</button>
+      <button type="button" class="view-tab" data-view="progress" data-group="insight"><i class="fas fa-chart-line"></i> 进展</button>
+      <button type="button" class="view-tab" data-view="plan" data-group="plan"><i class="fas fa-file-lines"></i> 完整方案</button>
     </div>
 
     <!-- 执行态：今日训练大卡 -->

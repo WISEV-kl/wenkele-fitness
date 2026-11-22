@@ -35,6 +35,12 @@
   --shadow: 0 4px 16px rgba(0,0,0,0.08);
   --shadow-lg: 0 12px 40px rgba(0,0,0,0.12);
 
+  /* 统一卡片语言（D3：像一本排版精美的杂志，所有面板共用） */
+  --card-radius: var(--radius);
+  --card-shadow: var(--shadow-sm);
+  --card-padding: 22px;
+  --card-border: 1px solid var(--border);
+
   /* 字体 */
   --font: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
@@ -631,7 +637,7 @@ body {
 .result-title-wrap h2 { font-size: 26px; font-weight: 800; margin-bottom: 4px; }
 .result-title-wrap p { font-size: 13px; opacity: 0.9; }
 
-.result-actions { display: flex; gap: 12px; }
+.result-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 
 .result-actions .btn-secondary {
   background: rgba(255,255,255,0.15);
@@ -671,13 +677,23 @@ body {
 }
 .btn-share:hover { background: rgba(255,255,255,0.3); }
 
+/* 保存是结果页第一动作：白底实心最醒目（NTC 主次分明原则） */
 .btn-save {
-  background: rgba(255,255,255,0.2);
-  color: #fff;
-  border: 1px solid rgba(255,255,255,0.4);
+  background: #fff;
+  color: var(--primary-dark);
+  border: 1px solid #fff;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.12);
 }
-.btn-save:hover { background: rgba(255,255,255,0.35); }
-.btn-save.saved { background: #fff; color: var(--primary-dark); border-color: #fff; }
+.btn-save:hover { background: var(--primary-light); transform: translateY(-1px); }
+.btn-save.saved { background: var(--primary-light); color: var(--primary-dark); border-color: var(--primary-light); }
+/* 重新生成是次要动作：幽灵按钮，降低视觉权重 */
+.btn-tertiary {
+  background: transparent;
+  color: rgba(255,255,255,0.9);
+  border: 1px solid rgba(255,255,255,0.35);
+}
+.btn-tertiary:hover { background: rgba(255,255,255,0.12); }
 
 /* ============================================================
  * 历史方案面板
@@ -2081,6 +2097,18 @@ body {
 
 .view-tab i { font-size: 15px; }
 
+/* D1：分类依据可视化分组——执行组 / 洞察组 / 方案组，用细分隔线区分（比颜色更克制） */
+.view-tabs { gap: 6px; }
+.view-tab[data-group="insight"]::before {
+  content: ''; position: absolute; left: -4px; top: 22%; height: 56%;
+  width: 1px; background: var(--border);
+}
+.view-tab[data-group="plan"]::before {
+  content: ''; position: absolute; left: -4px; top: 22%; height: 56%;
+  width: 1px; background: var(--border);
+}
+.view-tab { position: relative; }
+
 .view-tab-new {
   margin-left: auto;
   display: inline-flex;
@@ -2121,7 +2149,8 @@ body {
 #resultView.view-progress #resultBody,
 #resultView.view-progress .result-footer { display: none; }
 
-.today-view { margin-bottom: 20px; }
+/* D3：统一卡片语言——各卡片的具体规则在下方引用 --card-* token（此处仅注释说明）。
+   .today-view / .progress-panel 是容器，内部已有卡片，不套外层边框避免双重边框。 */
 
 .tv-head {
   display: flex;
@@ -2129,10 +2158,10 @@ body {
   justify-content: space-between;
   background: linear-gradient(135deg, #10b981, #059669);
   color: #fff;
-  border-radius: 16px;
+  border-radius: var(--card-radius);
   padding: 22px 26px;
   margin-bottom: 16px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--card-shadow);
 }
 
 .tv-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
@@ -2166,7 +2195,7 @@ body {
 .tv-card {
   background: var(--surface);
   border: 2px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--card-radius);
   overflow: hidden;
   transition: border-color 0.2s, background-color 0.2s;
 }
@@ -2279,9 +2308,18 @@ body {
 }
 
 @media (max-width: 767px) {
-  .view-tabs { flex-wrap: wrap; }
-  .view-tab { padding: 10px 14px; font-size: 14px; }
-  .view-tab-new { width: 100%; justify-content: center; margin-left: 0; }
+  /* D4：移动端 4 视图 tab 等宽排列，图标在上文字在下（NTC 触控友好）；
+     「重新制定方案」缩为紧凑按钮，不再占满整行形成按钮墙 */
+  .view-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 5px; }
+  .view-tab {
+    flex-direction: column; gap: 3px; padding: 8px 2px; font-size: 11px;
+    justify-content: center; text-align: center; min-width: 0;
+  }
+  .view-tab i { font-size: 16px; }
+  /* 移动端 grid 下分隔线用左右边框代替，更整齐 */
+  .view-tab[data-group]::before { display: none; }
+  .view-tab[data-group="insight"] { border-left: 1px solid var(--border); border-radius: 0; }
+  /* 「重新制定方案」已移到结果页动作区，tab 行不再有它 */
   .tv-card-main { flex-wrap: wrap; gap: 12px; padding: 16px; }
   .tv-card-info { flex-basis: calc(100% - 50px); }
   .tv-expand { margin-left: 46px; }
@@ -2302,6 +2340,27 @@ body {
 }
 
 .ab-onboarding[hidden] { display: none; }
+
+/* D5：折叠提示条——首屏只占一行，主流程成为唯一焦点 */
+.ab-teaser {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+  padding: 4px 0;
+}
+.ab-teaser[hidden], .ab-body[hidden] { display: none; }
+.ab-teaser > span { flex: 1 1 240px; font-size: 14px; color: var(--text-2); }
+.ab-teaser > span i { color: var(--primary); margin-right: 6px; }
+.ab-teaser-btn {
+  background: var(--primary-light); color: var(--primary-dark); border: none;
+  padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  font-family: var(--font); cursor: pointer; white-space: nowrap;
+}
+.ab-teaser-btn:hover { background: #a7f3d0; }
+.ab-teaser-skip {
+  background: none; border: none; color: var(--text-3);
+  font-size: 12px; font-family: var(--font); cursor: pointer; padding: 6px;
+}
+.ab-teaser-skip:hover { color: var(--text-2); }
+.ab-body { margin-top: 16px; }
 
 .ab-card-head {
   display: flex;
@@ -2371,12 +2430,13 @@ body {
 
 .ab-card-foot span { font-size: 12px; color: var(--text-3); }
 
-/* 六边形面板 */
+/* 六边形面板（D3：引用统一卡片 token） */
 .ab-panel {
   background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 24px;
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  padding: var(--card-padding);
   margin-bottom: 20px;
 }
 
@@ -2684,8 +2744,8 @@ body {
 .progress-head p { font-size: 13px; color: var(--text-3); margin-top: 4px; }
 .progress-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
 .pg-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 22px;
+  background: var(--surface); border: var(--card-border);
+  border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: var(--card-padding);
 }
 .pg-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pg-card h3 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }

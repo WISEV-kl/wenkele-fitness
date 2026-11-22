@@ -65,13 +65,20 @@ const WenKeleAbilityUI = {
     if (WenKeleAbility.isOnboarded()) { root.hidden = true; return; }
 
     root.hidden = false;
+    // D5：默认折叠为一行提示条，让 4 步主流程成为首屏唯一焦点（降低认知负荷）
     root.innerHTML = `
+      <div class="ab-teaser" id="abTeaser">
+        <span><i class="fas fa-bolt"></i> 想知道你的训练起点？30 秒趣味自测，不影响方案</span>
+        <button type="button" class="ab-teaser-btn" id="abExpand">测一测 <i class="fas fa-arrow-right"></i></button>
+        <button type="button" class="ab-teaser-skip" id="abSkip">暂不</button>
+      </div>
+      <div class="ab-body" id="abBody" hidden>
       <div class="ab-card-head">
         <div>
           <h3><i class="fas fa-bolt"></i> 先测一下你的起点</h3>
           <p>5 道题，选个大概范围就行，不用真去做</p>
         </div>
-        <button type="button" class="ab-skip" id="abSkip">跳过</button>
+        <button type="button" class="ab-skip" id="abSkipFull">收起</button>
       </div>
       <div class="ab-questions">
         ${this.QUESTIONS.map((q, i) => `
@@ -91,7 +98,15 @@ const WenKeleAbilityUI = {
       <div class="ab-card-foot">
         <span>趣味刻度，非竞技评级 · 只用来点亮你的能力图，不影响训练方案</span>
         <button type="button" class="btn btn-primary" id="abDone" disabled>就这些 <i class="fas fa-arrow-right"></i></button>
+      </div>
       </div>`;
+
+    const body = document.getElementById('abBody');
+    const teaser = document.getElementById('abTeaser');
+    const expand = () => { if (body) body.hidden = false; if (teaser) teaser.hidden = true; };
+    const collapse = () => { if (body) body.hidden = true; if (teaser) teaser.hidden = false; };
+    const expandBtn = document.getElementById('abExpand');
+    if (expandBtn) expandBtn.addEventListener('click', expand);
 
     const done = document.getElementById('abDone');
     root.addEventListener('change', (e) => {
@@ -111,11 +126,15 @@ const WenKeleAbilityUI = {
         showToast('起点记下了，能力图已经点亮');
       }
     });
-    document.getElementById('abSkip').addEventListener('click', () => {
+    const skip = () => {
       WenKeleAbility.skipOnboarding();
       root.hidden = true;
       if (typeof WenKeleTracker !== 'undefined') WenKeleTracker.track('onboarding_skipped', {});
-    });
+    };
+    const skipBtn = document.getElementById('abSkip');
+    if (skipBtn) skipBtn.addEventListener('click', skip);
+    const skipFullBtn = document.getElementById('abSkipFull');
+    if (skipFullBtn) skipFullBtn.addEventListener('click', (e) => { e.stopPropagation(); collapse(); });
   },
 
   // ---- T3 六边形面板 ----
