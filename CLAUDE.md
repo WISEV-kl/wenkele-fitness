@@ -164,6 +164,8 @@ node test_data.js           # 数据完整性（失败真实 exit 1）
 node test_e2e.js            # 端到端逻辑（3 用例，失败真实 exit 1）
 node test_storage_resilience.js # 存储韧性：配额超限/隐私模式不崩
 node test_pm_qa.js           # PM 验收：序列化/重新生成/边界统一
+node test_bodylog.js         # 身体数据层：去重/边界/趋势/导入合并
+node test_progress_ui.js     # 进展视图：趋势图/日历/语义色
 node test_timeline.js       # 时间预算 + 循证（断言数动态）
 node test_tracker.js        # 训练状态层（断言数动态）
 node test_tracker_ui.js     # UI 接线（断言数动态）

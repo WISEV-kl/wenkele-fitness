@@ -433,9 +433,9 @@ const FitnessApp = {
     const resultView = document.getElementById('resultView');
     const tabs = document.getElementById('viewTabs');
     if (!resultView || !tabs) return;
-    const valid = ['today', 'ability', 'plan'];
+    const valid = ['today', 'ability', 'progress', 'plan'];
     const name = valid.includes(view) ? view : 'today';
-    resultView.classList.remove('view-today', 'view-ability', 'view-plan');
+    resultView.classList.remove('view-today', 'view-ability', 'view-progress', 'view-plan');
     resultView.classList.add('view-' + name);
     tabs.querySelectorAll('.view-tab').forEach(b => {
       b.classList.toggle('active', b.dataset.view === name);
@@ -444,6 +444,12 @@ const FitnessApp = {
     this.state.currentView = name;
     if (name === 'ability' && typeof WenKeleAbilityUI !== 'undefined') {
       WenKeleAbilityUI.mountAbilityPanel();
+    }
+    if (name === 'progress' && typeof WenKeleProgressUI !== 'undefined') {
+      const r = this.state.currentResult || {};
+      const goal = (r.bodyGoal === 'cut' || r.goal === 'fatloss') ? 'fatloss'
+        : (r.bodyGoal === 'build' || r.goal === 'muscle') ? 'muscle' : 'maintain';
+      WenKeleProgressUI.mount(document.getElementById('progressPanel'), goal);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
@@ -854,11 +860,16 @@ const FitnessApp = {
     if (d.ability && typeof WenKeleAbility !== 'undefined') {
       abilityAdded = !!WenKeleAbility.importState(d.ability);
     }
+    let bodyAdded = 0;
+    if (Array.isArray(d.bodylog) && typeof WenKeleBodyLog !== 'undefined') {
+      bodyAdded = WenKeleBodyLog.importData(d.bodylog) || 0;
+    }
     this.loadHistory();
     const parts = [];
     if (planAdded) parts.push('方案已恢复');
     if (recAdded) parts.push(`${recAdded} 组打卡记录`);
     if (abilityAdded) parts.push('能力数据');
+    if (bodyAdded) parts.push(`${bodyAdded} 条身体数据`);
     showToast(parts.length
       ? '导入成功：' + parts.join('、')
       : '导入完成：数据已存在或无需恢复');

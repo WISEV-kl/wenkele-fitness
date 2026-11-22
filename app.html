@@ -398,6 +398,7 @@
     <div class="view-tabs" id="viewTabs">
       <button type="button" class="view-tab active" data-view="today"><i class="fas fa-bolt"></i> 今日训练</button>
       <button type="button" class="view-tab" data-view="ability"><i class="fas fa-chart-simple"></i> 能力地图</button>
+      <button type="button" class="view-tab" data-view="progress"><i class="fas fa-chart-line"></i> 进展</button>
       <button type="button" class="view-tab" data-view="plan"><i class="fas fa-file-lines"></i> 完整方案</button>
       <button type="button" class="view-tab-new" id="btnNewPlan"><i class="fas fa-plus"></i> 重新制定方案</button>
     </div>
@@ -407,6 +408,9 @@
 
     <!-- 能力态：六边形面板 -->
     <div id="abilityPanel" class="ab-panel"></div>
+
+    <!-- 进展态：体重趋势 + 训练日历 -->
+    <div id="progressPanel" class="progress-panel"></div>
 
     <!-- 我的方案（云端历史，归入规划态） -->
     <div id="planOnlyBlocks">
@@ -512,6 +516,8 @@
 <script src="data.js"></script>
 <script src="db.js"></script>
 <script src="tracker.js"></script>
+<script src="bodylog.js"></script>
+<script src="progress-ui.js"></script>
 <script src="tracker-ui.js"></script>
 <script src="recommendation-ui.js"></script>
 <script src="today-view.js"></script>

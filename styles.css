@@ -2111,6 +2111,16 @@ body {
 #resultView.view-ability #wkTodayView,
 #resultView.view-plan #wkTodayView { display: none; }
 
+/* 进展视图：只显示 progressPanel；其余视图隐藏它 */
+#resultView.view-today #progressPanel,
+#resultView.view-ability #progressPanel,
+#resultView.view-plan #progressPanel,
+#resultView.view-progress #wkTodayView,
+#resultView.view-progress #abilityPanel,
+#resultView.view-progress #planOnlyBlocks,
+#resultView.view-progress #resultBody,
+#resultView.view-progress .result-footer { display: none; }
+
 .today-view { margin-bottom: 20px; }
 
 .tv-head {

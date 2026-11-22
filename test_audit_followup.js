@@ -56,7 +56,7 @@ console.log('=== P1 数据导出 ===');
 {
   const result = { planId: 'p1', weeklyPlan: [], nutrition: { targetCal: 2000 } };
   const d = F.exportData(result);
-  assert(d.version === 1, '版本号');
+  assert(d.version === 2, '版本号（v2 含 bodylog）');
   assert(typeof d.exportedAt === 'string' && d.exportedAt.includes('T'), '时间戳');
   assert(d.plan === result, '方案块原样');
   assert(d.records && typeof d.records === 'object', '打卡块');
