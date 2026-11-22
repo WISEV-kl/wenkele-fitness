@@ -45,7 +45,7 @@ const FITNESS_DATA = {
       { value: 'home_none', label: '居家无器械', icon: 'fas fa-home' },
       { value: 'home_simple', label: '居家有简单器械', icon: 'fas fa-couch' },
       { value: 'gym', label: '健身房', icon: 'fas fa-building' },
-      { value: 'mixed', label: '混合', icon: 'fas fa-random' }
+      { value: 'mixed', label: '居家 + 健身房', icon: 'fas fa-random' }
     ],
 
     specialConditions: [

@@ -222,7 +222,8 @@ const PlanGen = {
         const lib = key && FITNESS_DATA.exerciseLibrary[key];
         if (!lib || !lib.home || !lib.home.length) return;
         const homeEx = lib.home.find(e => e.name === ex.name) || lib.home[0];
-        ex.variants = { home: homeEx, gym: ex };
+        // 只存名字（纯数据）：存对象自引用会让 JSON.stringify 崩（保存/导出失败）
+        ex.variants = { home: { name: homeEx.name }, gym: { name: ex.name } };
       });
     }
 
@@ -292,8 +293,9 @@ const PlanGen = {
     const seenFocus = {};
     return system.schedule.map(day => {
       const key = day.focus || '';
-      const rotation = seenFocus[key] || 0;
-      seenFocus[key] = rotation + 1;
+      // baseRotation：重新生成时全局轮转（PM 迭代）；seenFocus：同 focus 周内轮转（B4）
+      const rotation = (params && params.baseRotation ? params.baseRotation : 0) + (seenFocus[key] || 0);
+      seenFocus[key] = (seenFocus[key] || 0) + 1;
       // 副本传参：不污染调用方给的 params（后续天各自独立）
       const dayParams = params && rotation > 0 ? { ...params, rotation } : params;
       return {
@@ -359,6 +361,14 @@ const NutritionGen = {
       supplements: data.supplements
     };
   }
+};
+
+// 表单字段边界真源（PM 迭代：消除校验/清洗边界矛盾；app.html input 的 min/max 须与此同步）
+const FIELD_LIMITS = {
+  age: { min: 12, max: 90, fallback: 28 },
+  heightCm: { min: 100, max: 250, fallback: 170 },
+  weightKg: { min: 30, max: 250, fallback: 65 },
+  daysPerWeek: { min: 2, max: 7, fallback: 3 }
 };
 
 // ============================================================
@@ -650,6 +660,9 @@ const FitnessApp = {
 
   regenerate() {
     this.generate(true);
+    // PM 迭代：明确反馈，避免用户以为按钮没反应
+    // 新 planId 隔离打卡（旧记录仍可在历史里查），诚实告知避免用户困惑
+    if (typeof showToast === 'function') showToast('已换一批动作；这是一份新方案，打卡记录从头算');
   },
 
   // ---- 表单校验 ----
@@ -664,9 +677,10 @@ const FitnessApp = {
 
     if (step === 0) {
       if (!f.heightCm || !f.weightKg || !f.age) { showError('请填写完整的身高、体重和年龄'); return false; }
-      if (f.heightCm < 100 || f.heightCm > 250) { showError('身高需要在 100-250cm 之间'); return false; }
-      if (f.weightKg < 30 || f.weightKg > 250) { showError('体重需要在 30-250kg 之间'); return false; }
-      if (f.age < 12 || f.age > 90) { showError('年龄需要在 12-90 岁之间'); return false; }
+      const H = FIELD_LIMITS.heightCm, W = FIELD_LIMITS.weightKg, A = FIELD_LIMITS.age;
+      if (f.heightCm < H.min || f.heightCm > H.max) { showError(`身高需要在 ${H.min}-${H.max}cm 之间`); return false; }
+      if (f.weightKg < W.min || f.weightKg > W.max) { showError(`体重需要在 ${W.min}-${W.max}kg 之间`); return false; }
+      if (f.age < A.min || f.age > A.max) { showError(`年龄需要在 ${A.min}-${A.max} 岁之间`); return false; }
       if (!f.gender) { showError('请选择性别'); return false; }
       if (f.gender === 'female' && !f.bodyGoal) { showError('请选择训练方向'); return false; }
     } else if (step === 1) {
@@ -689,11 +703,13 @@ const FitnessApp = {
       const n = typeof v === 'number' ? v : parseFloat(v);
       return (isNaN(n) || !isFinite(n)) ? fallback : Math.min(max, Math.max(min, n));
     };
+    const clean = (key) => {
+      const L = FIELD_LIMITS[key];
+      return num(form[key], L.min, L.max, L.fallback);
+    };
     const cleaned = {
-      age: num(form.age, 14, 100, 28),
-      heightCm: num(form.heightCm, 120, 230, 170),
-      weightKg: num(form.weightKg, 30, 250, 65),
-      daysPerWeek: num(form.daysPerWeek, 2, 7, 3)
+      age: clean('age'), heightCm: clean('heightCm'),
+      weightKg: clean('weightKg'), daysPerWeek: clean('daysPerWeek')
     };
     const act = parseFloat(form.activity);
     cleaned.activity = isNaN(act) || !isFinite(act) ? 1.55 : form.activity;
@@ -704,6 +720,9 @@ const FitnessApp = {
 
   generate(regenerate) {
     const f = this.state.form;
+    // PM 迭代：「重新生成」用确定性轮转换一批动作（复用已有 rotation 范式）
+    // regenSeq=0 时行为与旧版逐字一致；每次重新生成 +1
+    this.state.regenSeq = regenerate ? (this.state.regenSeq || 0) + 1 : 0;
     if (this.sanitizeForm(f) && typeof showToast === 'function') {
       showToast('部分输入超出合理范围，已按默认值计算');
     }
@@ -717,6 +736,8 @@ const FitnessApp = {
     const bgParams = WenKeleBodyGoal.getParams(f.bodyGoal);
     if (bgParams) {
       bgParams.level = f.experience;
+      // 重新生成轮转种子（0 = 旧行为）
+      if (this.state.regenSeq) bgParams.baseRotation = this.state.regenSeq;
       // 训练侧重决定体系（goal），体型方向继续决定热量（heat）与部位（focus）
       if (typeof WenKeleTrainingFocus !== 'undefined') {
         bgParams.goal = WenKeleTrainingFocus.deriveGoal(f.bodyGoal, f.trainingFocus);
@@ -725,16 +746,19 @@ const FitnessApp = {
         bgParams.skipFocus = ext.skipFocus;
       }
     }
+    // bgParams 可能不存在（如 bodyGoal 缺省）：造一个只带轮转种子的 params，保证重新生成对所有人生效
+    const planParams = bgParams || {};
+    if (this.state.regenSeq) planParams.baseRotation = this.state.regenSeq;
     // 用派生后的 goal 选体系，不用可能残留的旧 form.goal
     const effectiveGoal = bgParams && bgParams.goal ? bgParams.goal : f.goal;
     const baseSystem = PlanGen.getSystem(effectiveGoal, f.experience, bmi, f.specialCondition);
     const system = PlanGen.applyTimeBudget(baseSystem, effectiveGoal, f.daysPerWeek);
-    const weeklyPlan = PlanGen.buildWeeklyPlan(system, f.scenario, f.specialCondition, bgParams);
+    const weeklyPlan = PlanGen.buildWeeklyPlan(system, f.scenario, f.specialCondition, planParams);
     const nutrition = NutritionGen.buildPlan(f, tdee, bmi, bgParams ? bgParams.heat : undefined);
 
     const result = {
-      // 确定性 ID：同一组输入生成同一份方案，打卡记录天然共享且保存前后一致
-      planId: this.makePlanId(f),
+      // 确定性 ID：同一组输入生成同一份方案；regenSeq 参与 hash，避免重新生成后打卡串台
+      planId: this.makePlanId(f, this.state.regenSeq),
       bodyGoal: f.bodyGoal,   // 方向随快照保存，供回访还原与历史辨识
       trainingFocus: f.trainingFocus || 'auto', // 侧重随快照保存（旧方案视为 auto）
       profile: {
@@ -915,11 +939,12 @@ const FitnessApp = {
   },
 
   // 确定性方案 ID：基于影响方案内容的输入字段（djb2 变体），不含时间戳
-  makePlanId(f) {
+  makePlanId(f, regenSeq) {
     // C5：bodyGoal 与 trainingFocus 必须入 hash，否则换方向/换侧重共用 planId 导致打卡串台
+    // PM 迭代：regenSeq 入 hash，重新生成得到新 planId，打卡不串台
     const key = [f.heightCm, f.weightKg, f.age, f.gender, f.experience,
       f.goal, f.scenario, f.activity, f.daysPerWeek, f.bodyGoal,
-      f.trainingFocus, f.specialCondition].join('|');
+      f.trainingFocus, f.specialCondition, regenSeq || 0].join('|');
     let h = 5381;
     for (let i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) >>> 0;
     return 'plan_' + h.toString(36);
