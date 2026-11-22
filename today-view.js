@@ -186,8 +186,9 @@ const WenKeleTodayView = {
     const allDone = day && day.exercises.length > 0
       && day.exercises.every((_, i) => T.isDone(this.state.planId, dayIdx, i));
     if (allDone) {
-      const streak = T.getStreak ? T.getStreak() : 0;
-      showToast(streak >= 2 ? `本次训练完成！已连续 ${streak} 天，继续保持` : '本次训练完成，做得好');
+      // getStreak 口径是「连续周数」不是天数（tracker.js 定义），文案须一致
+      const weeks = T.getStreak ? T.getStreak() : 0;
+      showToast(weeks >= 2 ? `本次训练完成！已连续 ${weeks} 周，继续保持` : '本次训练完成，做得好');
     } else {
       showToast('记下了，继续下一组');
     }

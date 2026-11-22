@@ -460,7 +460,12 @@ const FitnessApp = {
     if (typeof WenKeleBodyGoal !== 'undefined') this.restoreBodyGoal(result);
     this.renderResult(result, { planId: cached.planId, restored: true });
     this.switchView('today');
-    showToast('已回到你上次的训练计划');
+    // R3 回访温度：按离开天数给不同文案，避免千篇一律、不制造断练愧疚
+    const d = this.state.daysSinceLast;
+    if (d === 1) showToast('欢迎回来，接着上次继续');
+    else if (d >= 2 && d <= 6) showToast(`好久不见，${d} 天没练了——今天从轻的开始也好`);
+    else if (d >= 7) showToast('欢迎回来！重新开始永远不晚');
+    else showToast('已回到你上次的训练计划');
     return true;
   },
 
