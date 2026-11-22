@@ -106,6 +106,13 @@ const WenKeleAbility = {
     return !!o; // 作答或跳过都算已完成，不再重复弹出
   },
 
+  // 允许补测：清除起点标记，问卷可再次打开（R1 用户缺口）
+  resetOnboarding() {
+    const state = this.getState();
+    delete state.onboarding;
+    return this.saveState(state);
+  },
+
   // 恒力：来自行为数据（连续周数 × 完成率），口径与其余 5 轴不同（naming.md）
   computeSteady() {
     if (typeof WenKeleTracker === 'undefined') return 0;

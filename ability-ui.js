@@ -157,6 +157,7 @@ const WenKeleAbilityUI = {
           <h2><i class="fas fa-chart-simple"></i> 能力地图</h2>
           <p>第 ${tier} 层 · ${tierNames[tier - 1]}　 只跟自己比</p>
         </div>
+        <button type="button" class="btn btn-ghost" id="btnRetestStart"><i class="fas fa-rotate"></i> ${axes.some(a => a.pending) ? '点亮起点' : '重新测起点'}</button>
       </div>
       <div class="ab-panel-body">
         <div class="ab-hex">
@@ -181,6 +182,20 @@ const WenKeleAbilityUI = {
       <div id="abilityNodes"></div>
       <div id="abilitySelfTest"></div>
       <div id="abilityReport"></div>`;
+    // R1 补测入口：问卷在 formView 内，须先切回表单视图再定位（否则滚到隐藏元素无效）
+    const retest = document.getElementById('btnRetestStart');
+    if (retest) retest.addEventListener('click', () => {
+      if (typeof WenKeleAbility !== 'undefined') WenKeleAbility.resetOnboarding();
+      if (typeof FitnessApp !== 'undefined') FitnessApp.backToForm();
+      // backToForm 让 formView 可见后再挂载问卷
+      setTimeout(() => {
+        const onboarding = document.getElementById('abilityOnboarding');
+        if (onboarding) {
+          this.mountOnboarding();
+          onboarding.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 30);
+    });
     this.mountTier(root);
     this.mountNodes(root);
     // T5/T6：自测与报告拆在 ability-report.js，避免本文件超 400 行（C14）
