@@ -172,12 +172,25 @@ const WenKeleTodayView = {
 
   _toggle(dayIdx, exIdx) {
     const T = WenKeleTracker;
-    if (T.isDone(this.state.planId, dayIdx, exIdx)) {
+    const wasDone = T.isDone(this.state.planId, dayIdx, exIdx);
+    if (wasDone) {
       T.clearRecord(this.state.planId, dayIdx, exIdx);
     } else {
       T.saveRecord(this.state.planId, dayIdx, exIdx, { sets: null, reps: null, weight: null, rpe: null });
     }
     this._sync();
+    // R2 正反馈：打卡是关键留存时刻，明确告知完成状态；整次训练完成给更强反馈
+    if (typeof showToast !== 'function') return;
+    if (wasDone) { showToast('已取消这一项的打卡'); return; }
+    const day = this.state.weeklyPlan[dayIdx];
+    const allDone = day && day.exercises.length > 0
+      && day.exercises.every((_, i) => T.isDone(this.state.planId, dayIdx, i));
+    if (allDone) {
+      const streak = T.getStreak ? T.getStreak() : 0;
+      showToast(streak >= 2 ? `本次训练完成！已连续 ${streak} 天，继续保持` : '本次训练完成，做得好');
+    } else {
+      showToast('记下了，继续下一组');
+    }
   },
 
   // 批次 A2：换动作只改当天动作对象，不动 planId、不碰记录位（C5）
