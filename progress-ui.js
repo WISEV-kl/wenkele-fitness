@@ -60,17 +60,25 @@ const WenKeleProgressUI = {
     const color = this._favorable(trend.delta === null ? 0 : Math.sign(trend.delta), this._goal);
     const deltaText = trend.delta === null ? '继续记录' :
       (trend.delta > 0 ? '+' : '') + trend.delta.toFixed(1) + ' kg';
+    // V3：SVG 原生渐变 ID（按目标色生成，避免同页多图冲突用固定 id）
+    const gradId = 'pgGrad';
     const dots = list.map((e, i) =>
-      `<circle cx="${x(i).toFixed(1)}" cy="${y(e.weightKg).toFixed(1)}" r="3.5" fill="var(--surface)" stroke="${color}" stroke-width="2">
+      `<circle class="pg-dot" cx="${x(i).toFixed(1)}" cy="${y(e.weightKg).toFixed(1)}" r="4" fill="var(--surface)" stroke="${color}" stroke-width="2.5">
         <title>${e.date} · ${e.weightKg} kg</title></circle>`).join('');
     card.innerHTML = `
       <div class="pg-card-head"><h3><i class="fas fa-weight-scale"></i> 体重趋势</h3>
         <span class="pg-delta" style="color:${color}">${deltaText}</span></div>
       <p class="pg-sub">${trend.from} 至 ${trend.to} · 共 ${trend.count} 次记录</p>
       <svg class="pg-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="体重趋势折线图">
+        <defs>
+          <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${color}" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="${color}" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
         <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="var(--border)"/>
-        <polygon points="${area}" fill="${color}" fill-opacity="0.1"/>
-        <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5"
+        <polygon points="${area}" fill="url(#${gradId})"/>
+        <polyline class="pg-line" points="${pts}" fill="none" stroke="${color}" stroke-width="3"
           stroke-linecap="round" stroke-linejoin="round"/>
         ${dots}
       </svg>

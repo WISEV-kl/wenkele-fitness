@@ -167,6 +167,7 @@ node test_pm_qa.js           # PM 验收：序列化/重新生成/边界统一
 node test_bodylog.js         # 身体数据层：去重/边界/趋势/导入合并
 node test_progress_ui.js     # 进展视图：趋势图/日历/语义色
 node test_visual_ux.js       # 视觉改造 D1-D5 不回退 + 功能 id 保留
+node test_vitality.js        # 生动化 V1-V4 + 无障碍降级
 node test_timeline.js       # 时间预算 + 循证（断言数动态）
 node test_tracker.js        # 训练状态层（断言数动态）
 node test_tracker_ui.js     # UI 接线（断言数动态）

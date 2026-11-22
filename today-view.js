@@ -188,7 +188,8 @@ const WenKeleTodayView = {
     if (allDone) {
       // getStreak 口径是「连续周数」不是天数（tracker.js 定义），文案须一致
       const weeks = T.getStreak ? T.getStreak() : 0;
-      showToast(weeks >= 2 ? `本次训练完成！已连续 ${weeks} 周，继续保持` : '本次训练完成，做得好');
+      // V2：streak 用火焰符号强化成就感（功能性游戏化元素，非装饰 emoji）
+      showToast(weeks >= 2 ? `🔥 本次训练完成！已连续 ${weeks} 周，继续保持` : '✓ 本次训练完成，做得好');
     } else {
       showToast('记下了，继续下一组');
     }
