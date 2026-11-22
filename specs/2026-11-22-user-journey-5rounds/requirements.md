@@ -56,3 +56,11 @@ R1~R5 各轮：requirements 追加发现 → 修代码 → 加测试 → 全量�
   历史面板「导入备份」按钮 + FileReader；events 不导入（避免污染行为统计）。
 - **自我纠错**：第一版 importRecords 按"天"粒度跳过，导致同天已有部分记录时新记录位无法导入 —— 改为按记录位粒度合并。
 - test_data_import.js(17断言)；26 套全绿。规格 specs/2026-11-22-data-import/。
+
+## R5 发现与修复（边缘用户与可访问性）
+- **缺口1**：`:focus-visible` 完全缺失，键盘用户 tab 时看不到焦点（WCAG 2.4.7 违反）；
+  部分 `:focus { outline:none }` 更雪上加霜。
+  修：全局 :focus-visible 3px 主色描边，深色页头用强调色保证对比。
+- **缺口2**：app.html/index.html 都无 favicon，标签页与书签显示默认图标。
+  修：内联 SVG data URI 哑铃图标（零文件零请求）。
+- 26 套全绿、CSS 634/634。

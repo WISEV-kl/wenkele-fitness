@@ -41,6 +41,15 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+/* R5 可访问性：键盘导航焦点可见（WCAG 2.4.7）。全局兜底，不用 outline:none 抹掉。 */
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* 深色页头上的焦点用浅色，保证对比 */
+.site-header :focus-visible, .share-box :focus-visible { outline-color: var(--accent); }
+
 html { scroll-behavior: smooth; }
 
 body {
