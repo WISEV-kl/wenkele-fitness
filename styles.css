@@ -621,34 +621,35 @@ body {
 /* ============================================================
  * 结果视图
  * ============================================================ */
+/* 结果头部：保留品牌绿，整体缩小 + 两栏布局美化（哥 2026-11-26 定案） */
 .result-header {
   position: relative;
   overflow: hidden;
   background: linear-gradient(120deg, #059669 0%, #10b981 45%, #0d9488 100%);
   background-size: 180% 180%;
-  animation: resultFlow 12s ease-in-out infinite;
-  border-radius: 20px;
-  padding: 36px;
+  animation: resultFlow 18s ease-in-out infinite; /* 更缓，不抢眼 */
+  border-radius: 14px;
+  padding: 20px 24px; /* 36 → 20/24，整体缩小 */
   color: #fff;
-  margin: 40px 0 32px;
-  box-shadow: var(--shadow-lg);
+  margin: 16px 0 20px; /* 40/32 → 16/20 */
+  box-shadow: var(--shadow);
 }
 @keyframes resultFlow {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
 }
-/* V1：流光光晕（复用门面页 orb 范式，裁切在头部内） */
+/* 光晕缩小、透明度降低，减视觉噪音（保留但收敛，不删除） */
 .result-orbs { position: absolute; inset: 0; pointer-events: none; }
-.result-orbs .orb { filter: blur(40px); opacity: 0.28; }
-.result-orbs .orb-a { width: 200px; height: 200px; background: #fde68a; top: -80px; right: 8%; }
-.result-orbs .orb-b { width: 220px; height: 220px; background: #a7f3d0; bottom: -110px; left: 20%; animation-delay: -5s; }
+.result-orbs .orb { filter: blur(40px); opacity: 0.16; }
+.result-orbs .orb-a { width: 130px; height: 130px; background: #fde68a; top: -55px; right: 8%; }
+.result-orbs .orb-b { width: 150px; height: 150px; background: #a7f3d0; bottom: -80px; left: 20%; animation-delay: -5s; }
 .result-header-inner { position: relative; z-index: 1; }
-/* 仪式感徽章：逐条入场 */
+/* 徽章缩小 */
 .result-badge {
-  display: inline-flex; align-items: center; gap: 6px;
+  display: inline-flex; align-items: center; gap: 5px;
   background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35);
-  padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
-  margin-bottom: 12px; backdrop-filter: blur(6px);
+  padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  margin-bottom: 8px; backdrop-filter: blur(6px);
   animation: badgePop 0.5s cubic-bezier(0.22,1,0.36,1) both;
 }
 @keyframes badgePop {
@@ -657,56 +658,59 @@ body {
 }
 .result-title-wrap h2, .result-title-wrap p { position: relative; animation: badgePop 0.55s ease 0.1s both; }
 .result-title-wrap p { animation-delay: 0.18s; }
+.result-title-wrap h2 { font-size: 21px; font-weight: 700; line-height: 1.3; margin-bottom: 3px; }
+.result-title-wrap p { font-size: 12px; opacity: 0.88; }
 
-.result-title-wrap h2 { font-size: 26px; font-weight: 800; margin-bottom: 4px; }
-.result-title-wrap p { font-size: 13px; opacity: 0.9; }
-
-.result-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-
+/* 两栏布局：左标题 / 右按钮，垂直居中对齐，中间细线分隔 */
+.result-header-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center; /* 垂直居中对齐两栏 */
+  flex-wrap: wrap;
+  gap: 20px;
+  padding-right: 44px; /* 给右上角复制按钮留空间 */
+}
+.result-title-wrap { flex: 1 1 300px; min-width: 0; }
+.result-actions {
+  flex: 0 1 auto;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding-left: 20px;
+  border-left: 1px solid rgba(255,255,255,0.3); /* 两栏间垂直细线 */
+}
+.result-actions .btn { padding: 8px 14px; font-size: 12px; } /* 按钮收敛 */
 .result-actions .btn-secondary {
-  background: rgba(255,255,255,0.15);
-  color: #fff;
+  background: rgba(255,255,255,0.15); color: #fff;
 }
 .result-actions .btn-secondary:hover { background: rgba(255,255,255,0.25); }
-
-.result-actions .btn-primary {
-  background: #fff;
-  color: var(--primary-dark);
-  box-shadow: none;
-}
+.result-actions .btn-tertiary { color: #fff; }
+.result-actions .btn-tertiary:hover { background: rgba(255,255,255,0.12); }
+.result-actions .btn-primary { background: #fff; color: var(--primary-dark); box-shadow: none; }
 .result-actions .btn-primary:hover { background: var(--primary-light); }
 
-/* F1：分享文本保留在 DOM 供复制函数 select，但视觉隐藏（角落小按钮替代大输入框） */
+/* F1：分享文本保留在 DOM 供复制函数 select，但视觉隐藏 */
 .share-text-hidden {
   position: absolute; width: 1px; height: 1px; opacity: 0;
   pointer-events: none; left: -9999px;
 }
 .share-corner {
-  position: absolute; top: 16px; right: 16px; z-index: 2;
-  width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+  position: absolute; top: 12px; right: 12px; z-index: 2;
+  width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
   background: rgba(255,255,255,0.15); color: #fff;
-  border: 1px solid rgba(255,255,255,0.3); border-radius: 9px;
-  font-size: 13px; cursor: pointer; transition: background 0.2s, transform 0.2s;
+  border: 1px solid rgba(255,255,255,0.3); border-radius: 8px;
+  font-size: 12px; cursor: pointer; transition: background 0.2s, transform 0.2s;
 }
 .share-corner:hover { background: rgba(255,255,255,0.3); transform: translateY(-1px); }
-/* 信息栏完整显示：标题区可收缩、按钮区允许换行，避免窄屏裁切 */
-.result-header-inner {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 0;
-  padding-right: 44px; /* 给右上角复制按钮留出空间 */
-}
-.result-title-wrap { flex: 1 1 320px; min-width: 0; }
-.result-actions { flex: 0 1 auto; }
-.result-title-wrap h2 { font-size: 24px; line-height: 1.3; }
+
+/* 窄屏：两栏堆叠，垂直细线转水平 */
 @media (max-width: 767px) {
-  .result-header { padding: 24px 20px; }
-  .result-header-inner { padding-right: 0; padding-top: 40px; }
-  .share-corner { top: 12px; right: 12px; }
-  .result-title-wrap h2 { font-size: 20px; }
+  .result-header { padding: 18px 16px; }
+  .result-header-inner { padding-right: 0; padding-top: 36px; gap: 14px; }
+  .result-actions {
+    width: 100%; padding-left: 0; padding-top: 12px;
+    border-left: none; border-top: 1px solid rgba(255,255,255,0.3);
+  }
+  .share-corner { top: 10px; right: 10px; }
+  .result-title-wrap h2 { font-size: 19px; }
 }
 
 /* 保存是结果页第一动作：白底实心最醒目（NTC 主次分明原则） */
