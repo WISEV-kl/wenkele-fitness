@@ -451,7 +451,8 @@ const FitnessApp = {
         : (r.bodyGoal === 'build' || r.goal === 'muscle') ? 'muscle' : 'maintain';
       WenKeleProgressUI.mount(document.getElementById('progressPanel'), goal);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // F3：切换视图保持滚动位置，不强制跳顶（同页换视角，用户视线应连续）
+    // 注意：renderResult 里的 scrollTo 是"生成新方案从头看"，语义不同，保留
   },
 
   // ---- T9 回访直达 ----

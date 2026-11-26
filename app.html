@@ -391,10 +391,11 @@
           <button class="btn btn-tertiary" id="btnNewPlan"><i class="fas fa-plus"></i> 重新制定方案</button>
         </div>
       </div>
-      <div class="share-box">
-        <input type="text" id="shareText" aria-label="分享文本，可复制" readonly>
-        <button class="btn btn-share" onclick="copyShareText()"><i class="fas fa-copy"></i> 复制</button>
-      </div>
+      <!-- F1：复制缩为角落小图标，分享文本仍保留供 copyShareText 使用 -->
+      <input type="text" id="shareText" class="share-text-hidden" aria-label="分享文本，可复制" readonly>
+      <button type="button" class="share-corner" onclick="copyShareText()" title="复制分享文本" aria-label="复制分享文本">
+        <i class="fas fa-copy"></i>
+      </button>
     </div>
 
     <!-- 双视图切换：执行态（默认）/ 规划态 -->

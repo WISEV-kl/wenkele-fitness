@@ -14,15 +14,33 @@ const WenKeleRecommendationUI = {
   // ---- 器械与教学片段（纯展示，C3 不反向影响打卡）----
   equipOf(ex) { return ex.equipment || '—'; },
 
+  // F2：结构化分步图解——把已有文字字段编成"怎么做标准"的步骤，不伪造视频
   teachHTML(ex) {
     const t = ex.teach || {};
-    const parts = [];
-    if (t.warmup) parts.push(`<li><b>热身</b> ${t.warmup}</li>`);
-    if (t.eccentric) parts.push(`<li><b>离心</b> ${t.eccentric}</li>`);
-    if (t.common_error) parts.push(`<li><b>常见代偿</b> ${t.common_error}</li>`);
-    if (t.cue2) parts.push(`<li><b>发力</b> ${t.cue2}</li>`);
-    if (!parts.length) return '';
-    return `<ul class="rc-teach-list">${parts.join('')}</ul>`;
+    // 动作要领 cue 按中文句号拆成步骤（每条动作都有 cue，49/49 覆盖）
+    const cues = (ex.cue || '').split(/[。；;]/).map(s => s.trim()).filter(Boolean);
+    const steps = [];
+    if (t.warmup) steps.push({ n: 1, icon: 'fa-fire', label: '热身', text: t.warmup + (ex.equipment ? `（器械：${ex.equipment}）` : '') });
+    let n = steps.length + 1;
+    cues.forEach(c => steps.push({ n: n++, icon: 'fa-bullseye', label: '要领', text: c }));
+    if (t.eccentric) steps.push({ n: n++, icon: 'fa-arrow-down-long', label: '节奏', text: t.eccentric });
+    if (t.cue2) steps.push({ n: n++, icon: 'fa-bolt', label: '发力', text: t.cue2 });
+    if (!steps.length) return '';
+    const errors = t.common_error || ex.errors || '';
+    const progress = ex.progress || '';
+    return `
+      <div class="rc-guide">
+        <div class="rc-guide-hint"><i class="fas fa-circle-info"></i> 动作图解 · 按步骤做到位即为标准</div>
+        <ol class="rc-steps rc-teach-list">
+          ${steps.map(s => `<li class="rc-step">
+            <span class="rc-step-n">${s.n}</span>
+            <div class="rc-step-body"><b><i class="fas ${s.icon}"></i> ${s.label}</b><span>${s.text}</span></div>
+          </li>`).join('')}
+        </ol>
+        ${errors ? `<div class="rc-guide-warn"><i class="fas fa-triangle-exclamation"></i> <b>别踩坑</b> ${errors}</div>` : ''}
+        ${progress ? `<div class="rc-guide-next"><i class="fas fa-arrow-up-right-dots"></i> <b>做到这样可进阶</b> ${progress}</div>` : ''}
+        <div class="rc-guide-note">以上为文字图解，非视频演示；如需真人示范请对照专业教程。</div>
+      </div>`;
   },
 
   // 上次记录：同方案内同动作位最近一次有数据的记录（当前记录之外）
