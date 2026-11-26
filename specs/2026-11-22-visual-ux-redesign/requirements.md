@@ -61,14 +61,30 @@ tab 行只留 4 个纯视图切换；tab 用等宽 grid 排列，图标在上文
 D1→D5 顺序实施，每项：改代码 → 结构断言 → 全量回归 → git 提交。
 
 ## 6. 调研依据（一手来源）
+
+### 6.1 精确色值（2026-11-26 补查，一手品牌色库/官方 HIG 核证）
+- **Strava**：标志橙 `#FC4C02`（brandcolor.dev / brandcolorcode / misterlogo 三源一致）
+- **Nike Training Club**：黑 `#000000` / 白 `#ffffff` / 石墨灰 `#3D3D3D` / 钴蓝 `#0056B3`（screenspo 视觉分析）
+- **Apple Fitness 三环**：活动红 `#FA114F` / 锻炼绿 `#92E82A` / 站立青 `#1EE4E1`，
+  纯黑底 `#000000`，轨道为本色 22% 透明（Apple HIG Activity Rings + 设计 token 库）
+  —— 三色语义固定不可换、不可用于其它 KPI（HIG 明确禁止）
+- ⚠️ Keep / MyFitnessPal / SHRED 只有风格描述（白+多级灰、蓝白、黑白+红绿），
+  **未查到官方精确色值**，不得当精确值引用
+
+### 6.2 设计原则与页面效果
 - Keep 首页体验吐槽（腾讯云开发者）：分类混乱三标准混排、无快速开练入口、重复信息
 - Keep UX&UI 分析（微信公众号）：统一卡片尺寸/圆角/阴影、底部 Tab 经典五分法、数据可视化
 - Keep 9.0 改版（今日头条）：双列瀑布→单列横排更清晰、回归工具属性、"舒服"
 - Nike Training Club 设计分析（Pratt IXD / visualtargets）：清晰视觉层级、一致排版间距、
-  降低认知负荷、strong signifiers、progress bar 反馈、touch-friendly
+  降低认知负荷、strong signifiers、progress bar 反馈、touch-friendly；
+  全大写粗体标题传达 urgency and power（高对比黑白）
 - Stormotion 健身 App UX 原则：色彩心理学（橙红=行动、蓝绿=信任/进度）、避免装饰、
   WCAG 无障碍、gamification
 - MyFitnessPal 案例：结构化布局、组织复杂度而非移除
+- SHRED 案例（visualtargets）：高对比硬核风，为特定人群设计
+
+### 6.3 共性提炼
+色彩语义化（暖色=能量、绿=进度、蓝=信任）+ 留白强层级 + 卡片语言统一 + 游戏化激励（streak/徽章/合拢圆环）。
 
 ## 7. 决策
 为什么不做"首屏问卷完全删除"：问卷是能力地图的入口（T2 规格），删了功能断裂；
