@@ -45,6 +45,25 @@ const WenKeleTodayView = {
     return list.every((_, j) => WenKeleTracker.isDone(this.state.planId, i, j));
   },
 
+  // 合拢圆环（单环，非 Apple 三环——HIG 禁止挪用三环语义）
+  // 数据复用 doneCount/list.length，零新数据源；合拢时转橙奖励色
+  _ringHTML(done, total) {
+    const r = 20, C = 2 * Math.PI * r;
+    const pct = total > 0 ? done / total : 0;
+    const full = total > 0 && done === total;
+    const offset = C * (1 - pct);
+    return `
+      <div class="tv-ring ${full ? 'is-full' : ''}" role="img"
+           aria-label="今日完成 ${done} / ${total} 个动作，${Math.round(pct * 100)}%">
+        <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+          <circle class="tv-ring-track" cx="24" cy="24" r="${r}"/>
+          <circle class="tv-ring-fill" cx="24" cy="24" r="${r}"
+            stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>
+        </svg>
+        <span class="tv-ring-label">${full ? '<i class="fas fa-check"></i>' : done + '/' + total}</span>
+      </div>`;
+  },
+
   render() {
     const root = document.getElementById('wkTodayView');
     if (!root) return;
@@ -100,7 +119,7 @@ const WenKeleTodayView = {
             ? `<button type="button" class="rc-shield" data-rc-shield ${WenKeleRecommendationUI.shieldUsed(WenKeleRecommendationUI.weekKey()) ? 'disabled' : ''}>
                  <i class="fas fa-moon"></i> 今天先歇
                </button>` : ''}
-          <div class="tv-progress ${allDone ? 'is-full' : ''}">${doneCount}/${list.length}</div>
+          ${this._ringHTML(doneCount, list.length)}
         </div>
       </div>
       ${allDone ? '<div class="tv-done-banner"><i class="fas fa-circle-check"></i> 今天练完了，去「完整方案」看进阶路径，或明天回来继续。</div>' : ''}

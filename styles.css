@@ -2220,6 +2220,40 @@ body {
 
 .tv-progress.is-full { background: #fff; color: var(--primary-dark); }
 
+/* 合拢圆环（单环激励）：品牌绿轨道/进度，合拢瞬间转活力橙奖励 */
+.tv-ring {
+  position: relative; width: 48px; height: 48px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.tv-ring svg { transform: rotate(-90deg); }
+.tv-ring-track, .tv-ring-fill {
+  fill: none; stroke-width: 5; stroke-linecap: round;
+}
+.tv-ring-track { stroke: rgba(255,255,255,0.25); } /* 深绿头内的浅轨道 */
+.tv-ring-fill {
+  stroke: #a7f3d0; /* 亮绿=进度，在深绿头背景上清晰可辨 */
+  transition: stroke-dashoffset 0.5s cubic-bezier(0.22,1,0.36,1), stroke 0.3s ease;
+}
+.tv-ring.is-full .tv-ring-fill {
+  stroke: var(--accent); /* 合拢=橙色奖励 */
+  animation: ringPop 0.55s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+@keyframes ringPop {
+  0% { stroke-width: 5; }
+  45% { stroke-width: 7; }
+  100% { stroke-width: 5; }
+}
+.tv-ring-label {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; color: #fff;
+}
+.tv-ring.is-full .tv-ring-label { color: var(--accent); font-size: 18px; }
+/* reduced-motion：关闭合拢回弹与描边过渡 */
+@media (prefers-reduced-motion: reduce) {
+  .tv-ring-fill { transition: none; }
+  .tv-ring.is-full .tv-ring-fill { animation: none; }
+}
+
 .tv-done-banner {
   background: var(--primary-light);
   color: var(--primary-dark);
