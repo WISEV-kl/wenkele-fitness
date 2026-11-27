@@ -60,7 +60,8 @@ const WenKeleStreetTreeUI = {
           <span><i class="lg-current"></i>可挑战</span>
           <span><i class="lg-locked"></i>待铺垫</span>
         </div>
-        <p class="st-tree-hint">滚轮缩放 · 拖拽平移 · 点击节点看指导</p>
+        <p class="st-tree-hint">滚轮缩放 · 拖拽平移 · 悬停看支链与解锁时间 · 点击看指导</p>
+        <div class="st-tree-tooltip" id="stTreeTooltip" hidden></div>
       </div>`;
     this._svg = root.querySelector('#stTreeSvg');
     this._viewport = root.querySelector('#stTreeViewport');
@@ -114,7 +115,8 @@ const WenKeleStreetTreeUI = {
       const color = isTrunk ? '#1D9E75' : '#B4B2A9';
       const dash = isTrunk ? '' : 'stroke-dasharray="6 5"';
       const midY = (p.y + par.y) / 2;
-      html += `<path d="M ${par.x} ${par.y - 14} C ${par.x} ${midY}, ${p.x} ${midY}, ${p.x} ${p.y + 14}"
+      html += `<path class="st-tree-edge" data-from="${par.name}" data-to="${n}"
+        d="M ${par.x} ${par.y - 14} C ${par.x} ${midY}, ${p.x} ${midY}, ${p.x} ${p.y + 14}"
         fill="none" stroke="${color}" stroke-width="${isTrunk ? 3 : 1.5}" ${dash} opacity="0.7"/>`;
     });
     // 节点
@@ -122,25 +124,37 @@ const WenKeleStreetTreeUI = {
       const p = pos[n];
       const st = this._nodeStatus(n);
       const isTrunk = p.node.branch === 'trunk';
-      const w = isTrunk ? 150 : 108, h = isTrunk ? 40 : 30;
+      const r = isTrunk ? 26 : 18; // 圆形半径
       const fill = st === 'done' ? '#E1F5EE' : st === 'current' ? '#FAEEDA' : '#F1EFE8';
       const stroke = st === 'done' ? '#0F6E56' : st === 'current' ? '#BA7517' : '#B4B2A9';
+      const full = p.node.cn || n.split(' ')[0];
       const label = this._showLevelNo
         ? '第' + (this._levelNo[n] || '?') + '关'
-        : (p.node.cn || n.split(' ')[0]);
-      // 冰火人式成绩：已解锁节点显示达标成绩角标
-      const grade = st === 'done' ? this._gradeOf(n) : '';
-      html += `<g class="st-tree-node" data-node="${n}" transform="translate(${p.x - w/2},${p.y - h/2})">
-        <rect width="${w}" height="${h}" rx="${isTrunk ? 8 : 6}" fill="${fill}" stroke="${stroke}"
-              stroke-width="${st === 'current' ? 2 : 1}"/>
-        <text x="${w/2}" y="${h/2 + (grade ? -2 : 4)}" text-anchor="middle" font-size="${isTrunk ? 15 : 12}"
+        : this._shortLabel(full); // 圆内缩写，完整名在tooltip
+      const grade = st === 'done' ? '✓' : ''; // 圆内成绩用对勾角标，详细在tooltip
+      html += `<g class="st-tree-node" data-node="${n}" transform="translate(${p.x},${p.y})">
+        <circle r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${st === 'current' ? 2.5 : 1.5}"/>
+        <text y="${label.length > 4 ? 2 : 4}" text-anchor="middle" font-size="${isTrunk ? 12 : label.length > 4 ? 9 : 11}"
               fill="${st === 'done' ? '#085041' : st === 'current' ? '#633806' : '#5F5E5A'}"
               font-weight="${isTrunk ? 600 : 400}">${this._esc(label)}</text>
-        ${grade ? `<text x="${w/2}" y="${h - 5}" text-anchor="middle" font-size="9" fill="#0F6E56">${this._esc(grade)}</text>` : ''}
+        ${grade ? `<text y="${r - 4}" text-anchor="middle" font-size="10" fill="#0F6E56">✓</text>` : ''}
       </g>`;
     });
     this._viewport.innerHTML = html;
     this._applyTransform();
+  },
+
+  // 圆内缩写：优先取中文核心词≤4字（完整名在tooltip显示）
+  _shortLabel(full) {
+    const s = String(full || '').trim();
+    // 取中文部分（去掉英文别名）
+    const zh = (s.match(/[\u4e00-\u9fa5]+/g) || []).join('');
+    if (!zh) return s.slice(0, 4);
+    if (zh.length <= 4) return zh;
+    // 去掉修饰前缀，保留动作核心
+    let core = zh.replace(/^(高级|完整|标准|辅助|慢速|快速|单腿|单手|单臂|团身|分腿|垫高|弹力带)/, '');
+    if (core.length > 4) core = core.slice(0, 4);
+    return core || zh.slice(0, 4);
   },
 
   // 通关成绩：从动作达标标准派生（次数类3×8 / 静态10-15秒）
@@ -164,6 +178,118 @@ const WenKeleStreetTreeUI = {
       return st === 'current' ? 'current' : 'locked';
     }
     return 'locked';
+  },
+
+  // 悬停高亮：从根到该节点的祖先链 + 该节点子树，其余淡化
+  _highlightBranch(name) {
+    if (!this._viewport || !this._layout) return;
+    const { nodes } = this._layout;
+    const chain = new Set();
+    // 向上：祖先链（从该节点一路到根）
+    let cur = name;
+    while (cur && nodes[cur]) { chain.add(cur); cur = nodes[cur].parent; }
+    // 向下：该节点的子树
+    Object.keys(nodes).forEach(n => {
+      let p = nodes[n].parent;
+      while (p) { if (p === name) { chain.add(n); break; } p = nodes[p] ? nodes[p].parent : null; }
+    });
+    this._viewport.querySelectorAll('.st-tree-node').forEach(g => {
+      const inChain = chain.has(g.dataset.node);
+      g.style.opacity = inChain ? '1' : '0.2';
+      const circle = g.querySelector('circle');
+      if (circle && inChain && g.dataset.node === name) {
+        circle.setAttribute('stroke-width', '4');
+      }
+    });
+    this._viewport.querySelectorAll('.st-tree-edge').forEach(path => {
+      const inChain = chain.has(path.dataset.from) && chain.has(path.dataset.to);
+      path.style.opacity = inChain ? '1' : '0.08';
+      if (inChain) path.setAttribute('stroke-width', '4');
+    });
+  },
+
+  _clearHighlight() {
+    if (!this._viewport) return;
+    this._viewport.querySelectorAll('.st-tree-node').forEach(g => {
+      g.style.opacity = '';
+      const c = g.querySelector('circle');
+      if (c) c.setAttribute('stroke-width', '');
+    });
+    this._viewport.querySelectorAll('.st-tree-edge').forEach(p => {
+      p.style.opacity = '';
+      p.setAttribute('stroke-width', '');
+    });
+  },
+
+  // 解锁时间：只用 evidence 的 TIMELINE（群体估计），无数据不编造
+  _unlockEta(name) {
+    const D = (typeof WenKeleStreetData !== 'undefined') ? WenKeleStreetData : null;
+    const S = (typeof WenKeleStreet !== 'undefined') ? WenKeleStreet : null;
+    if (!D) return { text: '数据未加载', src: '' };
+    const key = (typeof WenKeleStreetTree !== 'undefined') ? WenKeleStreetTree.nameKey(name) : name;
+    const node = this._layout && this._layout.nodes[name];
+    const full = (node && (node.cn || name.split(' ')[0])) || name;
+    // 已解锁
+    if (S && S.isUnlocked(key)) return { text: '已解锁 · ' + this._gradeOf(name), src: '本机进度' };
+    const tl = D.TIMELINE && D.TIMELINE[key];
+    if (tl) {
+      const done = S ? S.getUnlocked(key).length : 0;
+      const skill = D.SKILLS[key];
+      const left = skill ? Math.max(1, skill.steps.length - done) : 1;
+      const w = this._parseWeeks(tl.perStep);
+      let eta = tl.fromStart;
+      if (w) {
+        const lo = left * w[0], hi = left * w[1];
+        eta = hi >= 52
+          ? `约 ${(lo / 52).toFixed(1)}–${(hi / 52).toFixed(1)} 年`
+          : `约 ${lo}–${hi} 周`;
+      }
+      return { text: eta, src: `${tl.src}（群体估计，个体差异大）` };
+    }
+    // 无 TIMELINE：诚实说明达标即可，不编时间
+    const a = D.ALL.find(x => x.n === name);
+    const std = a && a.kind && a.kind.includes('静态') ? '保持 10–15 秒' : '3组×8';
+    return { text: `达标 ${std} 后解锁`, src: '通用科学标准（无个体时间预估）' };
+  },
+
+  _parseWeeks(text) {
+    const m = String(text || '').match(/(\d+)\s*[–\-~]?\s*(\d+)?\s*周/);
+    if (!m) return null;
+    return [Number(m[1]), m[2] ? Number(m[2]) : Number(m[1])];
+  },
+
+  _showTooltip(name, e) {
+    const tip = document.getElementById('stTreeTooltip');
+    if (!tip) return;
+    const node = this._layout && this._layout.nodes[name];
+    const full = (node && (node.cn || name.split(' ')[0])) || name;
+    const st = this._nodeStatus(name);
+    const eta = this._unlockEta(name);
+    const lv = this._levelNo && this._levelNo[name];
+    tip.innerHTML = `<div class="st-tip-head">第${lv || '?'}关 · ${this._esc(full)}</div>
+      <div class="st-tip-status">${st === 'done' ? '✓ 已解锁' : st === 'current' ? '▶ 当前可挑战' : '🔒 待铺垫'}</div>
+      <div class="st-tip-eta"><i class="fas fa-hourglass-half"></i> ${this._esc(eta.text)}</div>
+      <div class="st-tip-src">${this._esc(eta.src)}</div>`;
+    tip.hidden = false;
+    this._moveTooltip(e);
+  },
+
+  _moveTooltip(e) {
+    const tip = document.getElementById('stTreeTooltip');
+    const wrap = document.getElementById('stTreeWrap');
+    if (!tip || !wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    let x = e.clientX - rect.left + 14, y = e.clientY - rect.top + 14;
+    const tw = tip.offsetWidth || 200, th = tip.offsetHeight || 80;
+    if (x + tw > rect.width) x = e.clientX - rect.left - tw - 14;
+    if (y + th > rect.height) y = e.clientY - rect.top - th - 14;
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+  },
+
+  _hideTooltip() {
+    const tip = document.getElementById('stTreeTooltip');
+    if (tip) tip.hidden = true;
   },
 
   _esc(s) { return String(s).replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])); },
@@ -243,6 +369,24 @@ const WenKeleStreetTreeUI = {
       const g = this._viewport && this._viewport.querySelector('[data-node="' + next.name + '"]');
       if (g && this._onNodeClick) this._onNodeClick(next.name);
       if (showToast) showToast('下一个可挑战：' + (next.cn || next.name.split(' ')[0]));
+    });
+    // 悬停：高亮支链 + tooltip 解锁时间
+    svg.addEventListener('pointerover', (e) => {
+      const g = e.target.closest && e.target.closest('[data-node]');
+      if (!g) return;
+      const name = g.dataset.node;
+      this._highlightBranch(name);
+      this._showTooltip(name, e);
+    });
+    svg.addEventListener('pointerout', (e) => {
+      const g = e.target.closest && e.target.closest('[data-node]');
+      if (!g) return;
+      this._clearHighlight();
+      this._hideTooltip();
+    });
+    svg.addEventListener('pointermove', (e) => {
+      const tip = document.getElementById('stTreeTooltip');
+      if (tip && !tip.hidden) this._moveTooltip(e);
     });
     // 节点点击（拖拽时不触发）
     svg.addEventListener('click', (e) => {

@@ -3187,3 +3187,15 @@ body {
 .st-tree-saved i { color: var(--primary); }
 .st-tree-controls [data-levelno="toggle"] { width: auto; padding: 0 10px; font-size: 11px; }
 .st-tree-controls [data-levelno="toggle"].active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* 圆形节点 + 支链高亮 + 解锁时间tooltip */
+.st-tree-node circle { transition: stroke-width 0.15s, filter 0.15s; }
+.st-tree-node:hover circle { filter: drop-shadow(0 0 8px rgba(16,185,129,0.7)); }
+.st-tree-tooltip { position: absolute; z-index: 20; pointer-events: none; background: var(--surface); border: 1px solid var(--primary); border-radius: 10px; padding: 10px 13px; box-shadow: var(--shadow-lg); min-width: 190px; max-width: 260px; }
+.st-tree-tooltip[hidden] { display: none; }
+.st-tip-head { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+.st-tip-status { font-size: 11px; color: var(--primary-dark); margin-bottom: 6px; }
+.st-tip-eta { font-size: 12px; color: var(--accent); background: var(--accent-light); padding: 5px 8px; border-radius: 6px; margin-bottom: 5px; }
+.st-tip-eta i { margin-right: 5px; }
+.st-tip-src { font-size: 10px; color: var(--text-3); line-height: 1.4; }
+.st-tree-edge { transition: stroke-width 0.15s; }

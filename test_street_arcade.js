@@ -20,7 +20,8 @@ assert(tui.includes("nb.textContent = this._showLevelNo ? '显示名称' : '第N
 console.log('=== 2. 通关成绩（已解锁显示达标）===');
 assert(tui.includes('_gradeOf'), '成绩派生方法');
 assert(tui.includes("'保持10-15秒达标' : '3组×8达标'"), '成绩内容');
-assert(tui.includes("st === 'done' ? this._gradeOf(n) : ''"), '仅已解锁显示成绩');
+assert(tui.includes("st === 'done' ? '✓' : ''"), '圆内对勾角标');
+assert(tui.includes("S.isUnlocked(key)) return { text: '已解锁 · ' + this._gradeOf(name)"), 'tooltip显示成绩');
 
 console.log('=== 3. 继续闯关（冰火人继续游戏）===');
 assert(tui.includes('_nextChallenge'), '下一个挑战方法');
