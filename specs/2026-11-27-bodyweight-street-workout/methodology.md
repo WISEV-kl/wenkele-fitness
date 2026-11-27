@@ -92,7 +92,8 @@
 
 ### 4.1 量化力量基准（用于"我够格挑战某技能吗"的自测）
 
-来源：Cali-Biotech Strength Tier System（基于全球街健运动员数据库）+ 国际街健联盟 ISF 比赛标准（经 Calitracker 发布 2026-01-31）。
+来源：Cali-Biotech Strength Tier System（基于全球街健运动员数据库）+ 美国海军陆战队官方体能标准（MARADMIN 670/16、630/19，L3 机构数据）+ 中国《国家学生体质健康标准》（L3）。
+⚠️ **纠错（2026-11-27 证据库核查）**：原此处引用"国际街健联盟 ISF 比赛标准"——核查发现 **ISF 查无此组织**，可核实的国际机构是 WSWCF（World Street Workout and Calisthenics Federation），但其未公开可引用的力量基准表。故撤销 ISF 引用，改用上述可核实来源；街健神技分级明确标注为**民间共识，非官方标准**。详见 evidence/EVIDENCE.md 剔除清单。
 
 **自重引体（严格、悬垂起、全幅度、无摆动）：**
 - 0–5 次 初级 · 6–12 次 中级 · 13–20 次 高级 · 20+ 次 精英耐力
@@ -110,7 +111,7 @@
 - E/D/C/B/A/S 六档 ← RPG Fitness tier list（E 起步→S 传说）
 - 三档时间线（基础 3–6 月 / 中级 6–18 月 / 高级 1–4 年）← Gymnase Tips
 - 具体动作归级 ← Progresspedia 7 级清单 + Wikipedia 分类 + 五大神技中文来源
-- 量化阈值 ← 本文 §4.1 的 Cali-Biotech / ISF 标准
+- 量化阈值 ← 本文 §4.1 的 Cali-Biotech / USMC 官方标准（ISF 已撤销，查无此组织）
 
 ---
 
@@ -136,8 +137,11 @@
 - The Workout Mag《How to Progress the Front Lever》《Is Calisthenics Strength Training?》
 - Calisthenics eXperience《Planche Progression: 8 Stages》
 - GXMMAT《Front Lever: Progressions, Exercises and How to Learn It》
-- Calitracker《calisthenics-progressions》《strength-standards》（引 ISF 2026-01-31 标准）
-- Cali-Biotech Strength Tier System
+- Calitracker《calisthenics-progressions》《strength-standards》（⚠️ 其"ISF 标准"已核查为查无此组织，不采用）
+- **美国海军陆战队 MARADMIN 670/16、630/19（L1 官方文件，引体/俯卧撑基准）**
+- **国家体育总局《全民引体向上大赛竞赛规则》（L1，标准引体技术定义）**
+- **WSWCF（可核实的国际街健机构，但无公开基准表）**
+- Cali-Biotech Strength Tier System（L3）
 - Calisthenics Club Houston《100 Best Calisthenics Exercises》
 - Wikipedia《List of calisthenics exercises》
 - Progresspedia 7 级清单

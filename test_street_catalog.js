@@ -65,7 +65,8 @@ console.log('=== 方法学：科学达标标准 ===');
 assert(meth.includes('3 组 × 8 次'), '次数类标准 3×8');
 assert(meth.includes('10–15 秒'), '静态类标准 10–15秒');
 assert(meth.includes('离心桥梁'), '离心桥梁');
-assert(meth.includes('国际街健联盟') || meth.includes('ISF'), '量化基准引用ISF');
+assert(meth.includes('ISF 查无此组织') && meth.includes('撤销 ISF'), 'ISF已核查撤销(非引用)');
+assert(meth.includes('海军陆战队') && meth.includes('国家学生体质'), '改用可核实官方标准');
 assert(meth.includes('解锁逻辑') && meth.includes('变形留级'), '解锁5步含留级');
 
 console.log(`\n${fail === 0 ? 'ALL CHECKS PASSED' : 'FAILED'} — ${pass} passed, ${fail} failed`);

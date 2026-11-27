@@ -25,6 +25,7 @@ const WenKeleStreetUI = {
       <div class="st-tabs" id="stTabs">
         <button type="button" class="st-tab active" data-st="tree">技能树</button>
         <button type="button" class="st-tab" data-st="plan">我的训练计划</button>
+        <button type="button" class="st-tab" data-st="evidence">循证资料库</button>
       </div>
       <div id="stBody"></div>`;
     this._bind(root);
@@ -57,7 +58,9 @@ const WenKeleStreetUI = {
     }
     const body = document.getElementById('stBody');
     if (!body) return;
-    body.innerHTML = this._tab === 'tree' ? this._treeHTML() : this._planHTML();
+    body.innerHTML = this._tab === 'tree' ? this._treeHTML()
+      : this._tab === 'evidence' ? this._evidenceHTML()
+      : this._planHTML();
   },
 
   // ---- 技能树：E-S 六级分组 ----
@@ -106,6 +109,47 @@ const WenKeleStreetUI = {
           <i class="fas fa-chevron-down st-chev"></i>
         </div>
         ${isOpen && guide ? this._detailHTML(key, guide, state, a) : ''}
+      </div>`;
+  },
+
+  // 循证资料库视图：每个标准的来源可追溯 + 剔除清单防回流
+  _evidenceHTML() {
+    if (typeof WenKeleStreetEvidence === 'undefined') return '<p class="st-empty">资料库未加载</p>';
+    const E = WenKeleStreetEvidence;
+    const s = E.stats();
+    return `
+      <div class="st-ev-intro">
+        <h3><i class="fas fa-book-medical"></i> 循证资料库</h3>
+        <p>每条标准可追溯到论文/机构；不科学、不可取的内容已辨别剔除。
+        证据分级：${Object.entries(E.LEVELS).map(([k,v]) => `${k}=${v}`).join(' · ')}</p>
+        <div class="st-ev-stats">
+          <span>纳入 <b>${s.included}</b> 条（L1 ${s.l1}）</span>
+          <span>剔除 <b>${s.excluded}</b> 条（危险 ${s.dangerous}）</span>
+          <span>未找到来源 <b>${s.notFound}</b> 条</span>
+        </div>
+      </div>
+      <div class="st-ev-section">
+        <h4>纳入的核心证据</h4>
+        <div class="st-ev-list">${E.INCLUDED.map(e => `
+          <div class="st-ev-item"><span class="st-ev-lv lv-${e.level}">${e.level}</span>
+            <div><b>${e.src}</b><span>${e.topic} · ${e.ref}</span><span>${e.finding}</span>
+            <small>支撑：${e.use}</small></div></div>`).join('')}</div>
+      </div>
+      <div class="st-ev-section st-ev-excluded">
+        <h4>已剔除清单（不科学 / 不可取 / 证据不足）</h4>
+        <div class="st-ev-list">${E.EXCLUDED.map(e => `
+          <div class="st-ev-item"><span class="st-ev-lv ${e.level.includes('危险') ? 'lv-danger' : 'lv-warn'}">${e.level}</span>
+            <div><b>${e.claim}</b><span>错在：${e.why}</span><span>正确：${e.correct}</span>
+            <small>依据：${e.ref}</small></div></div>`).join('')}</div>
+      </div>
+      <div class="st-ev-section">
+        <h4>冲突裁决（同名不同结论以谁为准）</h4>
+        ${E.VERDICTS.map(v => `<div class="st-ev-verdict"><b>${v.topic}</b>
+          <span>旧：${v.old}</span><span>新：${v.current}</span><small>裁决：${v.rule}</small></div>`).join('')}
+      </div>
+      <div class="st-ev-section st-ev-notfound">
+        <h4>未找到可靠来源（不得编造）</h4>
+        <ul>${E.NOT_FOUND.map(n => `<li>${n}</li>`).join('')}</ul>
       </div>`;
   },
 
