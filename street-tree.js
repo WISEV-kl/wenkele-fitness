@@ -144,7 +144,7 @@ const WenKeleStreetTree = {
     const names = Object.keys(nodes);
     const maxDepth = Math.max(...names.map(n => nodes[n].depth));
     const trunks = Object.keys(this.TRUNKS); // 6类
-    const ROOT = '__root__';
+    // 无虚拟根节点：基础动作(depth1)本身就是主干起点，六类根基在底部同一水平线形成整棵树
 
     // 1. 按 (trunk, depth) 分组，组内主线优先、按名排序，分配 slot
     const cells = {};
@@ -172,8 +172,6 @@ const WenKeleStreetTree = {
     const colGap = Math.max(nodeR * 2 + 6, Math.floor(sectorW / 3.2));
 
     const pos = {};
-    pos[ROOT] = { x: width / 2, y: height - 20, node: { name: ROOT, cn: '徒手基础', branch: 'root', depth: 0, trunk: 'root' }, r: nodeR + 3 };
-
     names.forEach(n => {
       const nd = nodes[n];
       const ti = trunks.indexOf(nd.trunk);
@@ -183,8 +181,9 @@ const WenKeleStreetTree = {
       const sectorCenter = marginX + sectorW * (t + 0.5);
       // 同层节点以扇区中心为轴左右铺开
       const x = sectorCenter + (inf.slot - (inf.count - 1) / 2) * colGap;
-      // depth 越大越靠上；同层不同类错开行高避免跨类重叠
-      const y = height - marginBottom - (nd.depth - 1) * rowH - (t % 2) * rowH * 0.28;
+      // depth越大越靠上；depth1基础动作齐平在底部形成根基，其他层轻微交错防叠
+      const stagger = nd.depth === 1 ? 0 : (t % 2) * rowH * 0.18;
+      const y = height - marginBottom - (nd.depth - 1) * rowH - stagger;
       pos[n] = { x, y, node: nd, slot: inf.slot, count: inf.count, r: nodeR };
     });
     // 3. 轻排斥：消除跨类边界的少量重叠（迭代3次）
@@ -209,7 +208,7 @@ const WenKeleStreetTree = {
       pos[n].x = Math.max(nodeR + 2, Math.min(width - nodeR - 2, pos[n].x));
       pos[n].y = Math.max(nodeR + 2, Math.min(height - nodeR - 2, pos[n].y));
     });
-    return { nodes, pos, root: ROOT, maxDepth, trunks, width, height, nodeR };
+    return { nodes, pos, root: null, maxDepth, trunks, width, height, nodeR };
   },
 
   // 校验完整性

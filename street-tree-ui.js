@@ -104,16 +104,15 @@ const WenKeleStreetTreeUI = {
 
   _render() {
     if (!this._viewport || !this._layout) return;
-    const { nodes, pos, root } = this._layout;
+    const { nodes, pos } = this._layout;
     const R = this._layout.nodeR || 13;
     let html = '';
-    // 连线先画：depth1节点连共享根；其余连 parent。主线粗实线/侧枝细虚线
+    // 连线先画：depth1基础动作自身是根(不连线)；其余连 parent。主线粗实线/侧枝细虚线
     Object.keys(pos).forEach(n => {
-      if (n === root) return;
       const p = pos[n];
-      const parentName = (p.node.parent && pos[p.node.parent]) ? p.node.parent : root;
+      const parentName = p.node.parent;
+      if (!parentName || !pos[parentName]) return; // 基础动作无父=主干起点
       const par = pos[parentName];
-      if (!par) return;
       const isTrunk = p.node.branch === 'trunk';
       const color = isTrunk ? '#1D9E75' : '#B4B2A9';
       const dash = isTrunk ? '' : 'stroke-dasharray="4 4"';
@@ -121,23 +120,15 @@ const WenKeleStreetTreeUI = {
         d="M ${par.x} ${par.y} L ${p.x} ${p.y}"
         fill="none" stroke="${color}" stroke-width="${isTrunk ? 2 : 1}" ${dash} opacity="0.7"/>`;
     });
-    // 共享根节点
-    const rp = pos[root];
-    if (rp) {
-      html += `<g class="st-tree-node st-tree-root" data-node="${root}" transform="translate(${rp.x},${rp.y})">
-        <circle r="${rp.r}" fill="#1D9E75" stroke="#0F6E56" stroke-width="2"/>
-        <text y="3" text-anchor="middle" font-size="10" fill="#ffffff" font-weight="600">根</text>
-      </g>`;
-    }
-    // 节点：半径由布局给出，圆内≤3字
+    // 节点：半径由布局给出，圆内≤3字；depth1基础动作稍大作为主干起点
     Object.keys(pos).forEach(n => {
-      if (n === root) return;
       const p = pos[n];
       const st = this._nodeStatus(n);
       const isTrunk = p.node.branch === 'trunk';
-      const r = p.r || R;
-      const fill = st === 'done' ? '#E1F5EE' : st === 'current' ? '#FAEEDA' : '#F1EFE8';
-      const stroke = st === 'done' ? '#0F6E56' : st === 'current' ? '#BA7517' : '#B4B2A9';
+      const isBase = p.node.depth === 1; // 基础动作=主干起点
+      const r = isBase ? (p.r || R) + 3 : (p.r || R);
+      const fill = isBase ? '#1D9E75' : st === 'done' ? '#E1F5EE' : st === 'current' ? '#FAEEDA' : '#F1EFE8';
+      const stroke = isBase ? '#0F6E56' : st === 'done' ? '#0F6E56' : st === 'current' ? '#BA7517' : '#B4B2A9';
       const full = p.node.cn || n.split(' ')[0];
       let label = this._showLevelNo ? String(this._levelNo[n] || '?') : this._shortLabel(full);
       if (label.length > 3) label = label.slice(0, 3); // 圆内≤3字防叠加
@@ -145,8 +136,8 @@ const WenKeleStreetTreeUI = {
       html += `<g class="st-tree-node" data-node="${n}" transform="translate(${p.x},${p.y})">
         <circle r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${st === 'current' ? 2 : 1.2}"/>
         <text y="${fs / 2.8}" text-anchor="middle" font-size="${fs}"
-              fill="${st === 'done' ? '#085041' : st === 'current' ? '#633806' : '#5F5E5A'}"
-              font-weight="${isTrunk ? 600 : 400}">${this._esc(label)}</text>
+              fill="${isBase ? '#ffffff' : st === 'done' ? '#085041' : st === 'current' ? '#633806' : '#5F5E5A'}"
+              font-weight="${isTrunk || isBase ? 600 : 400}">${this._esc(label)}</text>
       </g>`;
     });
     this._viewport.innerHTML = html;

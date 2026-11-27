@@ -54,7 +54,7 @@ console.log('=== 3. SVG树组件（缩放拖拽+连线+节点）===');
 const TUI = ctx.WenKeleStreetTreeUI;
 const lay = T.layout(2200, 1500);
 assert(Object.keys(lay.nodes).length === 114, '布局含114节点');
-assert(Object.keys(lay.pos).length === 115, '坐标含114节点+1共享根');
+assert(Object.keys(lay.pos).length === 114, '坐标含114节点(基础动作即主干，无虚拟根)');
 assert(lay.trunks.length === 6, '6条主支干');
 const trunkCount = Object.values(lay.nodes).filter(n=>n.branch==='trunk').length;
 const twigCount = Object.values(lay.nodes).filter(n=>n.branch==='twig').length;
