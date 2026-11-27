@@ -3171,3 +3171,19 @@ body {
 .st-tree-detail-steps b { font-size: 12px; }
 .st-tree-step { font-size: 11px; color: var(--text-2); padding: 4px 0; border-bottom: 1px dashed var(--border); }
 @media (max-width: 767px) { .st-tree-svg { height: 460px; } .st-tree-legend { position: static; margin: 8px; } }
+
+/* 街健树闯关化（借鉴森林冰火人选关页） */
+.st-tree-arcade-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 12px; }
+.st-tree-progress { flex: 1 1 220px; }
+.st-tree-progress b { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.st-tree-progress b i { color: var(--primary); }
+.st-tree-progress-bar { height: 7px; background: var(--surface-2); border-radius: 4px; margin-top: 7px; overflow: hidden; }
+.st-tree-progress-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 4px; transition: width 0.4s; }
+.st-tree-next { display: flex; align-items: center; gap: 8px; }
+.st-tree-next span { font-size: 11px; color: var(--text-3); }
+.st-tree-next button { background: var(--accent-light); color: var(--primary-dark); border: 1px solid var(--accent); border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600; font-family: var(--font); cursor: pointer; }
+.st-tree-next button:hover { background: var(--accent); color: #fff; }
+.st-tree-saved { font-size: 11px; color: var(--text-3); display: flex; align-items: center; gap: 5px; }
+.st-tree-saved i { color: var(--primary); }
+.st-tree-controls [data-levelno="toggle"] { width: auto; padding: 0 10px; font-size: 11px; }
+.st-tree-controls [data-levelno="toggle"].active { background: var(--primary); color: #fff; border-color: var(--primary); }

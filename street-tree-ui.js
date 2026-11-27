@@ -13,6 +13,7 @@ const WenKeleStreetTreeUI = {
   scale: 1, tx: 0, ty: 0,
   dragging: false, lastX: 0, lastY: 0,
   _svg: null, _viewport: null,
+  _showLevelNo: false, // 关卡编号开关（冰火人 level numbers）；默认显示动作名
 
   mount(root, onNodeClick) {
     if (!root || typeof WenKeleStreetTree === 'undefined') return;
@@ -23,7 +24,22 @@ const WenKeleStreetTreeUI = {
     this.tx = 0; this.ty = 0;
     const layout = WenKeleStreetTree.layout(this.W, this.H);
     this._layout = layout;
+    // 关卡编号：按树遍历顺序（根→上，主线优先）给114动作编号
+    this._levelNo = this._assignLevels(layout.nodes);
+    const doneCount = this._doneCount();
+    const next = this._nextChallenge();
     root.innerHTML = `
+      <div class="st-tree-arcade-bar" id="stTreeArcadeBar">
+        <div class="st-tree-progress">
+          <b><i class="fas fa-gamepad"></i> 闯关进度 ${doneCount}/${layout ? Object.keys(layout.nodes).length : 114}</b>
+          <div class="st-tree-progress-bar"><i style="width:${Math.round(doneCount / Object.keys(layout.nodes).length * 100)}%"></i></div>
+        </div>
+        <div class="st-tree-next">
+          <span>下一个可挑战</span>
+          <button type="button" id="stTreeNextBtn">${next ? this._esc(next.cn || next.name.split(' ')[0]) : '全部完成'}</button>
+        </div>
+        <span class="st-tree-saved"><i class="fas fa-cloud-check"></i> 进度已自动保存</span>
+      </div>
       <div class="st-tree-wrap" id="stTreeWrap">
         <svg class="st-tree-svg" id="stTreeSvg" viewBox="0 0 ${this.W} ${this.H}"
              preserveAspectRatio="xMidYMid meet" role="img"
@@ -34,6 +50,7 @@ const WenKeleStreetTreeUI = {
           <button type="button" data-zoom="in" aria-label="放大">＋</button>
           <button type="button" data-zoom="out" aria-label="缩小">－</button>
           <button type="button" data-zoom="fit" aria-label="复位">全景</button>
+          <button type="button" data-levelno="toggle" id="stTreeNoBtn" aria-label="切换关卡编号" title="切换关卡编号">第N关</button>
           <span class="st-tree-zoom" id="stTreeZoom">${Math.round(this.scale * 100)}%</span>
         </div>
         <div class="st-tree-legend">
@@ -49,6 +66,39 @@ const WenKeleStreetTreeUI = {
     this._viewport = root.querySelector('#stTreeViewport');
     this._render();
     this._bind(root);
+  },
+
+  // 关卡编号：按 depth 从低到高、主线优先遍历（根=第1关，冠=第114关）
+  _assignLevels(nodes) {
+    const names = Object.keys(nodes);
+    names.sort((a, b) => {
+      const A = nodes[a], B = nodes[b];
+      if (A.depth !== B.depth) return A.depth - B.depth;
+      if (A.branch !== B.branch) return A.branch === 'trunk' ? -1 : 1;
+      return 0;
+    });
+    const map = {};
+    names.forEach((n, i) => { map[n] = i + 1; });
+    return map;
+  },
+
+  _doneCount() {
+    if (typeof WenKeleStreet === 'undefined') return 0;
+    return WenKeleStreet.getUnlockedCount();
+  },
+
+  // 下一个可挑战：状态为 current 的第一个节点（优先主线）
+  _nextChallenge() {
+    if (!this._layout) return null;
+    const names = Object.keys(this._layout.nodes);
+    const current = names.filter(n => this._nodeStatus(n) === 'current');
+    if (!current.length) return null;
+    current.sort((a, b) => {
+      const A = this._layout.nodes[a], B = this._layout.nodes[b];
+      if (A.branch !== B.branch) return A.branch === 'trunk' ? -1 : 1;
+      return A.depth - B.depth;
+    });
+    return this._layout.nodes[current[0]];
   },
 
   _render() {
@@ -75,17 +125,31 @@ const WenKeleStreetTreeUI = {
       const w = isTrunk ? 150 : 108, h = isTrunk ? 40 : 30;
       const fill = st === 'done' ? '#E1F5EE' : st === 'current' ? '#FAEEDA' : '#F1EFE8';
       const stroke = st === 'done' ? '#0F6E56' : st === 'current' ? '#BA7517' : '#B4B2A9';
-      const label = p.node.cn || n.split(' ')[0];
+      const label = this._showLevelNo
+        ? '第' + (this._levelNo[n] || '?') + '关'
+        : (p.node.cn || n.split(' ')[0]);
+      // 冰火人式成绩：已解锁节点显示达标成绩角标
+      const grade = st === 'done' ? this._gradeOf(n) : '';
       html += `<g class="st-tree-node" data-node="${n}" transform="translate(${p.x - w/2},${p.y - h/2})">
         <rect width="${w}" height="${h}" rx="${isTrunk ? 8 : 6}" fill="${fill}" stroke="${stroke}"
               stroke-width="${st === 'current' ? 2 : 1}"/>
-        <text x="${w/2}" y="${h/2 + 4}" text-anchor="middle" font-size="${isTrunk ? 15 : 12}"
+        <text x="${w/2}" y="${h/2 + (grade ? -2 : 4)}" text-anchor="middle" font-size="${isTrunk ? 15 : 12}"
               fill="${st === 'done' ? '#085041' : st === 'current' ? '#633806' : '#5F5E5A'}"
               font-weight="${isTrunk ? 600 : 400}">${this._esc(label)}</text>
+        ${grade ? `<text x="${w/2}" y="${h - 5}" text-anchor="middle" font-size="9" fill="#0F6E56">${this._esc(grade)}</text>` : ''}
       </g>`;
     });
     this._viewport.innerHTML = html;
     this._applyTransform();
+  },
+
+  // 通关成绩：从动作达标标准派生（次数类3×8 / 静态10-15秒）
+  _gradeOf(name) {
+    const D = (typeof WenKeleStreetData !== 'undefined') ? WenKeleStreetData : null;
+    if (!D) return '';
+    const a = D.ALL.find(x => x.n === name);
+    if (!a) return '';
+    return a.kind && a.kind.includes('静态') ? '保持10-15秒达标' : '3组×8达标';
   },
 
   _nodeStatus(name) {
@@ -156,12 +220,29 @@ const WenKeleStreetTreeUI = {
     const stop = () => { this.dragging = false; };
     svg.addEventListener('pointerup', stop);
     svg.addEventListener('pointercancel', stop);
-    // 控件
+    // 缩放控件
     root.querySelector('.st-tree-controls').addEventListener('click', (e) => {
+      const nb = e.target.closest('[data-levelno]');
+      if (nb) {
+        this._showLevelNo = !this._showLevelNo;
+        nb.textContent = this._showLevelNo ? '显示名称' : '第N关';
+        nb.classList.toggle('active', this._showLevelNo);
+        this._render();
+        return;
+      }
       const b = e.target.closest('[data-zoom]');
       if (!b) return;
       if (b.dataset.zoom === 'fit') this.fit();
       else this._zoom(b.dataset.zoom === 'in' ? 1.25 : 0.8);
+    });
+    // 继续闯关：跳到下一个可挑战节点
+    const nextBtn = root.querySelector('#stTreeNextBtn');
+    if (nextBtn) nextBtn.addEventListener('click', () => {
+      const next = this._nextChallenge();
+      if (!next) return;
+      const g = this._viewport && this._viewport.querySelector('[data-node="' + next.name + '"]');
+      if (g && this._onNodeClick) this._onNodeClick(next.name);
+      if (showToast) showToast('下一个可挑战：' + (next.cn || next.name.split(' ')[0]));
     });
     // 节点点击（拖拽时不触发）
     svg.addEventListener('click', (e) => {
