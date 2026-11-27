@@ -60,9 +60,8 @@ const trunkCount = Object.values(lay.nodes).filter(n=>n.branch==='trunk').length
 const twigCount = Object.values(lay.nodes).filter(n=>n.branch==='twig').length;
 assert(trunkCount > 40 && twigCount > 60, `主线${trunkCount}+侧枝${twigCount}`);
 // 根在下：depth1的y最大
-const roots = Object.keys(lay.pos).filter(n=>lay.nodes[n]&&lay.nodes[n].depth===1);
-const tops = Object.keys(lay.pos).filter(n=>lay.nodes[n]&&lay.nodes[n].depth===lay.maxDepth);
-assert(roots.every(n=>lay.pos[n].y > lay.pos[tops[0]].y), '根在下冠在上');
+const bases = Object.keys(lay.pos).filter(n=>lay.pos[n].isBase);
+assert(bases.length === 6 && bases.every(n=>lay.pos[n].x === lay.pos[bases[0]].x), '基础动作竖排中轴');
 assert(typeof TUI.mount === 'function' && typeof TUI._zoom === 'function', '缩放方法');
 assert(typeof TUI.fit === 'function', '全景复位');
 assert(fs.readFileSync('street-tree-ui.js','utf8').includes('pointermove'), '拖拽实现');

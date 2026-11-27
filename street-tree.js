@@ -163,28 +163,52 @@ const WenKeleStreetTree = {
       info[n] = { slot: i, count: cells[k].length };
     }));
 
-    // 2. 网格区域：六类横向均分，每类内节点按 slot 横向排、depth 决定行
-    const marginX = 20, marginTop = 30, marginBottom = 46;
-    const sectorW = (width - marginX * 2) / trunks.length;
-    const rowH = (height - marginTop - marginBottom) / Math.max(1, maxDepth);
-    // 节点半径：受格宽和行高约束，保证不重叠
-    const nodeR = Math.max(9, Math.min(15, Math.floor(Math.min(sectorW / 5, rowH / 2.2))));
-    const colGap = Math.max(nodeR * 2 + 6, Math.floor(sectorW / 3.2));
+    // 2. 竖直树干布局：基础动作(depth1)沿中轴竖排成树干；其余按类向左右发散
+    const nodeR = 14;
+    const cx = width / 2;
+    const trunkTop = 150, trunkBottom = height - 50;
+    const baseCount = trunks.length;
+    const baseGap = (trunkBottom - trunkTop) / Math.max(1, baseCount - 1);
+
+    // 基础动作：中轴竖排（第1个在最底=起点，纯发光无文字）
+    const baseNames = {}; // trunk → 基础动作名
+    trunks.forEach((tr, i) => {
+      const bn = names.find(n => nodes[n].trunk === tr && nodes[n].depth === 1
+        && (!nodes[n].parent || !nodes[nodes[n].parent]));
+      if (bn) baseNames[tr] = bn;
+    });
+    // 若某类没有"无父"的depth1节点，取该类depth1第一个
+    trunks.forEach(tr => {
+      if (!baseNames[tr]) baseNames[tr] = names.find(n => nodes[n].trunk === tr && nodes[n].depth === 1);
+    });
 
     const pos = {};
+    // 树干：基础动作竖排，从底(第1类)到顶(第6类)
+    trunks.forEach((tr, i) => {
+      const bn = baseNames[tr];
+      if (!bn) return;
+      pos[bn] = { x: cx, y: trunkBottom - i * baseGap, node: nodes[bn], r: nodeR + 3, isBase: true, trunkIndex: i };
+    });
+
+    // 发散：非基础动作，从对应基础动作向左右展开
+    // 偶数类向左，奇数类向右；横向距离随 depth 增大，纵向在同层错开
+    const sideW = Math.min(cx - 90, width * 0.42);
     names.forEach(n => {
+      if (pos[n]) return; // 已是基础动作
       const nd = nodes[n];
       const ti = trunks.indexOf(nd.trunk);
       const t = ti < 0 ? trunks.length - 1 : ti;
+      const bn = baseNames[nd.trunk];
+      const by = bn && pos[bn] ? pos[bn].y : trunkBottom;
+      const side = (t % 2 === 0) ? -1 : 1; // 左/右
       const inf = info[n] || { slot: 0, count: 1 };
-      // 类扇区中心 + slot 居中外扩
-      const sectorCenter = marginX + sectorW * (t + 0.5);
-      // 同层节点以扇区中心为轴左右铺开
-      const x = sectorCenter + (inf.slot - (inf.count - 1) / 2) * colGap;
-      // depth越大越靠上；depth1基础动作齐平在底部形成根基，其他层轻微交错防叠
-      const stagger = nd.depth === 1 ? 0 : (t % 2) * rowH * 0.18;
-      const y = height - marginBottom - (nd.depth - 1) * rowH - stagger;
-      pos[n] = { x, y, node: nd, slot: inf.slot, count: inf.count, r: nodeR };
+      // 横向：depth越深越远；同层slot再错开
+      const depthStep = sideW / Math.max(1, maxDepth);
+      const spread = depthStep * Math.max(1, nd.depth - 1);
+      const x = cx + side * (60 + spread) + (inf.slot - (inf.count - 1) / 2) * (nodeR * 2 + 6) * side;
+      // 纵向：以基础动作y为基准，同层按slot上下错开
+      const y = by - (nd.depth - 1) * 16 - (inf.slot - (inf.count - 1) / 2) * (nodeR * 2 + 8);
+      pos[n] = { x, y, node: nd, r: nodeR, slot: inf.slot, count: inf.count, trunkIndex: t };
     });
     // 3. 轻排斥：消除跨类边界的少量重叠（迭代3次）
     for (let pass = 0; pass < 8; pass++) {

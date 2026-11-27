@@ -3199,3 +3199,23 @@ body {
 .st-tip-eta i { margin-right: 5px; }
 .st-tip-src { font-size: 10px; color: var(--text-3); line-height: 1.4; }
 .st-tree-edge { transition: stroke-width 0.15s; }
+
+/* 竖直树干树特效：起点呼吸 / 连线流光 / 拖拽缓动 */
+@keyframes stPulse {
+  0% { r: 24; opacity: 0.7; stroke-width: 2; }
+  70% { r: 38; opacity: 0; stroke-width: 0.5; }
+  100% { r: 38; opacity: 0; stroke-width: 0.5; }
+}
+.st-start-pulse { animation: stPulse 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.st-tree-start > circle:nth-of-type(2) { filter: drop-shadow(0 0 12px rgba(16,185,129,0.9)); }
+@keyframes stFlow {
+  to { stroke-dashoffset: -40; }
+}
+.st-tree-edge { stroke-dasharray: 4 4; animation: stFlow 2.5s linear infinite; }
+.st-tree-edge[stroke-dasharray=""] { animation: none; }
+.st-tree-trunk { filter: drop-shadow(0 0 4px rgba(16,185,129,0.5)); }
+#stTreeViewport { transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .st-start-pulse, .st-tree-edge { animation: none !important; }
+  #stTreeViewport { transition: none; }
+}

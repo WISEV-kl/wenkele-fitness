@@ -20,7 +20,7 @@ const WenKeleStreetTreeUI = {
     this._onNodeClick = onNodeClick || null;
     // 默认全景：让逻辑画布适配容器宽度
     const cw = root.clientWidth || 900;
-    this.scale = Math.min(1, (cw - 20) / this.W);
+    this.scale = 1; // 哥：开始固定能看清字体的大小（1.0倍），全景按钮才缩到全貌
     this.tx = 0; this.ty = 0;
     const layout = WenKeleStreetTree.layout(this.W, this.H);
     this._layout = layout;
@@ -107,17 +107,26 @@ const WenKeleStreetTreeUI = {
     const { nodes, pos } = this._layout;
     const R = this._layout.nodeR || 13;
     let html = '';
-    // 连线先画：depth1基础动作自身是根(不连线)；其余连 parent。主线粗实线/侧枝细虚线
+    // 树干连线：基础动作沿中轴竖着连起来（粗绿线）
+    const bases = Object.keys(pos).filter(n => pos[n].isBase).sort((a, b) => pos[b].y - pos[a].y);
+    for (let i = 0; i < bases.length - 1; i++) {
+      const a = pos[bases[i]], b = pos[bases[i + 1]];
+      html += `<path class="st-tree-trunk" d="M ${a.x} ${a.y} L ${b.x} ${b.y}"
+        fill="none" stroke="#1D9E75" stroke-width="6" stroke-linecap="round" opacity="0.85"/>`;
+    }
+    // 枝系连线：其余连 parent（主线粗实线/侧枝细虚线）
     Object.keys(pos).forEach(n => {
       const p = pos[n];
+      if (p.isBase) return;
       const parentName = p.node.parent;
-      if (!parentName || !pos[parentName]) return; // 基础动作无父=主干起点
+      if (!parentName || !pos[parentName]) return;
       const par = pos[parentName];
       const isTrunk = p.node.branch === 'trunk';
       const color = isTrunk ? '#1D9E75' : '#B4B2A9';
       const dash = isTrunk ? '' : 'stroke-dasharray="4 4"';
+      const midX = (par.x + p.x) / 2;
       html += `<path class="st-tree-edge" data-from="${parentName}" data-to="${n}"
-        d="M ${par.x} ${par.y} L ${p.x} ${p.y}"
+        d="M ${par.x} ${par.y} C ${midX} ${par.y}, ${midX} ${p.y}, ${p.x} ${p.y}"
         fill="none" stroke="${color}" stroke-width="${isTrunk ? 2 : 1}" ${dash} opacity="0.7"/>`;
     });
     // 节点：半径由布局给出，圆内≤3字；depth1基础动作稍大作为主干起点
@@ -125,19 +134,21 @@ const WenKeleStreetTreeUI = {
       const p = pos[n];
       const st = this._nodeStatus(n);
       const isTrunk = p.node.branch === 'trunk';
-      const isBase = p.node.depth === 1; // 基础动作=主干起点
-      const r = isBase ? (p.r || R) + 3 : (p.r || R);
+      const isBase = !!p.isBase; // 基础动作=树干节点
+      const isStart = isBase && bases.length && n === bases[0]; // 最底=起点(纯发光无字)
+      const r = isStart ? (p.r || R) + 6 : isBase ? (p.r || R) + 2 : (p.r || R);
       const fill = isBase ? '#1D9E75' : st === 'done' ? '#E1F5EE' : st === 'current' ? '#FAEEDA' : '#F1EFE8';
       const stroke = isBase ? '#0F6E56' : st === 'done' ? '#0F6E56' : st === 'current' ? '#BA7517' : '#B4B2A9';
       const full = p.node.cn || n.split(' ')[0];
       let label = this._showLevelNo ? String(this._levelNo[n] || '?') : this._shortLabel(full);
       if (label.length > 3) label = label.slice(0, 3); // 圆内≤3字防叠加
       const fs = label.length >= 3 ? 8 : 10;
-      html += `<g class="st-tree-node" data-node="${n}" transform="translate(${p.x},${p.y})">
+      html += `<g class="st-tree-node${isStart ? ' st-tree-start' : ''}" data-node="${n}" transform="translate(${p.x},${p.y})">
+        ${isStart ? `<circle class="st-start-pulse" r="${r + 8}" fill="none" stroke="#1D9E75" stroke-width="2"/>` : ''}
         <circle r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${st === 'current' ? 2 : 1.2}"/>
-        <text y="${fs / 2.8}" text-anchor="middle" font-size="${fs}"
+        ${isStart ? `<text y="${fs / 2.8}" text-anchor="middle" font-size="${fs}" fill="#ffffff" font-weight="700">▶</text>` : `<text y="${fs / 2.8}" text-anchor="middle" font-size="${fs}"
               fill="${isBase ? '#ffffff' : st === 'done' ? '#085041' : st === 'current' ? '#633806' : '#5F5E5A'}"
-              font-weight="${isTrunk || isBase ? 600 : 400}">${this._esc(label)}</text>
+              font-weight="${isTrunk || isBase ? 600 : 400}">${this._esc(label)}</text>`}
       </g>`;
     });
     this._viewport.innerHTML = html;
@@ -323,7 +334,7 @@ const WenKeleStreetTreeUI = {
 
   fit() {
     const cw = (this._svg && this._svg.clientWidth) || 900;
-    this.scale = Math.min(1, (cw - 20) / this.W);
+    this.scale = Math.min(1, (cw - 20) / this.W); // 全景：缩到全貌
     this.tx = 0; this.ty = 0;
     this._applyTransform();
   },

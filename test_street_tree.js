@@ -42,12 +42,13 @@ assert(T.TWIGS['单臂引体'] === '打字机引体', '单臂引体挂打字机'
 
 console.log('=== 4. 从下到上布局 ===');
 const lay = T.layout(2200, 1500);
-const roots = Object.keys(lay.pos).filter(n => lay.nodes[n] && lay.nodes[n].depth === 1);
-const tops = Object.keys(lay.pos).filter(n => lay.nodes[n] && lay.nodes[n].depth === lay.maxDepth);
-assert(roots.length > 0 && tops.length > 0, '有根有冠');
-const avgRootY = roots.reduce((s,n) => s + lay.pos[n].y, 0) / roots.length;
-const avgTopY = tops.reduce((s,n) => s + lay.pos[n].y, 0) / tops.length;
-assert(avgRootY > avgTopY, `根y(${Math.round(avgRootY)}) > 冠y(${Math.round(avgTopY)})：根在下`);
+const bases = Object.keys(lay.pos).filter(n => lay.pos[n].isBase);
+assert(bases.length === 6, `6个基础动作竖成树干（${bases.length}）`);
+const baseXs = bases.map(n => lay.pos[n].x);
+assert(Math.max(...baseXs) - Math.min(...baseXs) < 2, '基础动作竖排中轴（x相同）');
+const baseYs = bases.map(n => lay.pos[n].y).sort((a,b)=>b-a);
+assert(baseYs[0] > baseYs[baseYs.length-1], '树干从底到顶');
+assert(lay.pos[bases[0]].isBase && lay.pos[bases[0]].r > lay.nodeR, '起点基础动作更大');
 assert(lay.maxDepth >= 10, `树高${lay.maxDepth}层`);
 assert(lay.nodeR >= 9 && lay.nodeR <= 15, `节点半径${lay.nodeR}受控`);
 
