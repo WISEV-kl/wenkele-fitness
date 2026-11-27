@@ -124,6 +124,50 @@ const WenKeleStreetAdaptive = {
     return `因为${causeMap[rule.key] || rule.when}，本次${rule.action}（依据：${rule.src}）`;
   },
 
+  // ---- 整套训练课生成（哥要求：每天一整套，含组数/次数/休息/顺序）----
+  // 数据来自 evidence/EVIDENCE.md：ACSM 2026(A1) 每动作2-3组、每肌群每周≥10组；
+  // 次数类 3×8、静态 10-15秒(methodology §4)；新手8-12次/组、组间60-90秒(D1/D2)
+  SESSION: {
+    warmup: { name: '热身（手腕绕环/肩绕环/髋打开/踝摆动）', dose: '5 分钟', src: 'Fitness Guides' },
+    mainSets: 3, mainReps: '8–12', mainRest: '60–90 秒',
+    holdSec: '10–15 秒', coreSets: 3, accessorySets: 2,
+    src: 'ACSM 2026(A1) / 全民健身指南(D2) / methodology §4',
+    note: '群体的安全默认值；按个人状态与恢复调整，不酸≠恢复完成'
+  },
+
+  // 把一个训练日的动作编排成完整一整套
+  // acts: [{n,cat,key,kind}] → { blocks:[{phase,name,dose,rest}], totalActions, duration }
+  buildSession(acts, opts) {
+    const o = opts || {};
+    const cfg = this.SESSION;
+    const list = acts || [];
+    const blocks = [{ phase: '热身', name: cfg.warmup.name, dose: cfg.warmup.dose, rest: '—' }];
+    // 排序：主项(push/pull) → 辅助 → 核心/腿 → 收操
+    const main = list.filter(a => a.cat === 'push' || a.cat === 'pull');
+    const other = list.filter(a => a.cat !== 'push' && a.cat !== 'pull');
+    const order = main.concat(other);
+    order.forEach((a, i) => {
+      const isHold = a.kind && a.kind.includes('静态');
+      const isCore = a.cat === 'core';
+      const phase = i < main.length ? '主项' : (isCore ? '核心' : '辅助');
+      const sets = isCore ? cfg.coreSets : (i >= main.length ? cfg.accessorySets : cfg.mainSets);
+      blocks.push({
+        phase,
+        name: a.n,
+        dose: isHold ? `${sets} 组 × ${cfg.holdSec}` : `${sets} 组 × ${cfg.mainReps} 次`,
+        rest: cfg.mainRest
+      });
+    });
+    blocks.push({ phase: '收操', name: '静态拉伸 + 泡沫轴（无痛范围）', dose: '5 分钟', rest: '—' });
+    return {
+      blocks,
+      totalActions: order.length,
+      duration: `约 ${Math.max(20, Math.min(60, 15 + order.length * 7))} 分钟`,
+      note: cfg.note,
+      src: cfg.src
+    };
+  },
+
   // ---- 排期：按恢复窗口把动作分到不冲突的训练日 ----
   // 返回 { days: [{day, actions, reasons}], deloadWeek }
   schedule(actions, opts) {

@@ -47,8 +47,8 @@ assert(app.includes('街健进阶数据'), '导入提示含街健');
 console.log('=== F6 真实训练计划 ===');
 assert(!ui.includes('ALL.slice(0, 12)'), '不再固定前12');
 assert(ui.includes('state.unlocked'), '候选来自已解锁');
-assert(ui.includes("x.lv === 'E'"), '无解锁给E级起步');
-assert(ui.includes('candidates.slice(0, 12)'), '候选上限12');
+assert(ui.includes("['E','D'].includes(x.lv)"), '无解锁给E/D级起步动作');
+assert(ui.includes("pick('push'") && ui.includes("pick('legs'"), '按训练日类型成套取动作');
 
 console.log('=== F7 街健自练打卡闭环 ===');
 assert(sw.includes('getPractice') && sw.includes('logPractice'), '自练记录存取');

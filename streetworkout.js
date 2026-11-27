@@ -152,6 +152,27 @@ const WenKeleStreet = {
     return step === undefined ? list.length > 0 : list.includes(step);
   },
 
+  // 阶梯节点状态（路径树用）：done=已解锁 / current=当前可挑战 / locked=需先完成前一阶
+  // 规则：第0阶看前置指标；第i阶需第i-1阶已解锁（前面是后面的铺垫）
+  stepStatus(key, step, metrics) {
+    const unlocked = this.getUnlocked(key);
+    if (unlocked.includes(step)) return 'done';
+    if (step === 0) {
+      const pre = this.meetsPrereq(key, metrics || this.getBaseline());
+      return pre.ok ? 'current' : 'locked';
+    }
+    return unlocked.includes(step - 1) ? 'current' : 'locked';
+  },
+
+  // 解锁下一阶需要完成的前一阶标准文案（路径树节点显示"铺垫"关系）
+  prereqText(key, step) {
+    if (step === 0) {
+      const pre = this.meetsPrereq(key, this.getBaseline());
+      return pre.ok ? '起点：满足前置即可开始' : `起点前置：${pre.need}（${pre.src}）`;
+    }
+    return `需先标准完成第 ${step} 阶，才能解锁本阶`;
+  },
+
   // 解锁某技能的第 step 阶（幂等）；返回是否新解锁
   unlock(key, step) {
     const st = this._read();

@@ -246,6 +246,16 @@ const WenKeleStreetData = {
     }
   },
 
+  // 解锁时间预估（来自 Calitracker / Gymnase Tips 调研，群体估计非个人预测）
+  // ⚠️ 个体差异大（体重/杠杆/训练史/恢复），来源见 evidence/EVIDENCE.md 使用规则
+  TIMELINE: {
+    'front-lever': { fromStart: '6–18 个月', perStep: '约 4–10 周/阶', src: 'Calitracker / Gymnase Tips', note: '需 10+ 引体打底；从达标前置起算' },
+    planche: { fromStart: '18 个月–4 年', perStep: '约 8–20 周/阶', src: 'Calitracker / Calisthenics eXperience', note: '团身→高级团身是最大坎；腕部准备 2–4 周' },
+    'muscle-up': { fromStart: '3–9 个月', perStep: '约 3–6 周/阶', src: 'Calitracker / Gymnase Tips', note: '需 10 引体 + 8 臂屈伸；过渡阶段失败率高' },
+    'human-flag': { fromStart: '2–6 个月', perStep: '约 3–6 周/阶', src: '北京极限运动协会 / 教练共识', note: '力量门槛最低、技巧性最高；两侧都要练' },
+    'one-arm-pullup': { fromStart: '1–2 年', perStep: '约 8–16 周/阶', src: '赛普健身 / 教练共识', note: '需 20 引体打底；体重影响极大' }
+  },
+
   // 通用 6 段指导模板（非核心技能动作用，结构来自 methodology.md）
   guideTemplate(name, level, cat) {
     const lvName = { E: '起步', D: '基础', C: '稳固', B: '初技', A: '进阶', S: '传说' }[level] || level;

@@ -63,24 +63,102 @@ const WenKeleStreetUI = {
       : this._planHTML();
   },
 
-  // ---- 技能树：E-S 六级分组 ----
+  // ---- 技能树：5 条从基础到神技的进阶路径（真正的树，非分级罗列）----
   _treeHTML() {
     if (typeof WenKeleStreetData === 'undefined') return '<p class="st-empty">数据未加载</p>';
     const D = WenKeleStreetData;
-    return D.LEVELS.map(lv => {
-      const acts = D.ALL.filter(a => a.lv === lv.key);
-      const gods = acts.filter(a => this._isGod(a));
-      return `
-        <section class="st-level st-lv-${lv.key}">
-          <div class="st-level-head">
-            <span class="st-level-badge">${lv.key}</span>
-            <div><h3>${lv.name}</h3><p>${lv.desc} · ${acts.length} 个动作</p></div>
+    const skills = this._pathOrder();
+    return `
+      <div class="st-path-intro">
+        <h3><i class="fas fa-route"></i> 五条进阶路径</h3>
+        <p>每条路径从最基础的铺垫动作开始，逐阶向上。标准完成前一阶 → 解锁下一阶。
+        解锁时间为群体估计，个体差异大（体重/杠杆/训练史）。</p>
+      </div>
+      <div class="st-paths">${skills.map(k => this._pathHTML(k)).join('')}</div>
+      <details class="st-library">
+        <summary><i class="fas fa-list"></i> 全部 ${D.ALL.length} 个动作库（按难度分级索引）</summary>
+        <div>${D.LEVELS.map(lv => {
+          const acts = D.ALL.filter(a => a.lv === lv.key);
+          return `<section class="st-level st-lv-${lv.key}">
+            <div class="st-level-head"><span class="st-level-badge">${lv.key}</span>
+              <div><h3>${lv.name}</h3><p>${lv.desc} · ${acts.length} 个动作</p></div></div>
+            <div class="st-acts">${acts.map(a => this._actHTML(a)).join('')}</div></section>`;
+        }).join('')}</div>
+      </details>`;
+  },
+
+  // 路径顺序：从易到难（Calitracker 难度序）
+  _pathOrder() {
+    return ['muscle-up','human-flag','front-lever','one-arm-pullup','planche'];
+  },
+
+  _pathHTML(key) {
+    const D = WenKeleStreetData, S = WenKeleStreet;
+    const skill = D.SKILLS[key], tl = D.TIMELINE[key] || {};
+    if (!skill) return '';
+    const done = S ? S.getUnlocked(key).length : 0;
+    const total = skill.steps.length;
+    const pct = Math.round(done / total * 100);
+    return `
+      <section class="st-path st-path-${key}">
+        <div class="st-path-head">
+          <div class="st-path-title">
+            <span class="st-path-icon"><i class="fas ${this._pathIcon(key)}"></i></span>
+            <div><h3>${skill.name}</h3><p>${total} 阶进阶 · ${skill.level} 级${skill.god ? ' · 五大神技' : ''}</p></div>
           </div>
-          <div class="st-acts">
-            ${acts.map(a => this._actHTML(a)).join('')}
+          <div class="st-path-progress"><span>已解锁 ${done}/${total}</span>
+            <div class="st-path-bar"><i style="width:${pct}%"></i></div></div>
+        </div>
+        <div class="st-path-meta">
+          <span><i class="fas fa-clock"></i> 全程约 ${tl.fromStart || '因人而异'}</span>
+          <span><i class="fas fa-hourglass-half"></i> 每阶约 ${tl.perStep || '视个人'}</span>
+        </div>
+        <p class="st-path-note">${tl.note || ''} · 来源：${tl.src || '群体估计'}（个体差异大）</p>
+        <ol class="st-tree">
+          ${skill.steps.map((s, i) => this._treeNodeHTML(key, skill, s, i, tl)).join('')}
+        </ol>
+      </section>`;
+  },
+
+  _pathIcon(key) {
+    return { 'front-lever':'fa-person-diving', planche:'fa-person-walking-arrow-right',
+      'muscle-up':'fa-arrow-up-right-from-square', 'human-flag':'fa-flag',
+      'one-arm-pullup':'fa-hand-grab' }[key] || 'fa-dumbbell';
+  },
+
+  _treeNodeHTML(key, skill, step, i, tl) {
+    const S = WenKeleStreet;
+    const st = S ? S.stepStatus(key, i, this._metrics) : 'locked';
+    const preText = S ? S.prereqText(key, i) : '';
+    const isOpen = this._open === key + ':' + i;
+    const label = st === 'done' ? '已解锁' : st === 'current' ? '当前可挑战' : '待铺垫';
+    const guide = skill.guide || {};
+    return `
+      <li class="st-node st-node-${st}">
+        <div class="st-node-main" data-st-node="${key}:${i}">
+          <span class="st-node-badge">${st === 'done' ? '<i class="fas fa-check"></i>' : i + 1}</span>
+          <div class="st-node-info">
+            <b>第 ${i + 1} 阶 · ${step.n}</b>
+            <span class="st-node-std">达标：${step.std}</span>
+            <span class="st-node-preline">${i === 0 ? '起点 · 打基础' : '铺垫：先标准完成第 ' + i + ' 阶'}</span>
           </div>
-        </section>`;
-    }).join('');
+          <span class="st-node-status">${label}</span>
+          <i class="fas fa-chevron-down st-chev"></i>
+        </div>
+        ${isOpen ? `<div class="st-node-detail">
+          <div class="st-node-pre"><i class="fas fa-link"></i> ${preText}</div>
+          <div class="st-node-tip"><i class="fas fa-lightbulb"></i> ${step.tip}</div>
+          ${[['准备',guide.prep],['起始',guide.start],['过程',guide.motion],['呼吸',guide.breath],
+             ['常见错误',guide.errors],['达标',guide.unlock]]
+            .filter(([l,t]) => t).map(([l,t]) => `<div class="st-guide-row"><b>${l}</b><span>${t}</span></div>`).join('')}
+          ${st === 'current' ? `<div class="st-node-actions">
+            <button type="button" class="st-practice-btn" data-st-practice="${key}" data-step="${i}">记录练习</button>
+            <button type="button" class="st-unlock-btn" data-st-unlock="${key}" data-step="${i}">标记达标</button>
+          </div>` : ''}
+          <div class="st-practice-form" id="stPracticeForm" hidden></div>
+          <div class="st-node-time"><i class="fas fa-info-circle"></i> 本阶预计 ${tl.perStep || '视个人'}（群体估计，个体差异大）</div>
+        </div>` : ''}
+      </li>`;
   },
 
   _isGod(act) {
@@ -227,15 +305,22 @@ const WenKeleStreetUI = {
       });
     }
     if (!candidates.length) {
-      // 起步推荐：每个大类的 E 级基础动作（不是固定前12个）
-      const cats = ['push','pull','core','legs','balance'];
-      candidates = cats.map(c => {
-        const a = WenKeleStreetData.ALL.find(x => x.cat === c && x.lv === 'E');
-        return a ? { n: a.n, cat: a.cat, key: this._keyOf(a) } : null;
-      }).filter(Boolean);
+      // 无解锁：按训练日类型各取一套 E/D 级基础动作（每天 4-6 个，完整一整套）
+      const D = WenKeleStreetData;
+      const pick = (cat, n) => D.ALL.filter(x => x.cat === cat && ['E','D'].includes(x.lv))
+        .slice(0, n).map(x => ({ n: x.n, cat: x.cat, key: this._keyOf(x), kind: x.kind }));
+      candidates = [].concat(
+        pick('push', 3), pick('pull', 3), pick('core', 3), pick('legs', 3), pick('balance', 2)
+      );
     }
-    candidates = candidates.slice(0, 12);
-    const sch = A.schedule(candidates, { days: 3, deloadWeek: 8 });
+    // 每个训练日直接由完整动作集编排（不再按肌群切成每天1-2个）
+    const sessions = [
+      { day: 1, name: '推 + 核心日', acts: candidates.filter(a => a.cat === 'push' || a.cat === 'core') },
+      { day: 2, name: '拉 + 平衡日', acts: candidates.filter(a => a.cat === 'pull' || a.cat === 'balance') },
+      { day: 3, name: '腿 + 核心日', acts: candidates.filter(a => a.cat === 'legs' || a.cat === 'core') }
+    ].map(s => ({ ...s, session: A.buildSession(s.acts, {}),
+      reason: `${s.name}：同肌群间隔≥恢复窗口（${A.recoveryFor({cat:s.acts[0] ? s.acts[0].cat : 'small'}).hours}h）` }));
+    const sch = { days: sessions, deloadWeek: 8 };
     return `
       <div class="st-plan-intro">
         <h3><i class="fas fa-calendar-check"></i> 按肌肉恢复排期</h3>
@@ -243,13 +328,26 @@ const WenKeleStreetUI = {
         恢复窗口为群体安全值，个体差异大；不酸≠恢复完成（ACSM 2026）。</p>
       </div>
       <div class="st-plan-days">
-        ${sch.days.map(d => `
+        ${sch.days.map(d => {
+          const sess = d.session;
+          return `
           <div class="st-plan-day">
-            <h4>训练日 ${d.day}</h4>
+            <h4>训练日 ${d.day} · ${d.name} <span>${sess.duration} · ${sess.totalActions} 个动作</span></h4>
             <p class="st-plan-reason">${d.reason}</p>
-            <ul>${d.actions.map(a => `<li>${a.n}</li>`).join('')}</ul>
-          </div>`).join('')}
+            <div class="st-session">
+              ${sess.blocks.map((b, i) => `
+                <div class="st-session-row st-phase-${b.phase}">
+                  <span class="st-session-idx">${i + 1}</span>
+                  <span class="st-session-phase">${b.phase}</span>
+                  <div class="st-session-info"><b>${b.name}</b><span>${b.dose}</span></div>
+                  <span class="st-session-rest">休息 ${b.rest}</span>
+                </div>`).join('')}
+            </div>
+            <p class="st-session-src">依据：${sess.src} · ${sess.note}</p>
+          </div>`;
+        }).join('')}
       </div>
+      ${this._unlockForecastHTML()}
       <div class="st-adapt">
         <h3><i class="fas fa-rotate"></i>  adaptive 自适应</h3>
         <p>每次打卡后按完成情况调整后续计划；疼痛最高优先停止。</p>
@@ -260,6 +358,36 @@ const WenKeleStreetUI = {
       </div>
       ${this._feedbackHTML()}
       <div class="st-adapt-result" id="stAdaptResult"></div>`;
+  },
+
+  // 解锁时间预估：从当前阶到终点大概还需多久（群体估计）
+  _unlockForecastHTML() {
+    const D = WenKeleStreetData, S = WenKeleStreet;
+    if (!D || !D.TIMELINE) return '';
+    const rows = this._pathOrder().map(k => {
+      const skill = D.SKILLS[k], tl = D.TIMELINE[k];
+      if (!skill || !tl) return '';
+      const done = S ? S.getUnlocked(k).length : 0;
+      const left = skill.steps.length - done;
+      const perStepWeeks = this._weeksFromText(tl.perStep);
+      const est = left === 0 ? '已全部解锁' : (perStepWeeks ? `约 ${left * perStepWeeks} 周` : tl.fromStart);
+      return `<div class="st-forecast-row">
+        <b>${skill.name}</b><span>当前 ${done}/${skill.steps.length} 阶 · 剩 ${left} 阶</span>
+        <span class="st-forecast-est">${est}</span><small>${tl.src}</small></div>`;
+    }).join('');
+    return `
+      <div class="st-forecast">
+        <h3><i class="fas fa-hourglass-half"></i> 解锁时间预估</h3>
+        <p>按剩余阶数与每阶典型时间推算。群体估计，受体重/杠杆/训练史/恢复影响极大，
+        不是个人预测——"个体差异常比平均值重要"（Calitracker/Gymnase Tips）。</p>
+        ${rows}
+      </div>`;
+  },
+
+  _weeksFromText(text) {
+    const m = String(text || '').match(/(\d+)\s*[–\-~]?\s*(\d+)?\s*周/);
+    if (!m) return 0;
+    return Math.round((Number(m[1]) + (m[2] ? Number(m[2]) : Number(m[1]))) / 2);
   },
 
   // F4：自适应反馈录入（疼痛最高优先）
@@ -318,6 +446,14 @@ const WenKeleStreetUI = {
         }
         const ok = WenKeleStreet.unlock(key, step);
         if (showToast) showToast(ok ? '达标确认，已解锁新阶' : '该阶已解锁');
+        this.render();
+        return;
+      }
+      // 路径树节点展开
+      const node = e.target.closest && e.target.closest('[data-st-node]');
+      if (node) {
+        const id = node.dataset.stNode;
+        this._open = this._open === id ? null : id;
         this.render();
         return;
       }

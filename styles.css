@@ -3067,3 +3067,68 @@ body {
 .st-ev-verdict b { font-size: 12px; }
 .st-ev-verdict span { font-size: 11px; color: var(--text-2); }
 .st-ev-verdict small { font-size: 10px; color: var(--primary-dark); }
+
+/* 技能树路径化：5条从基础到神技的进阶路径 */
+.st-path-intro { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+.st-path-intro h3 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.st-path-intro h3 i { color: var(--primary); }
+.st-path-intro p { font-size: 12px; color: var(--text-2); line-height: 1.7; }
+.st-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.st-path { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+.st-path-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.st-path-title { display: flex; align-items: center; gap: 10px; }
+.st-path-icon { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--primary-light); color: var(--primary-dark); }
+.st-path-title h3 { font-size: 15px; font-weight: 700; }
+.st-path-title p { font-size: 11px; color: var(--text-3); }
+.st-path-progress { text-align: right; font-size: 11px; color: var(--text-2); }
+.st-path-bar { width: 80px; height: 5px; background: var(--surface-2); border-radius: 3px; margin-top: 5px; overflow: hidden; }
+.st-path-bar i { display: block; height: 100%; background: var(--primary); }
+.st-path-meta { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 4px; font-size: 11px; color: var(--text-2); }
+.st-path-meta i { color: var(--primary); margin-right: 4px; }
+.st-path-note { font-size: 10px; color: var(--text-3); margin-bottom: 12px; line-height: 1.5; }
+.st-tree { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--border); }
+.st-node { position: relative; margin-bottom: 8px; }
+.st-node::before { content: ''; position: absolute; left: -20px; top: 18px; width: 12px; height: 2px; background: var(--border); }
+.st-node-main { display: flex; align-items: center; gap: 9px; padding: 9px 11px; background: var(--surface-2); border-radius: 8px; cursor: pointer; transition: background 0.2s; }
+.st-node-main:hover { background: var(--primary-light); }
+.st-node-badge { flex-shrink: 0; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--surface); color: var(--text-3); font-size: 10px; font-weight: 700; border: 1px solid var(--border); }
+.st-node-done .st-node-badge { background: var(--primary); color: #fff; border-color: var(--primary); }
+.st-node-current .st-node-badge { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+.st-node-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.st-node-info b { font-size: 12px; }
+.st-node-std { font-size: 10px; color: var(--primary-dark); }
+.st-node-status { font-size: 10px; color: var(--text-3); flex-shrink: 0; }
+.st-node-current .st-node-status { color: var(--accent); font-weight: 600; }
+.st-node-done .st-node-status { color: var(--primary); }
+.st-node-detail { padding: 10px 12px; background: var(--surface); border: 1px dashed var(--border); border-radius: 8px; margin: 6px 0 10px; }
+.st-node-pre, .st-node-tip { font-size: 11px; margin-bottom: 6px; line-height: 1.5; }
+.st-node-pre { color: var(--text-2); } .st-node-pre i { color: var(--primary); margin-right: 4px; }
+.st-node-tip { color: var(--text-2); } .st-node-tip i { color: var(--accent); margin-right: 4px; }
+.st-node-actions { display: flex; gap: 8px; margin-top: 10px; }
+.st-node-time { margin-top: 8px; font-size: 10px; color: var(--text-3); }
+.st-library { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+.st-library summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.st-library summary i { color: var(--primary); margin-right: 6px; }
+.st-library > div { margin-top: 14px; }
+/* 整套训练课表 */
+.st-plan-day h4 span { font-size: 11px; color: var(--text-3); font-weight: 400; margin-left: 8px; }
+.st-session { display: flex; flex-direction: column; gap: 5px; }
+.st-session-row { display: flex; align-items: center; gap: 9px; padding: 8px 10px; background: var(--surface-2); border-radius: 7px; }
+.st-session-idx { flex-shrink: 0; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--surface); color: var(--text-3); font-size: 10px; }
+.st-session-phase { flex-shrink: 0; font-size: 10px; color: var(--primary-dark); background: var(--primary-light); padding: 2px 6px; border-radius: 4px; }
+.st-session-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.st-session-info b { font-size: 12px; } .st-session-info span { font-size: 11px; color: var(--text-2); }
+.st-session-rest { flex-shrink: 0; font-size: 10px; color: var(--text-3); }
+.st-session-src { font-size: 10px; color: var(--text-3); margin: 10px 0 0; line-height: 1.5; }
+/* 解锁时间预估 */
+.st-forecast { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+.st-forecast h3 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.st-forecast h3 i { color: var(--primary); }
+.st-forecast p { font-size: 11px; color: var(--text-2); line-height: 1.6; margin-bottom: 12px; }
+.st-forecast-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 12px; }
+.st-forecast-row b { min-width: 90px; }
+.st-forecast-row span { color: var(--text-2); font-size: 11px; }
+.st-forecast-est { color: var(--accent) !important; font-weight: 600; }
+.st-forecast-row small { color: var(--text-3); font-size: 10px; margin-left: auto; }
+@media (max-width: 767px) { .st-paths { grid-template-columns: 1fr; } }
+.st-node-preline { font-size: 10px; color: var(--text-3); }
