@@ -177,6 +177,7 @@ node test_street_ui.js       # 街健UI：五级技能树+解锁态+自适应计
 node test_street_integration.js # 街健接线7项：录入/打卡/校验/反馈/备份/计划/自练
 node test_street_evidence.js     # 循证资料库：证据分级/剔除清单/ISF纠错
 node test_skill_tree_plan.js     # 路径树+整套课表：铺垫链/组数次数/解锁预估
+node test_street_tree.js         # 树状图v2：114节点/根在下/主线侧枝/缩放拖拽
 node test_timeline.js       # 时间预算 + 循证（断言数动态）
 node test_tracker.js        # 训练状态层（断言数动态）
 node test_tracker_ui.js     # UI 接线（断言数动态）

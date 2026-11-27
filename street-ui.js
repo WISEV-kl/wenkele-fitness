@@ -61,30 +61,67 @@ const WenKeleStreetUI = {
     body.innerHTML = this._tab === 'tree' ? this._treeHTML()
       : this._tab === 'evidence' ? this._evidenceHTML()
       : this._planHTML();
+    // 树状图需要 DOM 就位后 mount（原生SVG缩放拖拽）
+    if (this._tab === 'tree' && typeof WenKeleStreetTreeUI !== 'undefined') {
+      const mount = document.getElementById('stTreeMount');
+      if (mount) {
+        WenKeleStreetTreeUI._metrics = this._metrics;
+        WenKeleStreetTreeUI.mount(mount, (name) => this._onTreeNode(name));
+      }
+    }
   },
 
-  // ---- 技能树：5 条从基础到神技的进阶路径（真正的树，非分级罗列）----
-  _treeHTML() {
-    if (typeof WenKeleStreetData === 'undefined') return '<p class="st-empty">数据未加载</p>';
+  // 树节点点击：展开该动作的 6 段指导 + 达标标准 + 解锁/练习入口
+  _onTreeNode(name) {
     const D = WenKeleStreetData;
-    const skills = this._pathOrder();
-    return `
-      <div class="st-path-intro">
-        <h3><i class="fas fa-route"></i> 五条进阶路径</h3>
-        <p>每条路径从最基础的铺垫动作开始，逐阶向上。标准完成前一阶 → 解锁下一阶。
-        解锁时间为群体估计，个体差异大（体重/杠杆/训练史）。</p>
+    if (!D) return;
+    const box = document.getElementById('stTreeDetail');
+    if (!box) return;
+    const key = (typeof WenKeleStreetTree !== 'undefined') ? WenKeleStreetTree.nameKey(name) : name;
+    const skill = D.SKILLS[key];
+    const a = D.ALL.find(x => x.n === name);
+    const node = (typeof WenKeleStreetTree !== 'undefined') ? WenKeleStreetTree.build()[name] : null;
+    const guide = skill ? skill.guide : (a ? D.guideTemplate(a.n, a.lv, a.cat) : null);
+    const isHold = a && a.kind && a.kind.includes('静态');
+    const standard = skill ? skill.steps[0].std : (isHold ? '保持 10–15 秒' : '3组×8次');
+    const src = skill ? skill.src : 'methodology.md 通用科学标准（evidence/EVIDENCE.md）';
+    box.hidden = false;
+    box.innerHTML = `
+      <div class="st-tree-detail-head">
+        <h4><i class="fas fa-circle-nodes"></i> ${a ? a.n : key}
+          <span>${a ? (D.CATS[a.cat] || a.cat) + ' · ' + a.lv + ' 级' : ''}</span></h4>
+        <button type="button" id="stTreeDetailClose" aria-label="关闭">×</button>
       </div>
-      <div class="st-paths">${skills.map(k => this._pathHTML(k)).join('')}</div>
-      <details class="st-library">
-        <summary><i class="fas fa-list"></i> 全部 ${D.ALL.length} 个动作库（按难度分级索引）</summary>
-        <div>${D.LEVELS.map(lv => {
-          const acts = D.ALL.filter(a => a.lv === lv.key);
-          return `<section class="st-level st-lv-${lv.key}">
-            <div class="st-level-head"><span class="st-level-badge">${lv.key}</span>
-              <div><h3>${lv.name}</h3><p>${lv.desc} · ${acts.length} 个动作</p></div></div>
-            <div class="st-acts">${acts.map(a => this._actHTML(a)).join('')}</div></section>`;
-        }).join('')}</div>
-      </details>`;
+      <div class="st-tree-detail-attrs">
+        <span><b>达标标准</b> ${standard}</span>
+        <span><b>来源</b> ${src}</span>
+        ${node && node.parent ? `<span><b>铺垫基础</b> ${node.parent.split(' ')[0]}</span>` : '<span><b>定位</b> 零基础根</span>'}
+      </div>
+      ${guide ? `<div class="st-guide">
+        ${[['准备',guide.prep,'fa-kit-medical'],['起始姿势',guide.start,'fa-person-standing'],
+           ['动作过程',guide.motion,'fa-arrows-rotate'],['呼吸',guide.breath,'fa-lungs'],
+           ['常见错误',guide.errors,'fa-triangle-exclamation'],['达标',guide.unlock,'fa-trophy']]
+          .filter(([l,t]) => t).map(([l,t,ic]) => `<div class="st-guide-row"><b><i class="fas ${ic}"></i> ${l}</b><span>${t}</span></div>`).join('')}
+      </div>` : ''}
+      ${skill ? `<div class="st-tree-detail-steps"><b>进阶阶梯（${skill.steps.length} 阶）</b>
+        ${skill.steps.map((s, i) => `<div class="st-tree-step">${i + 1}. ${s.n} · 达标 ${s.std}</div>`).join('')}
+      </div>` : ''}
+      <div class="st-note">文字图解，非视频演示；需真人示范请对照专业教程。</div>`;
+    box.scrollIntoView && box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  },
+
+  // ---- 技能树 v2：1棵大树SVG（根在下/向上分叉/114节点全上树）----
+  _treeHTML() {
+    if (typeof WenKeleStreetTree === 'undefined') return '<p class="st-empty">树数据未加载</p>';
+    const v = WenKeleStreetTree.validate();
+    return `
+      <div class="st-tree-intro">
+        <h3><i class="fas fa-tree"></i> 街健动作树</h3>
+        <p>从零基础根向上生长：粗实线是必经进阶主线，细虚线是挂在基础动作旁的变式侧枝。
+        ${v.total} 个动作全在树上。滚轮缩放、拖拽平移、点击看指导。</p>
+      </div>
+      <div id="stTreeMount"></div>
+      <div class="st-tree-detail" id="stTreeDetail" hidden></div>`;
   },
 
   // 路径顺序：从易到难（Calitracker 难度序）
@@ -447,6 +484,12 @@ const WenKeleStreetUI = {
         const ok = WenKeleStreet.unlock(key, step);
         if (showToast) showToast(ok ? '达标确认，已解锁新阶' : '该阶已解锁');
         this.render();
+        return;
+      }
+      // 树详情关闭
+      if (e.target.closest && e.target.closest('#stTreeDetailClose')) {
+        const box = document.getElementById('stTreeDetail');
+        if (box) box.hidden = true;
         return;
       }
       // 路径树节点展开

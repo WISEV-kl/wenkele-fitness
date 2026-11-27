@@ -30,7 +30,7 @@ assert(ui.includes('_pathHTML') && ui.includes('_pathOrder'), '路径渲染');
 assert(ui.includes("_pathOrder() {\n    return ['muscle-up','human-flag','front-lever','one-arm-pullup','planche']"), '5条路径从易到难');
 assert(ui.includes('st-tree') && ui.includes('st-node-'), '树节点结构');
 assert(ui.includes('铺垫：先标准完成第'), '节点显示铺垫关系');
-assert(ui.includes('全部 ${D.ALL.length} 个动作库'), '114动作降级为次级索引');
+assert(ui.includes('${v.total} 个动作全在树上'), '114动作全在树上（v2树状图）');
 assert(ui.includes('data-st-node'), '节点展开绑定');
 
 console.log('=== 4. 整套训练课（组数/次数/休息/动作数）===');

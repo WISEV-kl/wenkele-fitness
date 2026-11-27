@@ -3132,3 +3132,42 @@ body {
 .st-forecast-row small { color: var(--text-3); font-size: 10px; margin-left: auto; }
 @media (max-width: 767px) { .st-paths { grid-template-columns: 1fr; } }
 .st-node-preline { font-size: 10px; color: var(--text-3); }
+
+/* 街健树状图 v2：可缩放拖拽SVG大树 */
+.st-tree-intro { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; }
+.st-tree-intro h3 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.st-tree-intro h3 i { color: var(--primary); }
+.st-tree-intro p { font-size: 12px; color: var(--text-2); line-height: 1.7; }
+.st-tree-wrap { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.st-tree-svg { display: block; width: 100%; height: 560px; cursor: grab; touch-action: none; background: var(--surface); }
+.st-tree-svg:active { cursor: grabbing; }
+.st-tree-controls { position: absolute; top: 12px; right: 12px; display: flex; gap: 5px; align-items: center; }
+.st-tree-controls button { width: 32px; height: 32px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 7px; font-size: 16px; font-family: var(--font); cursor: pointer; box-shadow: var(--shadow-sm); }
+.st-tree-controls button[data-zoom="fit"] { width: auto; padding: 0 10px; font-size: 12px; }
+.st-tree-controls button:hover { border-color: var(--primary); color: var(--primary-dark); }
+.st-tree-zoom { font-size: 11px; color: var(--text-3); min-width: 38px; text-align: center; }
+.st-tree-legend { position: absolute; bottom: 10px; left: 12px; display: flex; flex-wrap: wrap; gap: 10px; background: rgba(255,255,255,0.92); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+.st-tree-legend span { font-size: 10px; color: var(--text-2); display: flex; align-items: center; gap: 4px; }
+.st-tree-legend i { width: 12px; height: 3px; display: inline-block; border-radius: 2px; }
+.st-tree-legend .lg-trunk { background: #1D9E75; height: 3px; }
+.st-tree-legend .lg-twig { background: repeating-linear-gradient(90deg,#B4B2A9 0 4px,transparent 4px 7px); }
+.st-tree-legend .lg-done { background: #0F6E56; height: 8px; width: 8px; border-radius: 50%; }
+.st-tree-legend .lg-current { background: #BA7517; height: 8px; width: 8px; border-radius: 50%; }
+.st-tree-legend .lg-locked { background: #B4B2A9; height: 8px; width: 8px; border-radius: 50%; }
+.st-tree-hint { font-size: 10px; color: var(--text-3); margin: 6px 2px 0; }
+.st-tree-node { cursor: pointer; }
+.st-tree-node:hover rect { filter: brightness(0.96); stroke-width: 2; }
+.st-tree-detail { background: var(--surface); border: 1px solid var(--primary-light); border-radius: var(--radius); padding: 18px; margin-top: 12px; }
+.st-tree-detail[hidden] { display: none; }
+.st-tree-detail-head { display: flex; justify-content: space-between; align-items: center; }
+.st-tree-detail-head h4 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.st-tree-detail-head h4 i { color: var(--primary); }
+.st-tree-detail-head h4 span { font-size: 11px; color: var(--text-3); font-weight: 400; }
+.st-tree-detail-head button { background: none; border: none; font-size: 20px; color: var(--text-3); cursor: pointer; }
+.st-tree-detail-attrs { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+.st-tree-detail-attrs span { font-size: 11px; color: var(--text-2); background: var(--surface-2); padding: 6px 10px; border-radius: 6px; }
+.st-tree-detail-attrs b { color: var(--primary-dark); margin-right: 4px; }
+.st-tree-detail-steps { margin-top: 12px; background: var(--surface-2); border-radius: 8px; padding: 12px; }
+.st-tree-detail-steps b { font-size: 12px; }
+.st-tree-step { font-size: 11px; color: var(--text-2); padding: 4px 0; border-bottom: 1px dashed var(--border); }
+@media (max-width: 767px) { .st-tree-svg { height: 460px; } .st-tree-legend { position: static; margin: 8px; } }
