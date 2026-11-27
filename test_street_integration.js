@@ -61,6 +61,21 @@ assert(ui.includes('达标解锁') && ui.includes('尚未达标'), '达标反馈
 // 静止类达标：单次最佳保持≥标准秒数
 assert(sw.includes('r.holdSec >= needSec'), '静止类按最佳保持判定');
 
+console.log('=== 二次审查 A/B/C ===');
+// A 基线摘要更新
+assert(ui.includes("document.querySelector('#stBaseline summary span')"), '保存后更新摘要');
+assert(ui.includes('summarySpan.textContent'), '摘要文本同步');
+// B 96动作可展开
+assert(ui.includes('_genericSkill'), '通用指导生成方法');
+assert(ui.includes('WenKeleStreetData.guideTemplate'), '调用数据层guideTemplate');
+assert(ui.includes('isOpen && guide ? this._detailHTML'), '所有动作可展开详情');
+assert(!ui.includes('${skill ? \'<i class="fas fa-chevron-down'), '展开箭头不再仅限神技');
+assert(fs.readFileSync('street-data.js','utf8').includes('guideTemplate'), '数据层模板存在');
+// C 备份含baseline/practice
+assert(sw.includes('data.baseline') && sw.includes('merged.baseline'), '导入合并基线');
+assert(sw.includes('data.practice') && sw.includes('merged.practice'), '导入合并练习记录');
+assert(sw.includes('seen.has(r.ts)'), '练习记录按ts去重');
+
 console.log('=== 样式 ===');
 const css = fs.readFileSync('styles.css','utf8');
 ['.st-baseline','.st-feedback','.st-adapt-banner','.st-feedback-opts','.st-practice-form']

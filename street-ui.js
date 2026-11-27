@@ -92,7 +92,9 @@ const WenKeleStreetUI = {
     const unlocked = (typeof WenKeleStreet !== 'undefined') && WenKeleStreet.isUnlocked(key);
     const pre = (typeof WenKeleStreet !== 'undefined') && WenKeleStreet.meetsPrereq(key, this._metrics);
     const state = unlocked ? 'done' : (pre && pre.ok ? 'ready' : 'locked');
-    const isOpen = this._open === key && skill;
+    const isOpen = this._open === key;
+    // B：所有动作都可展开；非神技用 guideTemplate 生成 6 段指导
+    const guide = skill || this._genericSkill(a);
     return `
       <div class="st-act st-${state}" data-st-key="${key}">
         <div class="st-act-main" data-st-toggle="${key}">
@@ -101,10 +103,24 @@ const WenKeleStreetUI = {
             <b>${a.n}</b>
             <span>${a.cat ? (WenKeleStreetData.CATS[a.cat] || a.cat) : ''} · ${a.kind || ''}</span>
           </div>
-          ${skill ? '<i class="fas fa-chevron-down st-chev"></i>' : ''}
+          <i class="fas fa-chevron-down st-chev"></i>
         </div>
-        ${isOpen ? this._detailHTML(key, skill, state) : ''}
+        ${isOpen && guide ? this._detailHTML(key, guide, state, a) : ''}
       </div>`;
+  },
+
+  // B：非神技动作的指导数据（用数据层 guideTemplate，6段科学指导，不编造）
+  _genericSkill(a) {
+    if (typeof WenKeleStreetData === 'undefined' || typeof WenKeleStreetData.guideTemplate !== 'function') return null;
+    const guide = WenKeleStreetData.guideTemplate(a.n, a.lv, a.cat);
+    // 无阶梯的简单动作用"达标"单阶（3×8 或 10-15秒，来自 methodology）
+    const isHold = a.kind && a.kind.includes('静态');
+    return {
+      name: a.n, en: '', level: a.lv, cat: a.cat, god: false,
+      src: 'methodology.md 通用科学标准（次数类3×8 / 静态10-15秒）',
+      steps: [{ n: '标准执行', std: isHold ? '保持 10-15 秒' : '3组×8次', tip: '动作干净、无代偿' }],
+      guide
+    };
   },
 
   _keyOf(a) {
@@ -117,7 +133,7 @@ const WenKeleStreetUI = {
     return n.split(' ')[0];
   },
 
-  _detailHTML(key, skill, state) {
+  _detailHTML(key, skill, state, act) {
     const pre = (typeof WenKeleStreet !== 'undefined') && WenKeleStreet.meetsPrereq(key, this._metrics);
     const unlockedSteps = (typeof WenKeleStreet !== 'undefined') ? WenKeleStreet.getUnlocked(key) : [];
     const g = skill.guide || {};
@@ -322,6 +338,12 @@ const WenKeleStreetUI = {
         const g = (id) => { const el = document.getElementById(id); return el ? el.value : 0; };
         WenKeleStreet.setBaseline({ pullups: g('stInPull'), pushups: g('stInPush'), dips: g('stInDip') });
         this._metrics = WenKeleStreet.getBaseline();
+        // A：同步更新摘要（render 只重绘 stBody，不含 baseline 区）
+        const summarySpan = document.querySelector('#stBaseline summary span');
+        if (summarySpan) {
+          const b = this._metrics;
+          summarySpan.textContent = `引体 ${b.pullups || 0} · 俯卧撑 ${b.pushups || 0} · 臂屈伸 ${b.dips || 0}`;
+        }
         if (showToast) showToast('基础数据已保存，前置判定已更新');
         this.render();
       }

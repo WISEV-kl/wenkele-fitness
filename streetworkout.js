@@ -235,7 +235,7 @@ const WenKeleStreet = {
     return { rule, explain };
   },
 
-  // 导出/导入（纳入备份）
+  // 导出/导入（纳入备份；C：含 baseline+practice）
   exportData() { return JSON.parse(JSON.stringify(this._read())); },
   importData(data) {
     if (!data || typeof data !== 'object') return false;
@@ -246,6 +246,20 @@ const WenKeleStreet = {
       logs: (cur.logs || []).concat(Array.isArray(data.logs) ? data.logs : []),
       createdAt: cur.createdAt || new Date().toISOString()
     };
+    // C：合并基线（导入优先，有值才覆盖）
+    if (data.baseline && typeof data.baseline === 'object') {
+      merged.baseline = { ...(cur.baseline || {}), ...data.baseline };
+    } else if (cur.baseline) merged.baseline = cur.baseline;
+    // C：合并练习记录（同 key 合并去重）
+    if (data.practice && typeof data.practice === 'object') {
+      merged.practice = { ...(cur.practice || {}) };
+      Object.keys(data.practice).forEach(k => {
+        const incoming = Array.isArray(data.practice[k]) ? data.practice[k] : [];
+        const existing = merged.practice[k] || [];
+        const seen = new Set(existing.map(r => r.ts));
+        merged.practice[k] = existing.concat(incoming.filter(r => !seen.has(r.ts)));
+      });
+    } else if (cur.practice) merged.practice = cur.practice;
     this._write(merged);
     return true;
   }
