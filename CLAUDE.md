@@ -180,6 +180,7 @@ node test_skill_tree_plan.js     # 路径树+整套课表：铺垫链/组数次�
 node test_street_tree.js         # 树状图v2：114节点/根在下/主线侧枝/缩放拖拽
 node test_street_arcade.js       # 闯关化：关卡编号/通关成绩/继续闯关/存档提示
 node test_tree_circle_hover.js   # 圆形节点/支链高亮/解锁时间tooltip
+node test_street_tree.js         # 半球骨架：共享根/网格防重叠/固定画布
 node test_timeline.js       # 时间预算 + 循证（断言数动态）
 node test_tracker.js        # 训练状态层（断言数动态）
 node test_tracker_ui.js     # UI 接线（断言数动态）

@@ -12,7 +12,7 @@ const css = fs.readFileSync('styles.css','utf8');
 console.log('=== 1. 关卡编号（冰火人 level numbers）===');
 assert(tui.includes('_assignLevels'), '关卡编号分配方法');
 assert(tui.includes("_showLevelNo"), '编号开关状态');
-assert(tui.includes("'第' + (this._levelNo[n] || '?') + '关'"), '节点显示第N关');
+assert(tui.includes("String(this._levelNo[n] || '?')"), '节点显示第N关编号');
 assert(tui.includes('data-levelno="toggle"'), '编号开关按钮');
 assert(tui.includes("this._showLevelNo = !this._showLevelNo"), '开关切换逻辑');
 assert(tui.includes("nb.textContent = this._showLevelNo ? '显示名称' : '第N关'"), '按钮文字同步');
@@ -20,7 +20,7 @@ assert(tui.includes("nb.textContent = this._showLevelNo ? '显示名称' : '第N
 console.log('=== 2. 通关成绩（已解锁显示达标）===');
 assert(tui.includes('_gradeOf'), '成绩派生方法');
 assert(tui.includes("'保持10-15秒达标' : '3组×8达标'"), '成绩内容');
-assert(tui.includes("st === 'done' ? '✓' : ''"), '圆内对勾角标');
+assert(tui.includes("const grade = st === 'done' ? '✓' : ''") || tui.includes('✓ 已解锁'), '对勾成绩标');
 assert(tui.includes("S.isUnlocked(key)) return { text: '已解锁 · ' + this._gradeOf(name)"), 'tooltip显示成绩');
 
 console.log('=== 3. 继续闯关（冰火人继续游戏）===');
@@ -39,7 +39,7 @@ assert(!/twig.*locked.*parent/.test(tui), '侧枝未强制前置锁定');
 
 console.log('=== 5. 树骨架不回退 ===');
 assert(tui.includes('滚轮缩放') && tui.includes('pointermove'), '缩放拖拽保留');
-assert(tui.includes('main length') || tui.includes('isTrunk ? 3 : 1.5'), '主线粗侧枝细保留');
+assert(tui.includes('isTrunk ? 2 : 1'), '主线粗侧枝细保留');
 assert(tui.includes('st-tree-legend'), '图例保留');
 
 console.log('=== 6. 样式 ===');

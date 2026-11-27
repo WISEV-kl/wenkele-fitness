@@ -54,14 +54,14 @@ console.log('=== 3. SVG树组件（缩放拖拽+连线+节点）===');
 const TUI = ctx.WenKeleStreetTreeUI;
 const lay = T.layout(2200, 1500);
 assert(Object.keys(lay.nodes).length === 114, '布局含114节点');
-assert(Object.keys(lay.pos).length === 114, '坐标含114节点');
+assert(Object.keys(lay.pos).length === 115, '坐标含114节点+1共享根');
 assert(lay.trunks.length === 6, '6条主支干');
 const trunkCount = Object.values(lay.nodes).filter(n=>n.branch==='trunk').length;
 const twigCount = Object.values(lay.nodes).filter(n=>n.branch==='twig').length;
 assert(trunkCount > 40 && twigCount > 60, `主线${trunkCount}+侧枝${twigCount}`);
 // 根在下：depth1的y最大
-const roots = Object.keys(lay.pos).filter(n=>lay.nodes[n].depth===1);
-const tops = Object.keys(lay.pos).filter(n=>lay.nodes[n].depth===lay.maxDepth);
+const roots = Object.keys(lay.pos).filter(n=>lay.nodes[n]&&lay.nodes[n].depth===1);
+const tops = Object.keys(lay.pos).filter(n=>lay.nodes[n]&&lay.nodes[n].depth===lay.maxDepth);
 assert(roots.every(n=>lay.pos[n].y > lay.pos[tops[0]].y), '根在下冠在上');
 assert(typeof TUI.mount === 'function' && typeof TUI._zoom === 'function', '缩放方法');
 assert(typeof TUI.fit === 'function', '全景复位');

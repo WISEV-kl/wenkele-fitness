@@ -42,13 +42,14 @@ assert(T.TWIGS['单臂引体'] === '打字机引体', '单臂引体挂打字机'
 
 console.log('=== 4. 从下到上布局 ===');
 const lay = T.layout(2200, 1500);
-const roots = Object.keys(lay.pos).filter(n => lay.nodes[n].depth === 1);
-const tops = Object.keys(lay.pos).filter(n => lay.nodes[n].depth === lay.maxDepth);
+const roots = Object.keys(lay.pos).filter(n => lay.nodes[n] && lay.nodes[n].depth === 1);
+const tops = Object.keys(lay.pos).filter(n => lay.nodes[n] && lay.nodes[n].depth === lay.maxDepth);
 assert(roots.length > 0 && tops.length > 0, '有根有冠');
 const avgRootY = roots.reduce((s,n) => s + lay.pos[n].y, 0) / roots.length;
 const avgTopY = tops.reduce((s,n) => s + lay.pos[n].y, 0) / tops.length;
 assert(avgRootY > avgTopY, `根y(${Math.round(avgRootY)}) > 冠y(${Math.round(avgTopY)})：根在下`);
 assert(lay.maxDepth >= 10, `树高${lay.maxDepth}层`);
+assert(lay.nodeR >= 9 && lay.nodeR <= 15, `节点半径${lay.nodeR}受控`);
 
 console.log('=== 5. 缩放拖拽组件 ===');
 assert(typeof TUI.mount === 'function', 'mount方法');
@@ -58,8 +59,8 @@ assert(fs.readFileSync('street-tree-ui.js','utf8').includes('wheel'), '滚轮缩
 assert(TUI.scale === 1, '初始scale');
 const treeUiSrc = fs.readFileSync('street-tree-ui.js','utf8');
 assert(treeUiSrc.includes('Math.min(1, (cw - 20) / this.W)'), '默认全景适配容器宽');
-assert(treeUiSrc.includes("isTrunk ? 3 : 1.5"), '主线粗实线/侧枝细');
-assert(treeUiSrc.includes('stroke-dasharray="6 5"'), '侧枝虚线');
+assert(treeUiSrc.includes("isTrunk ? 2 : 1"), '主线粗实线/侧枝细');
+assert(treeUiSrc.includes('stroke-dasharray="4 4"'), '侧枝虚线');
 
 console.log('=== 6. 接入与样式 ===');
 assert(html.includes('src="street-tree.js"') && html.includes('src="street-tree-ui.js"'), '树脚本加载');

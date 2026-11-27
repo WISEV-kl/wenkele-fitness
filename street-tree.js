@@ -120,7 +120,7 @@ const WenKeleStreetTree = {
       if (!a) return; // 目录里没有则跳过（防孤儿）
       nodes[name] = {
         name, cn, parent, branch: 'twig',
-        trunk: pnode ? pnode.trunk : 'other',
+        trunk: pnode ? pnode.trunk : (a.cat && this.TRUNKS[a.cat] ? a.cat : 'other'),
         depth: pnode ? pnode.depth + 1 : 1,
         lv: a.lv, kind: a.kind
       };
@@ -136,35 +136,80 @@ const WenKeleStreetTree = {
     return nodes;
   },
 
-  // 从下到上布局：depth 越大 y 越小（越高）；主线居中按 trunk 分列，侧枝在主线两侧
+  // 网状半球布局：共享根在底部中心 → 六类横向扇区 → 同depth同行 → 网格防重叠
+  // 每个 (trunk, depth, slot) 占一个固定网格位，节点半径由网格间距约束
   layout(width, height, opts) {
     const o = opts || {};
     const nodes = this.build();
     const names = Object.keys(nodes);
     const maxDepth = Math.max(...names.map(n => nodes[n].depth));
-    const trunks = Object.keys(this.TRUNKS); // 6列
-    const paddingX = 60, paddingY = 50;
-    const colW = (width - paddingX * 2) / trunks.length;
-    const rowH = (height - paddingY * 2) / Math.max(1, maxDepth);
-    const pos = {};
+    const trunks = Object.keys(this.TRUNKS); // 6类
+    const ROOT = '__root__';
+
+    // 1. 按 (trunk, depth) 分组，组内主线优先、按名排序，分配 slot
+    const cells = {};
     names.forEach(n => {
-      const node = nodes[n];
-      const ti = trunks.indexOf(node.trunk);
-      const colCenter = paddingX + colW * (ti < 0 ? trunks.length - 1 : ti) + colW / 2;
-      // 主线在列中央；侧枝按序左右错开
-      let offset = 0;
-      if (node.branch === 'twig') {
-        const siblings = names.filter(m => nodes[m].parent === node.parent && nodes[m].branch === 'twig');
-        const idx = siblings.indexOf(n);
-        offset = (idx % 2 === 0 ? 1 : -1) * (colW * 0.28 + Math.floor(idx / 2) * 22);
-      }
-      pos[n] = {
-        x: colCenter + offset,
-        y: height - paddingY - (node.depth - 1) * rowH, // depth1=底, depth大=顶
-        node
-      };
+      const nd = nodes[n];
+      const key = nd.trunk + '|' + nd.depth;
+      (cells[key] = cells[key] || []).push(n);
     });
-    return { nodes, pos, maxDepth, trunks, width, height };
+    Object.keys(cells).forEach(k => cells[k].sort((a, b) => {
+      const A = nodes[a], B = nodes[b];
+      if (A.branch !== B.branch) return A.branch === 'trunk' ? -1 : 1;
+      return a.localeCompare(b);
+    }));
+    const info = {};
+    Object.keys(cells).forEach(k => cells[k].forEach((n, i) => {
+      info[n] = { slot: i, count: cells[k].length };
+    }));
+
+    // 2. 网格区域：六类横向均分，每类内节点按 slot 横向排、depth 决定行
+    const marginX = 20, marginTop = 30, marginBottom = 46;
+    const sectorW = (width - marginX * 2) / trunks.length;
+    const rowH = (height - marginTop - marginBottom) / Math.max(1, maxDepth);
+    // 节点半径：受格宽和行高约束，保证不重叠
+    const nodeR = Math.max(9, Math.min(15, Math.floor(Math.min(sectorW / 5, rowH / 2.2))));
+    const colGap = Math.max(nodeR * 2 + 6, Math.floor(sectorW / 3.2));
+
+    const pos = {};
+    pos[ROOT] = { x: width / 2, y: height - 20, node: { name: ROOT, cn: '徒手基础', branch: 'root', depth: 0, trunk: 'root' }, r: nodeR + 3 };
+
+    names.forEach(n => {
+      const nd = nodes[n];
+      const ti = trunks.indexOf(nd.trunk);
+      const t = ti < 0 ? trunks.length - 1 : ti;
+      const inf = info[n] || { slot: 0, count: 1 };
+      // 类扇区中心 + slot 居中外扩
+      const sectorCenter = marginX + sectorW * (t + 0.5);
+      // 同层节点以扇区中心为轴左右铺开
+      const x = sectorCenter + (inf.slot - (inf.count - 1) / 2) * colGap;
+      // depth 越大越靠上；同层不同类错开行高避免跨类重叠
+      const y = height - marginBottom - (nd.depth - 1) * rowH - (t % 2) * rowH * 0.28;
+      pos[n] = { x, y, node: nd, slot: inf.slot, count: inf.count, r: nodeR };
+    });
+    // 3. 轻排斥：消除跨类边界的少量重叠（迭代3次）
+    for (let pass = 0; pass < 8; pass++) {
+      for (let i = 0; i < names.length; i++) {
+        for (let j = i + 1; j < names.length; j++) {
+          const a = pos[names[i]], b = pos[names[j]];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const d = Math.hypot(dx, dy) || 0.01;
+          const minD = a.r + b.r + 5;
+          if (d < minD) {
+            const push = (minD - d) / 2;
+            const ux = dx / d, uy = dy / d;
+            a.x -= ux * push; a.y -= uy * push * 0.5;
+            b.x += ux * push; b.y += uy * push * 0.5;
+          }
+        }
+      }
+    }
+    // 约束在画布内
+    names.forEach(n => {
+      pos[n].x = Math.max(nodeR + 2, Math.min(width - nodeR - 2, pos[n].x));
+      pos[n].y = Math.max(nodeR + 2, Math.min(height - nodeR - 2, pos[n].y));
+    });
+    return { nodes, pos, root: ROOT, maxDepth, trunks, width, height, nodeR };
   },
 
   // 校验完整性

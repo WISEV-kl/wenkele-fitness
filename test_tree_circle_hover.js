@@ -12,7 +12,7 @@ const css = fs.readFileSync('styles.css','utf8');
 console.log('=== 1. 圆形节点 ===');
 assert(t.includes('<circle r='), 'circle渲染');
 assert(!t.includes('<rect width='), '无rect节点');
-assert(t.includes('const r = isTrunk ? 26 : 18'), '半径按主线/侧枝');
+assert(t.includes('const r = p.r || R') || t.includes('nodeR'), '半径由布局给出');
 assert(t.includes('_shortLabel'), '中文缩写方法');
 assert(t.includes('[\\u4e00-\\u9fa5]'), '提取中文部分');
 assert(t.includes("s.slice(0, 4)"), '超长截4字');
@@ -22,8 +22,8 @@ assert(t.includes('_highlightBranch'), '高亮方法');
 assert(t.includes('_clearHighlight'), '清除方法');
 assert(t.includes('let cur = name;') && t.includes('cur = nodes[cur].parent'), '祖先链遍历');
 assert(t.includes('该节点的子树') || t.includes('p === name'), '子树高亮');
-assert(t.includes("g.style.opacity = inChain ? '1' : '0.2'"), '非支链淡化');
-assert(t.includes("style.opacity = inChain ? '1' : '0.08'"), '连线淡化');
+assert(!t.includes("? '1' : '0.2'"), '不再淡化其他节点');
+assert(t.includes('drop-shadow(0 0 7px'), '只提亮目标支链(发光)');
 assert(t.includes('data-from=') && t.includes('data-to='), '连线带端点数据供高亮');
 assert(t.includes('pointerover') && t.includes('pointerout'), '悬停绑定');
 
@@ -40,7 +40,7 @@ assert(t.includes('stTreeTooltip') && t.includes('_moveTooltip'), 'tooltip跟随
 console.log('=== 4. 不回退 ===');
 assert(t.includes('_showLevelNo') && t.includes('闯关进度'), '闯关化保留');
 assert(t.includes('滚轮缩放') && t.includes('pointermove'), '缩放拖拽保留');
-assert(t.includes('isTrunk ? 3 : 1.5'), '主线粗侧枝细');
+assert(t.includes("isTrunk ? 2 : 1"), '主线粗侧枝细');
 assert(t.includes('_onNodeClick'), '点击展开保留');
 
 console.log('=== 5. 样式 ===');

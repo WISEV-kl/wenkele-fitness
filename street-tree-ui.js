@@ -9,7 +9,7 @@
  */
 
 const WenKeleStreetTreeUI = {
-  W: 2200, H: 1500, // 逻辑画布（全景）
+  W: 980, H: 620, // 固定画布（哥：框定范围，网状半球，不用缩放找图）
   scale: 1, tx: 0, ty: 0,
   dragging: false, lastX: 0, lastY: 0,
   _svg: null, _viewport: null,
@@ -104,40 +104,49 @@ const WenKeleStreetTreeUI = {
 
   _render() {
     if (!this._viewport || !this._layout) return;
-    const { nodes, pos } = this._layout;
+    const { nodes, pos, root } = this._layout;
+    const R = this._layout.nodeR || 13;
     let html = '';
-    // 连线先画（主线粗实线 / 侧枝细虚线）
+    // 连线先画：depth1节点连共享根；其余连 parent。主线粗实线/侧枝细虚线
     Object.keys(pos).forEach(n => {
+      if (n === root) return;
       const p = pos[n];
-      if (!p.node.parent || !pos[p.node.parent]) return;
-      const par = pos[p.node.parent];
+      const parentName = (p.node.parent && pos[p.node.parent]) ? p.node.parent : root;
+      const par = pos[parentName];
+      if (!par) return;
       const isTrunk = p.node.branch === 'trunk';
       const color = isTrunk ? '#1D9E75' : '#B4B2A9';
-      const dash = isTrunk ? '' : 'stroke-dasharray="6 5"';
-      const midY = (p.y + par.y) / 2;
-      html += `<path class="st-tree-edge" data-from="${par.name}" data-to="${n}"
-        d="M ${par.x} ${par.y - 14} C ${par.x} ${midY}, ${p.x} ${midY}, ${p.x} ${p.y + 14}"
-        fill="none" stroke="${color}" stroke-width="${isTrunk ? 3 : 1.5}" ${dash} opacity="0.7"/>`;
+      const dash = isTrunk ? '' : 'stroke-dasharray="4 4"';
+      html += `<path class="st-tree-edge" data-from="${parentName}" data-to="${n}"
+        d="M ${par.x} ${par.y} L ${p.x} ${p.y}"
+        fill="none" stroke="${color}" stroke-width="${isTrunk ? 2 : 1}" ${dash} opacity="0.7"/>`;
     });
-    // 节点
+    // 共享根节点
+    const rp = pos[root];
+    if (rp) {
+      html += `<g class="st-tree-node st-tree-root" data-node="${root}" transform="translate(${rp.x},${rp.y})">
+        <circle r="${rp.r}" fill="#1D9E75" stroke="#0F6E56" stroke-width="2"/>
+        <text y="3" text-anchor="middle" font-size="10" fill="#ffffff" font-weight="600">根</text>
+      </g>`;
+    }
+    // 节点：半径由布局给出，圆内≤3字
     Object.keys(pos).forEach(n => {
+      if (n === root) return;
       const p = pos[n];
       const st = this._nodeStatus(n);
       const isTrunk = p.node.branch === 'trunk';
-      const r = isTrunk ? 26 : 18; // 圆形半径
+      const r = p.r || R;
       const fill = st === 'done' ? '#E1F5EE' : st === 'current' ? '#FAEEDA' : '#F1EFE8';
       const stroke = st === 'done' ? '#0F6E56' : st === 'current' ? '#BA7517' : '#B4B2A9';
       const full = p.node.cn || n.split(' ')[0];
-      const label = this._showLevelNo
-        ? '第' + (this._levelNo[n] || '?') + '关'
-        : this._shortLabel(full); // 圆内缩写，完整名在tooltip
-      const grade = st === 'done' ? '✓' : ''; // 圆内成绩用对勾角标，详细在tooltip
+      let label = this._showLevelNo ? String(this._levelNo[n] || '?') : this._shortLabel(full);
+      if (label.length > 3) label = label.slice(0, 3); // 圆内≤3字防叠加
+      const fs = label.length >= 3 ? 8 : 10;
       html += `<g class="st-tree-node" data-node="${n}" transform="translate(${p.x},${p.y})">
-        <circle r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${st === 'current' ? 2.5 : 1.5}"/>
-        <text y="${label.length > 4 ? 2 : 4}" text-anchor="middle" font-size="${isTrunk ? 12 : label.length > 4 ? 9 : 11}"
+        <circle r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${st === 'current' ? 2 : 1.2}"/>
+        <text y="${fs / 2.8}" text-anchor="middle" font-size="${fs}"
               fill="${st === 'done' ? '#085041' : st === 'current' ? '#633806' : '#5F5E5A'}"
               font-weight="${isTrunk ? 600 : 400}">${this._esc(label)}</text>
-        ${grade ? `<text y="${r - 4}" text-anchor="middle" font-size="10" fill="#0F6E56">✓</text>` : ''}
       </g>`;
     });
     this._viewport.innerHTML = html;
@@ -193,31 +202,41 @@ const WenKeleStreetTreeUI = {
       let p = nodes[n].parent;
       while (p) { if (p === name) { chain.add(n); break; } p = nodes[p] ? nodes[p].parent : null; }
     });
+    // 哥：只提亮目标支链，其余保持原样（不淡化、不变暗）
     this._viewport.querySelectorAll('.st-tree-node').forEach(g => {
       const inChain = chain.has(g.dataset.node);
-      g.style.opacity = inChain ? '1' : '0.2';
       const circle = g.querySelector('circle');
-      if (circle && inChain && g.dataset.node === name) {
-        circle.setAttribute('stroke-width', '4');
+      if (circle) {
+        // 支链节点描边加粗 + 发光；其他节点一律不动
+        if (inChain) {
+          circle.setAttribute('stroke-width', g.dataset.node === name ? '4' : '3');
+          circle.style.filter = 'drop-shadow(0 0 7px rgba(16,185,129,0.85))';
+        }
       }
     });
     this._viewport.querySelectorAll('.st-tree-edge').forEach(path => {
       const inChain = chain.has(path.dataset.from) && chain.has(path.dataset.to);
-      path.style.opacity = inChain ? '1' : '0.08';
-      if (inChain) path.setAttribute('stroke-width', '4');
+      if (inChain) {
+        path.setAttribute('stroke', '#0F6E56');
+        path.setAttribute('stroke-width', '3');
+        path.style.opacity = '1';
+      }
     });
   },
 
   _clearHighlight() {
     if (!this._viewport) return;
     this._viewport.querySelectorAll('.st-tree-node').forEach(g => {
-      g.style.opacity = '';
       const c = g.querySelector('circle');
-      if (c) c.setAttribute('stroke-width', '');
+      if (c) { c.setAttribute('stroke-width', ''); c.style.filter = ''; }
     });
     this._viewport.querySelectorAll('.st-tree-edge').forEach(p => {
       p.style.opacity = '';
       p.setAttribute('stroke-width', '');
+      // 恢复各自颜色（主线绿/侧枝灰）
+      const isTrunk = !!this._layout && this._layout.nodes[p.dataset.to]
+        && this._layout.nodes[p.dataset.to].branch === 'trunk';
+      p.setAttribute('stroke', isTrunk ? '#1D9E75' : '#B4B2A9');
     });
   },
 
