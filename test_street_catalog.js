@@ -42,5 +42,31 @@ console.log('=== 调研来源可靠 ===');
 ['Wikipedia','Progresspedia','RPG Fitness','北京市极限运动协会','Calitracker','Gymnase Tips']
   .forEach(s => assert(cat.includes(s) || req.includes(s), `含来源「${s}」`));
 
+console.log('=== 方法学：科学依据（不自己编）===');
+const meth = fs.readFileSync('specs/2026-11-27-bodyweight-street-workout/methodology.md', 'utf8');
+['ACSM','Schoenfeld','Folland & Hawkes','CDC'].forEach(s =>
+  assert(meth.includes(s), `科学原理引用「${s}」`));
+assert(meth.includes('不虚构标准'), '诚实边界：不虚构标准');
+assert(meth.includes('权威') || meth.includes('来源清单'), '来源清单存在');
+
+console.log('=== 方法学：小白友好起步 ===');
+assert(meth.includes('零基础起步') || meth.includes('起步路径'), '零基础起步章节');
+assert(meth.includes('10 个干净的标准俯卧撑') && meth.includes('平板支撑 60 秒'), '4周毕业标准具体');
+assert(meth.includes('五大基础动作模式'), '基础动作模式');
+assert(meth.includes('每周 2–3 次'), '训练频率对小白友好');
+
+console.log('=== 方法学：前置条件 ===');
+assert(meth.includes('前置条件'), '前置条件章节');
+['顺风旗','前水平','双力臂','单臂引体','俄挺'].forEach(a =>
+  assert(meth.includes(a), `前置含「${a}」`));
+assert(meth.includes('手腕准备') && meth.includes('2–4 周'), '手腕准备前置（俄挺）');
+
+console.log('=== 方法学：科学达标标准 ===');
+assert(meth.includes('3 组 × 8 次'), '次数类标准 3×8');
+assert(meth.includes('10–15 秒'), '静态类标准 10–15秒');
+assert(meth.includes('离心桥梁'), '离心桥梁');
+assert(meth.includes('国际街健联盟') || meth.includes('ISF'), '量化基准引用ISF');
+assert(meth.includes('解锁逻辑') && meth.includes('变形留级'), '解锁5步含留级');
+
 console.log(`\n${fail === 0 ? 'ALL CHECKS PASSED' : 'FAILED'} — ${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);
