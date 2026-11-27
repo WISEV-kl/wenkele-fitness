@@ -470,7 +470,7 @@ const FitnessApp = {
     // T5：还原体型方向与派生目标，否则回访后表单状态与方案不一致
     if (typeof WenKeleBodyGoal !== 'undefined') this.restoreBodyGoal(result);
     this.renderResult(result, { planId: cached.planId, restored: true });
-    this.switchView('today');
+    // renderResult 已统一 switchView('street')——回访也默认街健，不重复调用
     // R3 回访温度：按离开天数给不同文案，避免千篇一律、不制造断练愧疚
     const d = this.state.daysSinceLast;
     if (d === 1) showToast('欢迎回来，接着上次继续');
@@ -964,7 +964,7 @@ const FitnessApp = {
     if (item.plan.planId && typeof WenKeleTracker !== 'undefined') {
       WenKeleTracker.saveLastPlan(item.plan.planId, item.plan);
     }
-    this.switchView('today');
+    // 哥 2026-11-27：统一默认街健（renderResult 已切，此处不覆盖）
     showToast('已加载历史方案');
   },
 
@@ -1204,6 +1204,8 @@ const FitnessApp = {
 
     // 生成分享文本
     this.buildShareText(result);
+    // 哥 2026-11-27 指示：结果区默认打开「街健进阶」Tab（switchView 统一同步 tab/内容）
+    this.switchView('street');
   },
 
   buildResultHTML(r) {
