@@ -174,6 +174,7 @@ node test_street_data.js     # 街健数据层：114动作+核心技能阶梯
 node test_street_adaptive.js # 街健自适应：恢复窗口+六档调整
 node test_streetworkout.js   # 街健状态层：独立段位+前置+达标解锁
 node test_street_ui.js       # 街健UI：五级技能树+解锁态+自适应计划
+node test_street_integration.js # 街健接线7项：录入/打卡/校验/反馈/备份/计划/自练
 node test_timeline.js       # 时间预算 + 循证（断言数动态）
 node test_tracker.js        # 训练状态层（断言数动态）
 node test_tracker_ui.js     # UI 接线（断言数动态）

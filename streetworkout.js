@@ -37,6 +37,25 @@ const WenKeleStreet = {
     }
   },
 
+  // ---- 基础能力数据（前置指标录入，F1）----
+  // 用户自测：引体/俯卧撑/臂屈伸次数；前置判定读此，不依赖 4 步表单（表单无这些字段）
+  getBaseline() {
+    const st = this._read();
+    return st.baseline || { pullups: 0, pushups: 0, dips: 0, updatedAt: null };
+  },
+
+  setBaseline(data) {
+    if (!data || typeof data !== 'object') return false;
+    const num = (v) => { const n = Number(v); return isFinite(n) && n >= 0 ? Math.floor(n) : 0; };
+    const st = this._read();
+    st.baseline = {
+      pullups: num(data.pullups), pushups: num(data.pushups), dips: num(data.dips),
+      updatedAt: new Date().toISOString()
+    };
+    this._write(st);
+    return true;
+  },
+
   // ---- 段位（独立街健段位，哥裁决①）----
   // 按已解锁动作数：E→S 六级，每级门槛来自动作分布（E28/D15/C12/B14/A30/S15）
   TIER_STEPS: [
@@ -53,6 +72,45 @@ const WenKeleStreet = {
     let t = this.TIER_STEPS[0];
     this.TIER_STEPS.forEach(s => { if (count >= s.need) t = s; });
     return t;
+  },
+
+  // ---- 街健自练记录（F7：技能不在周计划里，需自己的练习打卡）----
+  getPractice(key) {
+    const st = this._read();
+    return (st.practice && st.practice[key]) || [];
+  },
+
+  // 记录一次练习：{ step, sets, reps, holdSec, ts }
+  logPractice(key, rec) {
+    if (!rec || typeof rec !== 'object') return false;
+    const st = this._read();
+    if (!st.practice) st.practice = {};
+    const list = st.practice[key] || [];
+    list.push({
+      step: Number(rec.step) || 0,
+      sets: Number(rec.sets) || 0,
+      reps: Number(rec.reps) || 0,
+      holdSec: Number(rec.holdSec) || 0,
+      ts: new Date().toISOString()
+    });
+    if (list.length > 100) list.shift(); // FIFO 上限，防膨胀
+    st.practice[key] = list;
+    this._write(st);
+    return true;
+  },
+
+  // 从自练记录判定某阶是否达标（比 checkFromRecords 更适合街健技能）
+  practiceMeets(key, step, std) {
+    const list = this.getPractice(key).filter(r => r.step === step);
+    const needSets = (std && std.sets) || 3;
+    const needReps = (std && std.reps) || 8;
+    const needSec = (std && std.sec) || 10;
+    if (std && std.type === 'hold') {
+      // 用户填的是"本次最佳保持秒数"，单次达标即可（组数由 sets 字段记录但不重复计数）
+      return list.some(r => r.holdSec >= needSec);
+    }
+    // 次数类：单次记录 sets>=3 且 reps>=8（3组×8）
+    return list.some(r => r.sets >= needSets && r.reps >= needReps);
   },
 
   getUnlockedCount() {
@@ -138,6 +196,17 @@ const WenKeleStreet = {
     if (!payload || !std) return false;
     const sec = Number(payload.holdSec || payload.seconds) || 0;
     return sec >= (std.sec || 10);
+  },
+
+  // 解锁校验（F3）：前置满足 + 当前阶达标记录，二者缺一不可
+  canUnlock(key, step, std, records) {
+    const pre = this.meetsPrereq(key, this.getBaseline());
+    if (!pre.ok) return { ok: false, reason: `前置未满足：${pre.need}（当前 ${pre.have}）`, src: pre.src };
+    // F7：优先查街健自练记录（主路径），再查周计划打卡记录（若动作在计划里）
+    const done = this.practiceMeets(key, step, std)
+      || (records ? this.checkFromRecords(records, key, step, std) : false);
+    if (!done) return { ok: false, reason: '当前阶还没有达标记录（需 3组×8 或保持 10-15 秒）' };
+    return { ok: true, reason: '前置已满足且有达标记录' };
   },
 
   // 综合判定：从 tracker 打卡记录检查某动作当前阶是否达标

@@ -453,11 +453,7 @@ const FitnessApp = {
     }
     if (name === 'street' && typeof WenKeleStreetUI !== 'undefined') {
       const f = this.state.form || {};
-      WenKeleStreetUI.mount(document.getElementById('streetPanel'), {
-        pullups: Number(f.pullups) || 0,
-        pushups: Number(f.pushups) || 0,
-        dips: Number(f.dips) || 0
-      });
+      WenKeleStreetUI.mount(document.getElementById('streetPanel'), null, this.state.planId || '');
     }
     // F3：切换视图保持滚动位置，不强制跳顶（同页换视角，用户视线应连续）
     // 注意：renderResult 里的 scrollTo 是"生成新方案从头看"，语义不同，保留
@@ -873,12 +869,17 @@ const FitnessApp = {
     if (Array.isArray(d.bodylog) && typeof WenKeleBodyLog !== 'undefined') {
       bodyAdded = WenKeleBodyLog.importData(d.bodylog) || 0;
     }
+    let streetAdded = false;
+    if (d.street && typeof WenKeleStreet !== 'undefined') {
+      streetAdded = WenKeleStreet.importData(d.street) || false;
+    }
     this.loadHistory();
     const parts = [];
     if (planAdded) parts.push('方案已恢复');
     if (recAdded) parts.push(`${recAdded} 组打卡记录`);
     if (abilityAdded) parts.push('能力数据');
     if (bodyAdded) parts.push(`${bodyAdded} 条身体数据`);
+    if (streetAdded) parts.push('街健进阶数据');
     showToast(parts.length
       ? '导入成功：' + parts.join('、')
       : '导入完成：数据已存在或无需恢复');

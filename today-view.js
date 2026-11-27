@@ -198,6 +198,8 @@ const WenKeleTodayView = {
       T.saveRecord(this.state.planId, dayIdx, exIdx, { sets: null, reps: null, weight: null, rpe: null });
     }
     this._sync();
+    // F2：打卡后触发街健达标判定（OCP：不改 tracker，加钩子）
+    if (!wasDone) this._streetHook(dayIdx, exIdx);
     // R2 正反馈：打卡是关键留存时刻，明确告知完成状态；整次训练完成给更强反馈
     if (typeof showToast !== 'function') return;
     if (wasDone) { showToast('已取消这一项的打卡'); return; }
@@ -211,6 +213,34 @@ const WenKeleTodayView = {
       showToast(weeks >= 2 ? `🔥 本次训练完成！已连续 ${weeks} 周，继续保持` : '✓ 本次训练完成，做得好');
     } else {
       showToast('记下了，继续下一组');
+    }
+  },
+
+  // F2：打卡→街健达标判定→自动解锁下一阶（数据层已具备，此处接线）
+  _streetHook(dayIdx, exIdx) {
+    if (typeof WenKeleStreet === 'undefined' || typeof WenKeleStreetData === 'undefined') return;
+    if (typeof WenKeleTracker === 'undefined') return;
+    const day = this.state.weeklyPlan[dayIdx];
+    const ex = day && day.exercises && day.exercises[exIdx];
+    if (!ex) return;
+    // 动作名匹配街健技能（复用 UI 的映射逻辑，避免重复）
+    const key = (typeof WenKeleStreetUI !== 'undefined' && WenKeleStreetUI._keyOf)
+      ? WenKeleStreetUI._keyOf({ n: ex.name }) : '';
+    const skill = WenKeleStreetData.SKILLS[key];
+    if (!skill) return; // 该动作不是街健技能，跳过
+    const rec = WenKeleTracker.getRecords(this.state.planId);
+    if (!rec) return;
+    const unlocked = WenKeleStreet.getUnlocked(key);
+    const nextStep = unlocked.length; // 下一待解锁阶
+    if (nextStep >= skill.steps.length) return; // 已全解锁
+    const stdText = skill.steps[nextStep].std;
+    const std = (typeof WenKeleStreetUI !== 'undefined' && WenKeleStreetUI._stdOf)
+      ? WenKeleStreetUI._stdOf(stdText) : { sets: 3, reps: 8 };
+    const check = WenKeleStreet.canUnlock(key, nextStep, std, rec);
+    if (check.ok && WenKeleStreet.unlock(key, nextStep)) {
+      if (typeof showToast === 'function') {
+        showToast(`街健解锁：${skill.name} 第 ${nextStep + 1} 阶「${skill.steps[nextStep].n}」达标！`);
+      }
     }
   },
 

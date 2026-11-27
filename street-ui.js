@@ -9,15 +9,19 @@ const WenKeleStreetUI = {
   _open: null, // 当前展开的技能 key
   _tab: 'tree', // tree / plan
 
-  mount(root, metrics) {
+  mount(root, metrics, planId) {
     if (!root) return;
-    this._metrics = metrics || {};
+    this._planId = planId || '';
+    // F1：前置指标从街健自己的基线读（表单无这些字段）
+    this._metrics = (typeof WenKeleStreet !== 'undefined')
+      ? WenKeleStreet.getBaseline() : (metrics || {});
     root.innerHTML = `
       <div class="st-head">
         <div><h2><i class="fas fa-dumbbell"></i> 街健进阶</h2>
           <p>从零开始，逐阶解锁 · 114 个动作 · 循证科学体系</p></div>
         <div class="st-tier" id="stTier"></div>
       </div>
+      ${this._baselineHTML()}
       <div class="st-tabs" id="stTabs">
         <button type="button" class="st-tab active" data-st="tree">技能树</button>
         <button type="button" class="st-tab" data-st="plan">我的训练计划</button>
@@ -25,6 +29,23 @@ const WenKeleStreetUI = {
       <div id="stBody"></div>`;
     this._bind(root);
     this.render();
+  },
+
+  // F1：基础能力录入（前置判定的数据源）
+  _baselineHTML() {
+    const b = this._metrics || {};
+    return `
+      <details class="st-baseline" id="stBaseline">
+        <summary><i class="fas fa-chart-bar"></i> 我的基础数据
+          <span>引体 ${b.pullups || 0} · 俯卧撑 ${b.pushups || 0} · 臂屈伸 ${b.dips || 0}</span></summary>
+        <div class="st-baseline-body">
+          <p>填入当前能做几次，用于判断能否挑战神技（标准来自 methodology.md，有出处）。</p>
+          <label>标准引体（悬垂起、全幅度）<input type="number" id="stInPull" min="0" max="100" value="${b.pullups || 0}"></label>
+          <label>标准俯卧撑<input type="number" id="stInPush" min="0" max="200" value="${b.pushups || 0}"></label>
+          <label>双杠臂屈伸<input type="number" id="stInDip" min="0" max="100" value="${b.dips || 0}"></label>
+          <button type="button" class="st-baseline-save" id="stBaselineSave">保存基线图</button>
+        </div>
+      </details>`;
   },
 
   render() {
@@ -110,7 +131,10 @@ const WenKeleStreetUI = {
             return `<li class="st-step ${done ? 'is-done' : ''}">
               <span class="st-step-n">${done ? '<i class="fas fa-check"></i>' : i + 1}</span>
               <div><b>${s.n}</b><span class="st-step-std">达标：${s.std}</span><span class="st-step-tip">${s.tip}</span></div>
-              ${!done ? `<button type="button" class="st-unlock-btn" data-st-unlock="${key}" data-step="${i}">达标解锁</button>` : ''}
+              ${!done ? `<div class="st-practice-row">
+                <button type="button" class="st-unlock-btn" data-st-unlock="${key}" data-step="${i}">标记达标</button>
+                <button type="button" class="st-practice-btn" data-st-practice="${key}" data-step="${i}">记录练习</button>
+              </div>` : ''}
             </li>`;
           }).join('')}
         </ol>
@@ -123,6 +147,7 @@ const WenKeleStreetUI = {
             .map(([label,text,icon]) => `<div class="st-guide-row"><b><i class="fas ${icon}"></i> ${label}</b><span>${text}</span></div>`).join('')}
         </div>
         <div class="st-note">文字图解，非视频演示；需真人示范请对照专业教程。</div>
+        <div class="st-practice-form" id="stPracticeForm" hidden></div>
       </div>`;
   },
 
@@ -131,10 +156,25 @@ const WenKeleStreetUI = {
     if (typeof WenKeleStreetData === 'undefined' || typeof WenKeleStreetAdaptive === 'undefined')
       return '<p class="st-empty">数据未加载</p>';
     const A = WenKeleStreetAdaptive;
-    // 取已解锁动作（最多12个）作为计划候选
-    const candidates = WenKeleStreetData.ALL.slice(0, 12).map(a => ({
-      n: a.n, cat: a.cat, key: this._keyOf(a)
-    }));
+    // F6：候选=用户已解锁技能/正在练的技能，无解锁则给 E 级起步动作
+    let candidates = [];
+    if (typeof WenKeleStreet !== 'undefined') {
+      const state = WenKeleStreet.exportData();
+      const unlockedKeys = Object.keys(state.unlocked || {}).filter(k => (state.unlocked[k] || []).length);
+      candidates = unlockedKeys.map(k => {
+        const skill = WenKeleStreetData.SKILLS[k];
+        return { n: skill ? skill.name : k, cat: skill ? skill.cat : 'push', key: k };
+      });
+    }
+    if (!candidates.length) {
+      // 起步推荐：每个大类的 E 级基础动作（不是固定前12个）
+      const cats = ['push','pull','core','legs','balance'];
+      candidates = cats.map(c => {
+        const a = WenKeleStreetData.ALL.find(x => x.cat === c && x.lv === 'E');
+        return a ? { n: a.n, cat: a.cat, key: this._keyOf(a) } : null;
+      }).filter(Boolean);
+    }
+    candidates = candidates.slice(0, 12);
     const sch = A.schedule(candidates, { days: 3, deloadWeek: 8 });
     return `
       <div class="st-plan-intro">
@@ -157,6 +197,26 @@ const WenKeleStreetUI = {
           ${A.ADJUST_RULES.map(r => `<div class="st-adapt-rule"><b>${r.key}</b><span>${r.when}</span><span>→ ${r.action}</span><small>${r.src}</small></div>`).join('')}
         </div>
         <div class="st-deload">每 ${sch.deloadWeek} 周降 30% 训练量 1 周（周期化减载）</div>
+      </div>
+      ${this._feedbackHTML()}
+      <div class="st-adapt-result" id="stAdaptResult"></div>`;
+  },
+
+  // F4：自适应反馈录入（疼痛最高优先）
+  _feedbackHTML() {
+    return `
+      <div class="st-feedback">
+        <h3><i class="fas fa-comment-dots"></i> 本次训练反馈</h3>
+        <p>打卡后如实反馈，系统按完成情况自动调整后续计划（原因可见）。</p>
+        <div class="st-feedback-opts">
+          <label><input type="radio" name="stFb" value="allDone"> 全部达标、动作干净</label>
+          <label><input type="radio" name="stFb" value="partial"> 部分达标、末段变形</label>
+          <label><input type="radio" name="stFb" value="regress"> 未达标、明显吃力</label>
+          <label><input type="radio" name="stFb" value="pain"> 有关节疼痛/麻木</label>
+          <label><input type="radio" name="stFb" value="lowSleep"> 睡眠不足、状态差</label>
+          <label><input type="radio" name="stFb" value="noProgress"> 连续2周无进步</label>
+        </div>
+        <button type="button" class="st-feedback-btn" id="stFbSubmit">提交反馈并调整计划</button>
       </div>`;
   },
 
@@ -179,11 +239,103 @@ const WenKeleStreetUI = {
       const unlock = e.target.closest && e.target.closest('[data-st-unlock]');
       if (unlock && typeof WenKeleStreet !== 'undefined') {
         const key = unlock.dataset.stUnlock, step = Number(unlock.dataset.step);
+        // F3：校验前置 + 达标记录，不满足不解锁（科学原则）
+        const skill = WenKeleStreetData.SKILLS[key];
+        const std = skill && skill.steps && skill.steps[step]
+          ? this._stdOf(skill.steps[step].std) : null;
+        // 打卡记录：从 tracker 取（若可用）
+        let records = null;
+        try {
+          if (typeof WenKeleTracker !== 'undefined' && this._planId) {
+            const rec = WenKeleTracker.getRecords(this._planId);
+            if (rec) records = rec;
+          }
+        } catch (e) { /* 无记录 */ }
+        const check = WenKeleStreet.canUnlock(key, step, std, records);
+        if (!check.ok) {
+          if (showToast) showToast('不能解锁：' + check.reason);
+          return;
+        }
         const ok = WenKeleStreet.unlock(key, step);
-        if (showToast) showToast(ok ? '已解锁新阶，继续加油' : '该阶已解锁');
+        if (showToast) showToast(ok ? '达标确认，已解锁新阶' : '该阶已解锁');
+        this.render();
+        return;
+      }
+      // F7：记录练习→展开表单
+      const practiceBtn = e.target.closest && e.target.closest('[data-st-practice]');
+      if (practiceBtn && typeof WenKeleStreet !== 'undefined') {
+        const key = practiceBtn.dataset.stPractice, step = practiceBtn.dataset.step;
+        const box = document.getElementById('stPracticeForm');
+        if (box) {
+          box.hidden = false;
+          box.innerHTML = `
+            <div class="st-practice-head">记录本次练习 · 第 ${Number(step)+1} 阶</div>
+            <div class="st-practice-fields">
+              <label>组数<input type="number" id="stPrSets" min="0" max="20" value="3"></label>
+              <label>次数<input type="number" id="stPrReps" min="0" max="100" value="8"></label>
+              <label>或保持秒数（静止动作）<input type="number" id="stPrSec" min="0" max="300" value="0"></label>
+            </div>
+            <button type="button" class="st-practice-save" data-pr-save="${key}" data-step="${step}">保存练习记录</button>`;
+        }
+        return;
+      }
+      // F7：保存练习→校验达标→自动解锁
+      const prSave = e.target.closest && e.target.closest('[data-pr-save]');
+      if (prSave && typeof WenKeleStreet !== 'undefined') {
+        const key = prSave.dataset.prSave, step = Number(prSave.dataset.step);
+        const val = (id) => { const el = document.getElementById(id); return el ? Number(el.value) || 0 : 0; };
+        const rec = { step, sets: val('stPrSets'), reps: val('stPrReps'), holdSec: val('stPrSec') };
+        WenKeleStreet.logPractice(key, rec);
+        const skill = WenKeleStreetData.SKILLS[key];
+        const std = skill && skill.steps && skill.steps[step]
+          ? this._stdOf(skill.steps[step].std) : null;
+        const check = WenKeleStreet.canUnlock(key, step, std, null);
+        if (check.ok && WenKeleStreet.unlock(key, step)) {
+          if (showToast) showToast(`达标解锁：${skill.name} 第 ${step+1} 阶！`);
+        } else if (showToast) {
+          showToast('已记录练习，尚未达标：' + check.reason);
+        }
+        this.render();
+        return;
+      }
+      // F4：提交反馈→自适应调整
+      const fbSubmit = e.target.closest && e.target.closest('#stFbSubmit');
+      if (fbSubmit && typeof WenKeleStreet !== 'undefined') {
+        const picked = document.querySelector('input[name="stFb"]:checked');
+        if (!picked) {
+          if (showToast) showToast('请先选择本次训练情况');
+          return;
+        }
+        const v = picked.value;
+        const feedback = v === 'noProgress' ? { noProgressWeeks: 2 } : { [v]: true };
+        const res = WenKeleStreet.adapt(feedback);
+        const box = document.getElementById('stAdaptResult');
+        if (box && res) {
+          box.innerHTML = `<div class="st-adapt-banner"><i class="fas fa-arrow-right"></i> ${res.explain}</div>`;
+        }
+        if (showToast) showToast('计划已按反馈调整');
+        return;
+      }
+      // F1：保存基础数据
+      const saveBase = e.target.closest && e.target.closest('#stBaselineSave');
+      if (saveBase && typeof WenKeleStreet !== 'undefined') {
+        const g = (id) => { const el = document.getElementById(id); return el ? el.value : 0; };
+        WenKeleStreet.setBaseline({ pullups: g('stInPull'), pushups: g('stInPush'), dips: g('stInDip') });
+        this._metrics = WenKeleStreet.getBaseline();
+        if (showToast) showToast('基础数据已保存，前置判定已更新');
         this.render();
       }
     });
+  },
+
+  // 从达标文案解析标准（次数类 3组×8 / 静态类 秒）
+  _stdOf(text) {
+    if (!text) return { sets: 3, reps: 8 };
+    const sec = text.match(/(\d+)\s*秒/);
+    if (sec && !/组/.test(text)) return { type: 'hold', sec: Number(sec[1]) };
+    const sets = text.match(/(\d+)\s*组/);
+    const reps = text.match(/×\s*(\d+)/);
+    return { sets: sets ? Number(sets[1]) : 3, reps: reps ? Number(reps[1]) : 8 };
   }
 };
 

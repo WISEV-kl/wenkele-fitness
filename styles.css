@@ -3008,3 +3008,35 @@ body {
 .st-adapt-rule small { font-size: 10px; color: var(--text-3); }
 .st-deload { font-size: 11px; color: var(--text-3); padding-top: 8px; border-top: 1px dashed var(--border); }
 @media (max-width: 767px) { .st-acts { grid-template-columns: 1fr; } .st-head { align-items: flex-start; } }
+
+/* 街健系统接线修复：基础数据录入 + 自适应反馈 */
+.st-baseline { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; }
+.st-baseline summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--primary-dark); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.st-baseline summary span { font-weight: 400; color: var(--text-3); font-size: 11px; }
+.st-baseline-body { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.st-baseline-body p { width: 100%; font-size: 11px; color: var(--text-3); margin: 0 0 4px; }
+.st-baseline-body label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--text-2); }
+.st-baseline-body input { width: 90px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-family: var(--font); }
+.st-baseline-save { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 9px 16px; font-size: 12px; font-weight: 600; font-family: var(--font); cursor: pointer; }
+.st-baseline-save:hover { background: var(--primary-dark); }
+.st-feedback { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+.st-feedback h3 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.st-feedback h3 i { color: var(--primary); }
+.st-feedback p { font-size: 12px; color: var(--text-2); margin-bottom: 12px; }
+.st-feedback-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 8px; margin-bottom: 12px; }
+.st-feedback-opts label { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); cursor: pointer; }
+.st-feedback-btn { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 13px; font-weight: 600; font-family: var(--font); cursor: pointer; }
+.st-feedback-btn:hover { background: var(--primary-dark); }
+.st-adapt-banner { background: var(--primary-light); color: var(--primary-dark); border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px 16px; font-size: 13px; line-height: 1.6; display: flex; gap: 8px; align-items: flex-start; }
+
+/* 街健自练记录（F7：技能不在周计划里，需独立打卡） */
+.st-practice-row { display: flex; gap: 6px; flex-shrink: 0; }
+.st-practice-btn { background: var(--surface); color: var(--primary-dark); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; font-size: 10px; font-family: var(--font); cursor: pointer; }
+.st-practice-btn:hover { border-color: var(--primary); }
+.st-practice-form { margin-top: 12px; background: var(--surface); border: 1px solid var(--primary-light); border-radius: 8px; padding: 12px; }
+.st-practice-head { font-size: 12px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; }
+.st-practice-fields { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.st-practice-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 10px; color: var(--text-2); }
+.st-practice-fields input { width: 80px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; font-family: var(--font); }
+.st-practice-save { background: var(--primary); color: #fff; border: none; border-radius: 6px; padding: 8px 14px; font-size: 11px; font-weight: 600; font-family: var(--font); cursor: pointer; }
+.st-practice-save:hover { background: var(--primary-dark); }

@@ -6,7 +6,7 @@
  */
 
 const WenKeleAuditFollowup = {
-  VERSION: 2, // v2：新增 bodylog 身体数据（v1 备份仍可导入，字段缺省为空）
+  VERSION: 3, // v3：新增 street 街健数据（v1/v2 备份仍可导入，字段缺省为空）
   DRAFT_KEY: 'wenkele_form_draft',
   FORM_FIELDS: [
     'heightCm', 'weightKg', 'age', 'gender', 'bodyGoal', 'trainingFocus',
@@ -20,6 +20,8 @@ const WenKeleAuditFollowup = {
     try { if (typeof WenKeleAbility !== 'undefined') ability = WenKeleAbility.exportForDebug(); } catch (e) { /* 降级为空 */ }
     let bodylog = [];
     try { if (typeof WenKeleBodyLog !== 'undefined') bodylog = WenKeleBodyLog.exportData(); } catch (e) { /* 降级为空 */ }
+    let street = null;
+    try { if (typeof WenKeleStreet !== 'undefined') street = WenKeleStreet.exportData(); } catch (e) { /* 降级为空 */ }
     return {
       version: this.VERSION,
       exportedAt: new Date().toISOString(),
@@ -27,6 +29,7 @@ const WenKeleAuditFollowup = {
       records,
       ability,
       bodylog,
+      street,
       events
     };
   },
