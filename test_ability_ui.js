@@ -127,7 +127,7 @@ console.log('=== C3/C7 约束静态核对 ===');
   assert(app.includes('scrollToFormNav()'), '切步应滚到信息导航栏而非页面顶部');
   assert(app.includes('.progress-bar'), '滚动目标应为进度条');
   assert(app.includes('showStep(0, false)'), '首次进入不应自动滚动');
-  assert(app.includes("'today', 'ability', 'progress', 'plan'"), 'switchView 应支持四态（含进展）');
+  assert(app.includes("'today', 'ability', 'progress', 'street', 'plan'"), 'switchView 应支持五态（含进展/街健）');
   assert(app.includes("WenKeleProgressUI.mount"), '进展视图挂载接线');
   assert(app.includes('mountOnboarding()'), 'init 应挂载问卷');
   assert(app.includes('mountAbilityPanel()'), '切到能力态应刷新面板');

@@ -433,9 +433,9 @@ const FitnessApp = {
     const resultView = document.getElementById('resultView');
     const tabs = document.getElementById('viewTabs');
     if (!resultView || !tabs) return;
-    const valid = ['today', 'ability', 'progress', 'plan'];
+    const valid = ['today', 'ability', 'progress', 'street', 'plan'];
     const name = valid.includes(view) ? view : 'today';
-    resultView.classList.remove('view-today', 'view-ability', 'view-progress', 'view-plan');
+    resultView.classList.remove('view-today', 'view-ability', 'view-progress', 'view-street', 'view-plan');
     resultView.classList.add('view-' + name);
     tabs.querySelectorAll('.view-tab').forEach(b => {
       b.classList.toggle('active', b.dataset.view === name);
@@ -450,6 +450,14 @@ const FitnessApp = {
       const goal = (r.bodyGoal === 'cut' || r.goal === 'fatloss') ? 'fatloss'
         : (r.bodyGoal === 'build' || r.goal === 'muscle') ? 'muscle' : 'maintain';
       WenKeleProgressUI.mount(document.getElementById('progressPanel'), goal);
+    }
+    if (name === 'street' && typeof WenKeleStreetUI !== 'undefined') {
+      const f = this.state.form || {};
+      WenKeleStreetUI.mount(document.getElementById('streetPanel'), {
+        pullups: Number(f.pullups) || 0,
+        pushups: Number(f.pushups) || 0,
+        dips: Number(f.dips) || 0
+      });
     }
     // F3：切换视图保持滚动位置，不强制跳顶（同页换视角，用户视线应连续）
     // 注意：renderResult 里的 scrollTo 是"生成新方案从头看"，语义不同，保留

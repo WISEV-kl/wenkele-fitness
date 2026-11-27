@@ -170,6 +170,10 @@ node test_visual_ux.js       # 视觉改造 D1-D5 不回退 + 功能 id 保留
 node test_vitality.js        # 生动化 V1-V4 + 无障碍降级
 node test_ring_reward.js     # 合拢圆环：单环/橙奖励/数据复用/无障碍
 node test_three_ux_fixes.js  # 三处UX：复制角落/动作图解/切tab保持滚动
+node test_street_data.js     # 街健数据层：114动作+核心技能阶梯
+node test_street_adaptive.js # 街健自适应：恢复窗口+六档调整
+node test_streetworkout.js   # 街健状态层：独立段位+前置+达标解锁
+node test_street_ui.js       # 街健UI：五级技能树+解锁态+自适应计划
 node test_timeline.js       # 时间预算 + 循证（断言数动态）
 node test_tracker.js        # 训练状态层（断言数动态）
 node test_tracker_ui.js     # UI 接线（断言数动态）

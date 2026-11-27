@@ -1,0 +1,190 @@
+/**
+ * [INPUT]: WenKeleStreetData / WenKeleStreet / WenKeleStreetAdaptive
+ * [OUTPUT]: 全局 WenKeleStreetUI.mount(root) —— 街健进阶视图（技能树+解锁态+指导+自适应计划）
+ * [POS]: 街健系统 UI 层，第5个Tab；原生渲染无图表库
+ * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+ */
+
+const WenKeleStreetUI = {
+  _open: null, // 当前展开的技能 key
+  _tab: 'tree', // tree / plan
+
+  mount(root, metrics) {
+    if (!root) return;
+    this._metrics = metrics || {};
+    root.innerHTML = `
+      <div class="st-head">
+        <div><h2><i class="fas fa-dumbbell"></i> 街健进阶</h2>
+          <p>从零开始，逐阶解锁 · 114 个动作 · 循证科学体系</p></div>
+        <div class="st-tier" id="stTier"></div>
+      </div>
+      <div class="st-tabs" id="stTabs">
+        <button type="button" class="st-tab active" data-st="tree">技能树</button>
+        <button type="button" class="st-tab" data-st="plan">我的训练计划</button>
+      </div>
+      <div id="stBody"></div>`;
+    this._bind(root);
+    this.render();
+  },
+
+  render() {
+    const tier = document.getElementById('stTier');
+    if (tier && typeof WenKeleStreet !== 'undefined') {
+      const t = WenKeleStreet.getTier();
+      const n = WenKeleStreet.getUnlockedCount();
+      tier.innerHTML = `<span class="st-tier-badge">${t.tier} 级 · ${t.name}</span><span class="st-tier-count">${n} 个动作已解锁</span>`;
+    }
+    const body = document.getElementById('stBody');
+    if (!body) return;
+    body.innerHTML = this._tab === 'tree' ? this._treeHTML() : this._planHTML();
+  },
+
+  // ---- 技能树：E-S 六级分组 ----
+  _treeHTML() {
+    if (typeof WenKeleStreetData === 'undefined') return '<p class="st-empty">数据未加载</p>';
+    const D = WenKeleStreetData;
+    return D.LEVELS.map(lv => {
+      const acts = D.ALL.filter(a => a.lv === lv.key);
+      const gods = acts.filter(a => this._isGod(a));
+      return `
+        <section class="st-level st-lv-${lv.key}">
+          <div class="st-level-head">
+            <span class="st-level-badge">${lv.key}</span>
+            <div><h3>${lv.name}</h3><p>${lv.desc} · ${acts.length} 个动作</p></div>
+          </div>
+          <div class="st-acts">
+            ${acts.map(a => this._actHTML(a)).join('')}
+          </div>
+        </section>`;
+    }).join('');
+  },
+
+  _isGod(act) {
+    if (typeof WenKeleStreetData === 'undefined') return false;
+    return Object.values(WenKeleStreetData.SKILLS).some(s =>
+      s.name.includes(act.n.split(' ')[0]) || act.n.includes(s.name));
+  },
+
+  _actHTML(a) {
+    const key = this._keyOf(a);
+    const skill = (typeof WenKeleStreetData !== 'undefined') && WenKeleStreetData.SKILLS[key];
+    const unlocked = (typeof WenKeleStreet !== 'undefined') && WenKeleStreet.isUnlocked(key);
+    const pre = (typeof WenKeleStreet !== 'undefined') && WenKeleStreet.meetsPrereq(key, this._metrics);
+    const state = unlocked ? 'done' : (pre && pre.ok ? 'ready' : 'locked');
+    const isOpen = this._open === key && skill;
+    return `
+      <div class="st-act st-${state}" data-st-key="${key}">
+        <div class="st-act-main" data-st-toggle="${key}">
+          <span class="st-act-dot">${state === 'done' ? '<i class="fas fa-check"></i>' : state === 'locked' ? '<i class="fas fa-lock"></i>' : '<i class="fas fa-circle"></i>'}</span>
+          <div class="st-act-info">
+            <b>${a.n}</b>
+            <span>${a.cat ? (WenKeleStreetData.CATS[a.cat] || a.cat) : ''} · ${a.kind || ''}</span>
+          </div>
+          ${skill ? '<i class="fas fa-chevron-down st-chev"></i>' : ''}
+        </div>
+        ${isOpen ? this._detailHTML(key, skill, state) : ''}
+      </div>`;
+  },
+
+  _keyOf(a) {
+    const n = a.n;
+    if (n.includes('前水平')) return 'front-lever';
+    if (n.includes('俄挺') || n.includes('俄式挺身')) return 'planche';
+    if (n.includes('双力臂')) return 'muscle-up';
+    if (n.includes('顺风旗') || n.includes('人体旗帜')) return 'human-flag';
+    if (n.includes('单臂引体')) return 'one-arm-pullup';
+    return n.split(' ')[0];
+  },
+
+  _detailHTML(key, skill, state) {
+    const pre = (typeof WenKeleStreet !== 'undefined') && WenKeleStreet.meetsPrereq(key, this._metrics);
+    const unlockedSteps = (typeof WenKeleStreet !== 'undefined') ? WenKeleStreet.getUnlocked(key) : [];
+    const g = skill.guide || {};
+    return `
+      <div class="st-detail">
+        ${pre && !pre.ok ? `<div class="st-prewarn"><i class="fas fa-lock"></i> 前置未满足：${pre.need}（当前 ${pre.have}）· 来源：${pre.src}</div>` : ''}
+        <div class="st-detail-src">阶梯来源：${skill.src || 'methodology.md'}</div>
+        <ol class="st-steps">
+          ${skill.steps.map((s, i) => {
+            const done = unlockedSteps.includes(i);
+            return `<li class="st-step ${done ? 'is-done' : ''}">
+              <span class="st-step-n">${done ? '<i class="fas fa-check"></i>' : i + 1}</span>
+              <div><b>${s.n}</b><span class="st-step-std">达标：${s.std}</span><span class="st-step-tip">${s.tip}</span></div>
+              ${!done ? `<button type="button" class="st-unlock-btn" data-st-unlock="${key}" data-step="${i}">达标解锁</button>` : ''}
+            </li>`;
+          }).join('')}
+        </ol>
+        <div class="st-guide">
+          <div class="st-guide-title"><i class="fas fa-list-ol"></i> 分步指导</div>
+          ${[['准备',g.prep,'fa-kit-medical'],['起始姿势',g.start,'fa-person-standing'],
+             ['动作过程',g.motion,'fa-arrows-rotate'],['呼吸',g.breath,'fa-lungs'],
+             ['常见错误',g.errors,'fa-triangle-exclamation'],['达标标准',g.unlock,'fa-trophy']]
+            .filter(([label,text]) => text)
+            .map(([label,text,icon]) => `<div class="st-guide-row"><b><i class="fas ${icon}"></i> ${label}</b><span>${text}</span></div>`).join('')}
+        </div>
+        <div class="st-note">文字图解，非视频演示；需真人示范请对照专业教程。</div>
+      </div>`;
+  },
+
+  // ---- 训练计划视图（恢复感知 + 自适应）----
+  _planHTML() {
+    if (typeof WenKeleStreetData === 'undefined' || typeof WenKeleStreetAdaptive === 'undefined')
+      return '<p class="st-empty">数据未加载</p>';
+    const A = WenKeleStreetAdaptive;
+    // 取已解锁动作（最多12个）作为计划候选
+    const candidates = WenKeleStreetData.ALL.slice(0, 12).map(a => ({
+      n: a.n, cat: a.cat, key: this._keyOf(a)
+    }));
+    const sch = A.schedule(candidates, { days: 3, deloadWeek: 8 });
+    return `
+      <div class="st-plan-intro">
+        <h3><i class="fas fa-calendar-check"></i> 按肌肉恢复排期</h3>
+        <p>同肌群间隔≥恢复窗口（小肌群48h / 大肌群72h / 髋竖脊96h），每周3天一推一拉一腿。
+        恢复窗口为群体安全值，个体差异大；不酸≠恢复完成（ACSM 2026）。</p>
+      </div>
+      <div class="st-plan-days">
+        ${sch.days.map(d => `
+          <div class="st-plan-day">
+            <h4>训练日 ${d.day}</h4>
+            <p class="st-plan-reason">${d.reason}</p>
+            <ul>${d.actions.map(a => `<li>${a.n}</li>`).join('')}</ul>
+          </div>`).join('')}
+      </div>
+      <div class="st-adapt">
+        <h3><i class="fas fa-rotate"></i>  adaptive 自适应</h3>
+        <p>每次打卡后按完成情况调整后续计划；疼痛最高优先停止。</p>
+        <div class="st-adapt-grid">
+          ${A.ADJUST_RULES.map(r => `<div class="st-adapt-rule"><b>${r.key}</b><span>${r.when}</span><span>→ ${r.action}</span><small>${r.src}</small></div>`).join('')}
+        </div>
+        <div class="st-deload">每 ${sch.deloadWeek} 周降 30% 训练量 1 周（周期化减载）</div>
+      </div>`;
+  },
+
+  _bind(root) {
+    root.addEventListener('click', (e) => {
+      const tab = e.target.closest && e.target.closest('[data-st]');
+      if (tab) {
+        this._tab = tab.dataset.st;
+        root.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('active', b === tab));
+        this.render();
+        return;
+      }
+      const toggle = e.target.closest && e.target.closest('[data-st-toggle]');
+      if (toggle) {
+        const key = toggle.dataset.stToggle;
+        this._open = this._open === key ? null : key;
+        this.render();
+        return;
+      }
+      const unlock = e.target.closest && e.target.closest('[data-st-unlock]');
+      if (unlock && typeof WenKeleStreet !== 'undefined') {
+        const key = unlock.dataset.stUnlock, step = Number(unlock.dataset.step);
+        const ok = WenKeleStreet.unlock(key, step);
+        if (showToast) showToast(ok ? '已解锁新阶，继续加油' : '该阶已解锁');
+        this.render();
+      }
+    });
+  }
+};
+
+if (typeof module !== 'undefined' && module.exports) module.exports = WenKeleStreetUI;

@@ -403,6 +403,7 @@
       <button type="button" class="view-tab active" data-view="today" data-group="do"><i class="fas fa-bolt"></i> 今日训练</button>
       <button type="button" class="view-tab" data-view="ability" data-group="insight"><i class="fas fa-chart-simple"></i> 能力地图</button>
       <button type="button" class="view-tab" data-view="progress" data-group="insight"><i class="fas fa-chart-line"></i> 进展</button>
+      <button type="button" class="view-tab" data-view="street" data-group="insight"><i class="fas fa-dumbbell"></i> 街健进阶</button>
       <button type="button" class="view-tab" data-view="plan" data-group="plan"><i class="fas fa-file-lines"></i> 完整方案</button>
     </div>
 
@@ -414,6 +415,9 @@
 
     <!-- 进展态：体重趋势 + 训练日历 -->
     <div id="progressPanel" class="progress-panel"></div>
+
+    <!-- 街健进阶态：技能树 + 自适应计划 -->
+    <div id="streetPanel" class="street-panel"></div>
 
     <!-- 我的方案（云端历史，归入规划态） -->
     <div id="planOnlyBlocks">
@@ -527,6 +531,10 @@
 <script src="ability.js"></script>
 <script src="ability-ui.js"></script>
 <script src="ability-report.js"></script>
+<script src="street-data.js"></script>
+<script src="street-adaptive.js"></script>
+<script src="streetworkout.js"></script>
+<script src="street-ui.js"></script>
 <script src="body-goal.js"></script>
 <script src="training-focus.js"></script>
 <script src="audit-followup.js"></script>
