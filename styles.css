@@ -2996,7 +2996,7 @@ body {
 .st-plan-intro h3, .st-adapt h3 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .st-plan-intro h3 i, .st-adapt h3 i { color: var(--primary); }
 .st-plan-intro p, .st-adapt p { font-size: 12px; color: var(--text-2); line-height: 1.7; }
-.st-plan-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.st-plan-days { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
 .st-plan-day { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
 .st-plan-day h4 { font-size: 14px; font-weight: 700; color: var(--primary-dark); }
 .st-plan-reason { font-size: 11px; color: var(--text-3); margin: 6px 0 10px; }
@@ -3281,7 +3281,7 @@ body {
 .st-plan-day-summary { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; cursor: pointer; list-style: none; user-select: none; }
 .st-plan-day-summary::-webkit-details-marker { display: none; }
 .st-plan-day-summary:hover { background: var(--surface-2); }
-.st-plan-day-summary h4 { font-size: 14px; font-weight: 700; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.st-plan-day-summary h4 { font-size: 14px; font-weight: 700; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; color: var(--text); }
 .st-plan-day-summary h4 em { font-style: normal; font-size: 10px; background: var(--primary); color: #fff; padding: 2px 7px; border-radius: 4px; }
 .st-plan-day-summary h4 span { font-size: 11px; color: var(--text-3); font-weight: 400; }
 .st-day-chev { color: var(--text-3); font-size: 12px; transition: transform 0.2s; }
@@ -3289,3 +3289,19 @@ body {
 .st-plan-day.st-day-today { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
 .st-plan-day-body { padding: 0 16px 16px; border-top: 1px solid var(--border); }
 @media (prefers-reduced-motion: reduce) { .st-day-chev { transition: none; } }
+
+/* 训练日动作：双列网格排布（原单列竖向太长）；热身/收操跨整行 */
+.st-session { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.st-session-row.st-row-wide { grid-column: 1 / -1; }
+@media (max-width: 767px) {
+  .st-session { grid-template-columns: 1fr; }
+}
+
+/* 动作行：两行结构（名称+阶段 / 剂量+休息），避免中英混排换行 */
+.st-session-line1 { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.st-session-line1 b { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-session-line1 .st-session-phase { flex-shrink: 0; order: 3; }
+.st-session-line1 .st-session-idx { flex-shrink: 0; }
+.st-session-line2 { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; font-size: 10px; color: var(--text-2); }
+.st-session-line2 .st-session-rest { color: var(--text-3); white-space: nowrap; }
+.st-session-row { min-width: 0; }

@@ -434,12 +434,16 @@ const WenKeleStreetUI = {
             <p class="st-plan-reason">${d.reason}</p>
             <div class="st-session">
               ${sess.blocks.map((b, i) => `
-                <div class="st-session-row st-phase-${b.phase}" data-sess-row="${d.day}:${i}">
+                <div class="st-session-row st-phase-${b.phase} ${b.phase === '热身' || b.phase === '收操' ? 'st-row-wide' : ''}" data-sess-row="${d.day}:${i}">
                   <span class="st-session-check" data-sess-check="${d.day}:${i}" title="标记此动作完成">○</span>
-                  <span class="st-session-idx">${i + 1}</span>
-                  <span class="st-session-phase">${b.phase}</span>
-                  <div class="st-session-info"><b>${b.name}</b><span>${b.dose}</span></div>
-                  <span class="st-session-rest">休息 ${b.rest}</span>
+                  <div class="st-session-info">
+                    <div class="st-session-line1">
+                      <span class="st-session-idx">${i + 1}</span>
+                      <b>${this._shortActionName(b.name)}</b>
+                      <span class="st-session-phase">${b.phase}</span>
+                    </div>
+                    <div class="st-session-line2"><span>${b.dose}</span>${b.rest && b.rest !== '—' ? `<span class="st-session-rest">休息 ${b.rest}</span>` : ''}</div>
+                  </div>
                 </div>`).join('')}
             </div>
             <div class="st-day-actions">
@@ -466,6 +470,18 @@ const WenKeleStreetUI = {
       <div class="st-practice-form" id="stDayCheckinForm" hidden></div>
       ${this._feedbackHTML()}
       <div class="st-adapt-result" id="stAdaptResult"></div>`;
+  },
+
+  // 动作名精简：去掉英文别名，避免中英混排换行（如"墙壁俯卧撑 Wall push-up"→"墙壁俯卧撑"）
+  _shortActionName(name) {
+    const s = String(name || '');
+    if (s.startsWith('热身')) return '热身活动';
+    if (s.startsWith('静态拉伸')) return '拉伸放松';
+    if (typeof WenKeleStreetBodyParts !== 'undefined') {
+      const key = WenKeleStreetBodyParts.keyOf(s);
+      if (key) return key; // 部位库的中文 key（含"团身 L-sit"这类）
+    }
+    return s.split(' ')[0] || s;
   },
 
   // 今天该练哪个训练日：按打卡历史循环推算（上次 day N → 下次 N+1；无记录→第1天）
