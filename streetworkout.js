@@ -327,6 +327,13 @@ const WenKeleStreet = {
         merged.practice[k] = existing.concat(incoming.filter(r => !seen.has(r.ts)));
       });
     } else if (cur.practice) merged.practice = cur.practice;
+    // 合并训练计划打卡（哥 2026-12-01：备份恢复不能丢打卡）
+    if (Array.isArray(data.planCheckins)) {
+      const seen = new Set((cur.planCheckins || []).map(r => r.ts));
+      merged.planCheckins = (cur.planCheckins || []).concat(
+        data.planCheckins.filter(r => r && !seen.has(r.ts))
+      ).slice(0, 100);
+    } else if (cur.planCheckins) merged.planCheckins = cur.planCheckins;
     this._write(merged);
     return true;
   }

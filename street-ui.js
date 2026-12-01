@@ -21,6 +21,11 @@ const WenKeleStreetUI = {
           <p>从零开始，逐阶解锁 · 114 个动作 · 循证科学体系</p></div>
         <div class="st-tier" id="stTier"></div>
       </div>
+      <div class="st-domain-note">
+        <i class="fas fa-shield-halved"></i>
+        <span>街健进度与全身训练方案<strong>分开保存、互不影响</strong>：重新生成全身方案不会重置这里的解锁、打卡与段位。</span>
+        <button type="button" id="stSaveSnapshot">保存街健快照</button>
+      </div>
       ${this._baselineHTML()}
       <div class="st-tabs" id="stTabs">
         <button type="button" class="st-tab active" data-st="tree">技能树</button>
@@ -609,6 +614,16 @@ const WenKeleStreetUI = {
         const id = node.dataset.stNode;
         this._open = this._open === id ? null : id;
         this.render();
+        return;
+      }
+      // 街健域：保存独立快照到 street 槽（不受全身重新生成影响）
+      if (e.target.closest && e.target.closest('#stSaveSnapshot')) {
+        if (typeof WenKeleStreet === 'undefined' || typeof WenKeleTracker === 'undefined') return;
+        const snap = WenKeleStreet.exportData();
+        const ok = WenKeleTracker.saveLastPlan('street_snapshot_' + Date.now(), {
+          weeklyPlan: [], streetState: snap
+        }, 'street');
+        if (typeof showToast === 'function') showToast(ok ? '街健快照已独立保存' : '保存失败');
         return;
       }
       // 训练计划：动作完成勾选（○ → ✓）

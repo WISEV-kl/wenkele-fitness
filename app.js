@@ -462,7 +462,7 @@ const FitnessApp = {
   // ---- T9 回访直达 ----
   restoreLastPlan() {
     if (typeof WenKeleTracker === 'undefined') return false;
-    const cached = WenKeleTracker.getLastPlan();
+    const cached = WenKeleTracker.getLastPlan('body'); // 分域：只读全身槽
     if (!cached) return false;
     const result = cached.result;
     this.state.currentResult = result;
@@ -962,7 +962,7 @@ const FitnessApp = {
     if (typeof WenKeleBodyGoal !== 'undefined') this.restoreBodyGoal(item.plan);
     this.renderResult(item.plan, { planId: item.plan.planId });
     if (item.plan.planId && typeof WenKeleTracker !== 'undefined') {
-      WenKeleTracker.saveLastPlan(item.plan.planId, item.plan);
+      WenKeleTracker.saveLastPlan(item.plan.planId, item.plan, 'body'); // 历史方案属全身域
     }
     // 哥 2026-11-27：统一默认街健（renderResult 已切，此处不覆盖）
     showToast('已加载历史方案');
@@ -978,7 +978,7 @@ const FitnessApp = {
         // 若删除的正是「最近方案」，清缓存避免回访落到悬空入口
         const last = WenKeleTracker.getLastPlan();
         if (last && (!planId || last.planId === planId || last.planId === 'saved_' + id)) {
-          WenKeleTracker.clearLastPlan();
+          WenKeleTracker.clearLastPlan('body'); // 只清全身槽，街健槽不动
         }
       }
       showToast('已删除');
@@ -1182,9 +1182,9 @@ const FitnessApp = {
     // T8：挂载今日训练执行视图（与报表共用同一份 WenKeleTracker 数据）
     if (typeof WenKeleTodayView !== 'undefined') WenKeleTodayView.mount(result, planId);
 
-    // T9：缓存最近方案，供下次打开直达（回访恢复时不必重复写）
+    // T9：缓存最近方案（body域）——哥 2026-12-01 分域隔离：只写全身槽，不碰街健槽
     if (!opts.restored && typeof WenKeleTracker !== 'undefined') {
-      WenKeleTracker.saveLastPlan(planId, result);
+      WenKeleTracker.saveLastPlan(planId, result, 'body');
     }
 
     // T5：方案渲染完成（回访恢复不算新生成）

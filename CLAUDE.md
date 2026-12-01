@@ -184,6 +184,7 @@ node test_street_tree.js         # 半球骨架：共享根/网格防重叠/固�
 node test_bodypart_index.js      # 部位索引：114动作全标注/8部位/多部位
 node test_plan_checkin.js        # 计划打卡：持久化/连续天数/勾选+历史
 node test_feedback_text.js       # 训练感受留言→反馈映射/安全优先
+node test_dual_plan_isolation.js # 全身/街健方案分域隔离
 node test_timeline.js       # 时间预算 + 循证（断言数动态）
 node test_tracker.js        # 训练状态层（断言数动态）
 node test_tracker_ui.js     # UI 接线（断言数动态）

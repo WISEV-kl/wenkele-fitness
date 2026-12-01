@@ -13,7 +13,8 @@ const WenKeleTracker = {
   KEY_RECORDS: 'wenkele_workout_records',
   KEY_EVENTS: 'wenkele_events',
   KEY_LAST_VISIT: 'wenkele_last_visit',
-  KEY_LAST_PLAN: 'wenkele_last_plan',
+  KEY_LAST_PLAN: 'wenkele_last_plan',          // 全身训练域（向后兼容旧数据）
+  KEY_LAST_PLAN_STREET: 'wenkele_last_plan_street', // 街健域（哥 2026-12-01 分域隔离）
   MAX_EVENTS: 500,
   WEEK_MS: 7 * 24 * 60 * 60 * 1000,
 
@@ -321,22 +322,24 @@ const WenKeleTracker = {
 
   // ---- T7 回访缓存：打开页面直接回到当前方案 ----
   // C12：只存本地；result 沿用现有结构，不新增敏感字段
-  saveLastPlan(planId, result) {
+  // 域分槽：body=旧KEY(兼容) / street=新KEY。默认 body
+  saveLastPlan(planId, result, domain) {
     if (!planId || !result || !Array.isArray(result.weeklyPlan)) return false;
-    return this._write(this.KEY_LAST_PLAN, {
-      planId, result, savedAt: new Date().toISOString()
-    });
+    const key = domain === 'street' ? this.KEY_LAST_PLAN_STREET : this.KEY_LAST_PLAN;
+    return this._write(key, { planId, result, savedAt: new Date().toISOString(), domain: domain || 'body' });
   },
 
-  getLastPlan() {
-    const v = (this._mem && this._mem[this.KEY_LAST_PLAN]) || this._read(this.KEY_LAST_PLAN, null);
+  getLastPlan(domain) {
+    const key = domain === 'street' ? this.KEY_LAST_PLAN_STREET : this.KEY_LAST_PLAN;
+    const v = (this._mem && this._mem[key]) || this._read(key, null);
     if (!v || !v.planId || !v.result || !Array.isArray(v.result.weeklyPlan)) return null;
     return v;
   },
 
-  clearLastPlan() {
-    try { localStorage.removeItem(this.KEY_LAST_PLAN); } catch (e) { /* 忽略 */ }
-    if (this._mem) delete this._mem[this.KEY_LAST_PLAN];
+  clearLastPlan(domain) {
+    const key = domain === 'street' ? this.KEY_LAST_PLAN_STREET : this.KEY_LAST_PLAN;
+    try { localStorage.removeItem(key); } catch (e) { /* 忽略 */ }
+    if (this._mem) delete this._mem[key];
     return true;
   },
 

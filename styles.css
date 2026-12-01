@@ -3310,3 +3310,10 @@ body {
 .st-practice-fields textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-family: var(--font); font-size: 12px; line-height: 1.6; background: var(--surface); color: var(--text); resize: vertical; min-height: 64px; }
 .st-practice-fields textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
 .st-ck-preview { font-size: 11px; color: var(--primary-dark); background: var(--primary-light); border-radius: 6px; padding: 7px 10px; margin: 8px 0; line-height: 1.5; }
+
+/* 街健域独立标识 */
+.st-domain-note { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; font-size: 11px; color: var(--text-2); }
+.st-domain-note i { color: var(--primary); }
+.st-domain-note strong { color: var(--primary-dark); }
+.st-domain-note button { margin-left: auto; background: var(--surface); border: 1px solid var(--primary); color: var(--primary-dark); border-radius: 6px; padding: 5px 10px; font-size: 11px; font-family: var(--font); cursor: pointer; }
+.st-domain-note button:hover { background: var(--primary-light); }
