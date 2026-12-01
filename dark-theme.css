@@ -1,0 +1,199 @@
+/**
+ * [INPUT]: styles.css 之后加载；覆盖其浅色变量与装饰性样式
+ * [OUTPUT]: 方案 A 深色力量感换肤（唯一强调色 #A3E635）
+ * [POS]: 展示层；不触碰任何 JS / 数据结构 / 字段
+ * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+ *
+ * 设计理由逐块标注于各节注释（层级/对齐/对比/留白）。
+ * 删掉 app.html 中本文件的 link 即可回退浅色。
+ * 哥选方案 A：整页画布式，克制、高对比、无装饰。
+ */
+
+/* ============ 1. 变量重定义 ============
+ * 理由：层级——全页统一从变量派生，只改一处即可整体换肤；
+ * 对比——唯一强调色青柠绿，删除原橙/绿双强调，避免色彩噪音。 */
+:root {
+  --primary: #A3E635;
+  --primary-dark: #A3E635;
+  --primary-light: rgba(163,230,53,0.12);
+  --accent: #A3E635;
+  --accent-light: rgba(163,230,53,0.12);
+  --bg: #111315;
+  --surface: #1C1F22;
+  --surface-2: #16181A;
+  --text: #F2F3F5;
+  --text-2: #9AA0A6;
+  --text-3: #9AA0A6;
+  --border: #2A2E32;
+  --danger: #E5484D;
+  --danger-light: rgba(229,72,77,0.12);
+  --info: #A3E635;
+  --success: #A3E635;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --font: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+
+/* ============ 2. 全局底色与装饰清除 ============
+ * 理由：留白——深炭灰底 + 面板色分层，不靠边框；
+ * 克制——移除所有渐变、阴影、光斑、发光，只保留纯色与留白。 */
+body { background: var(--bg); color: var(--text); }
+*, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }
+
+/* ============ 3. 顶部导航 ============
+ * 理由：对比——深底+细分隔线替代毛玻璃；对齐——最大宽度与内容区统一。 */
+.site-header { background: var(--bg); border-bottom: 1px solid var(--border); backdrop-filter: none; }
+.header-inner { max-width: 880px; }
+.brand-icon { background: var(--primary); color: var(--bg); border-radius: var(--radius-sm); }
+.brand-text h1 { color: var(--text); letter-spacing: -0.02em; }
+.nav-link { color: var(--text-2); }
+.nav-link:hover { color: var(--primary); }
+
+/* ============ 4. Hero 标题区 ============
+ * 理由：层级——大标题纯色白、字距收紧；装饰——删除光斑/呼吸球/渐变文字，
+ * 大数字用强调色成为视觉焦点；留白——保留大间距，靠空间而非边框分区。 */
+.hero { padding: 64px 16px 40px; border-radius: 0; }
+.hero-orbs, .breath-orb { display: none !important; }
+.hero-badge { background: var(--primary-light); color: var(--primary); border-radius: var(--radius-sm); }
+.hero h2 {
+  color: var(--text);
+  background: none;
+  -webkit-text-fill-color: var(--text);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+.hero p { color: var(--text-2); }
+.hero-stats { gap: 32px; }
+.stat strong { color: var(--primary); font-size: 32px; letter-spacing: -0.03em; }
+.stat span { color: var(--text-2); }
+
+/* ============ 5. 进度条 ============
+ * 理由：层级——当前步用强调色实心，已完成/未到用低对比灰，一眼看出进度；
+ * 对比——去掉渐变填充。 */
+.step-dot.active span, .step-dot.done span { background: var(--primary); color: var(--bg); }
+.step-dot span { background: var(--surface-2); color: var(--text-2); border-color: var(--border); }
+.step-dot label { color: var(--text-2); }
+.step-dot.active label { color: var(--primary); }
+.step-line { background: var(--border); }
+.step-line.filled { background: var(--primary); }
+
+/* ============ 6. 表单卡片与字段 ============
+ * 理由：留白——卡片用纯色底 + 40px 内边距，靠空间分组不靠边框；
+ * 层级——模块标题 24px、字段标签 15px、正文 14px，三档清晰。 */
+.fitness-form { background: var(--surface); border-radius: var(--radius); padding: 40px; }
+.form-step.active { display: block; }
+.step-header h3 { color: var(--text); letter-spacing: -0.02em; }
+.step-num { border-radius: var(--radius-sm); }
+.step-header p { color: var(--text-2); }
+.field > label { color: var(--text); }
+.field-hint { color: var(--text-2); }
+.field-required { color: var(--danger); background: var(--danger-light); }
+
+/* 输入框：理由——深底 + 细描边，聚焦时强调色描边无光晕（克制）；
+ * 4px 小圆角统一，字段间距统一 28px。 */
+.input-wrap input { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: var(--radius-sm); }
+.input-wrap input:focus { border-color: var(--primary); box-shadow: none; }
+.input-unit { color: var(--text-2); }
+
+/* 选项卡片：理由——选中态用淡绿底 + 绿描边（唯一强调色）；
+ * 去掉 hover 上移位移，交互反馈靠颜色而非动效。 */
+.option-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.option-card:hover { border-color: var(--primary); background: var(--primary-light); transform: none; }
+.option-card:has(input:checked) { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+.option-icon { color: var(--text-2); }
+.option-card:has(input:checked) .option-icon { color: var(--primary); }
+.option-label { color: var(--text); }
+.option-card:has(input:checked) .option-label { color: var(--primary); }
+.option-desc { color: var(--text-2); }
+
+/* ============ 7. 生成号召区 ============
+ * 理由：装饰清除——去掉渐变与圆形图标阴影，改为深色底 + 绿字标题；
+ * 对齐——图标与文案左对齐同一基线。 */
+.generate-cta { background: var(--surface-2); border-radius: var(--radius-sm); }
+.generate-cta h4 { color: var(--text); letter-spacing: -0.01em; }
+.generate-cta p { color: var(--text-2); }
+.cta-icon { background: var(--primary); color: var(--bg); border-radius: var(--radius-sm); box-shadow: none; }
+
+/* ============ 8. 按钮 ============
+ * 理由：对比——主按钮绿底深字（对比约13:1），hover 用深一档 #84CC16；
+ * 通栏——"下一步"占满表单宽度，一眼可见主操作；
+ * 层级——次按钮深底灰字，退居次级。 */
+.form-nav { border-top: 1px solid var(--border); }
+.btn { border-radius: var(--radius-sm); }
+.btn-primary { background: var(--primary); color: var(--bg); box-shadow: none; }
+.btn-primary:hover { background: #84CC16; color: var(--bg); transform: none; box-shadow: none; }
+.btn-primary:disabled { background: var(--border); color: var(--text-3); cursor: not-allowed; }
+.btn-secondary { background: var(--surface-2); color: var(--text-2); }
+.btn-secondary:hover { background: var(--border); color: var(--text); }
+.form-nav .btn-primary { flex: 1; justify-content: center; }
+
+/* ============ 9. 结果头部 ============
+ * 理由：装饰清除——删除渐变动画与光晕，改纯深底 + 强调色标题；
+ * 层级——标题白、徽章绿底深字，副标题灰；对齐——两栏间细线保留但改低对比。 */
+.result-header { background: var(--surface); border-radius: var(--radius); animation: none; }
+.result-orbs { display: none !important; }
+.result-badge { background: var(--primary); color: var(--bg); border: none; border-radius: var(--radius-sm); animation: none; backdrop-filter: none; }
+.result-title-wrap h2, .result-title-wrap p { color: var(--text); animation: none; }
+.result-title-wrap p { opacity: 1; color: var(--text-2); }
+.result-actions { border-left-color: var(--border); }
+.result-actions .btn-secondary { background: var(--surface-2); color: var(--text-2); }
+.result-actions .btn-primary { background: var(--primary); color: var(--bg); }
+.result-actions .btn-tertiary { color: var(--text-2); }
+
+/* ============ 10. 概览条与分区 ============
+ * 理由：留白——概览条用底色区分不用边框；层级——关键数字放大绿字。 */
+.plan-overview { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.overview-item span { color: var(--text-2); }
+.overview-item strong { color: var(--primary); font-size: 20px; letter-spacing: -0.02em; }
+.result-group { background: transparent; }
+.group-head { background: var(--surface); border-radius: var(--radius); }
+.group-title h2 { color: var(--text); letter-spacing: -0.02em; }
+.group-title p { color: var(--text-2); }
+.group-icon { color: var(--primary); }
+.group-body { background: transparent; }
+
+/* ============ 11. 训练日卡片 ============
+ * 理由：留白——去边框，靠卡片间距与底色分层；
+ * 对比——DAY 名称用强调色标签，训练数字放大加粗成焦点；
+ * 次要信息（时长/热量/肌群）降为灰色，不与数字争层级。 */
+.day-block { border: none; border-radius: var(--radius); background: var(--surface); }
+.day-header { background: transparent; border-bottom: 1px solid var(--border); }
+.day-name { background: var(--primary); color: var(--bg); border-radius: var(--radius-sm); font-weight: 800; }
+.day-focus { color: var(--text); }
+.day-duration, .day-kcal { color: var(--text-2); }
+.exercise-list { padding: 12px 20px 8px; }
+.exercise-item { border-bottom: 1px solid var(--border); padding: 14px 0; }
+.exercise-num { color: var(--text-3); background: var(--surface-2); border-radius: var(--radius-sm); }
+.exercise-name { color: var(--text); }
+.exercise-group { background: var(--primary-light); color: var(--primary); border-radius: var(--radius-sm); }
+.exercise-detail { color: var(--text-2); }
+/* 关键：组数×次数作为训练数字焦点——放大、加粗、强调色 */
+.exercise-detail span:first-child { color: var(--primary); font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+.exercise-detail i { color: var(--text-3); }
+.exercise-cue { color: var(--text-2); }
+.exercise-error { color: var(--danger); background: var(--danger-light); border-radius: var(--radius-sm); }
+.exercise-expand summary { border-color: var(--border); color: var(--text-2); border-radius: var(--radius-sm); }
+.exercise-expand summary:hover { color: var(--primary); border-color: var(--primary); }
+.rest-day { color: var(--text-2); }
+
+/* ============ 12. 四种状态 ============
+ * 理由：对比——失败/禁忌用低饱和红小标签不大面积铺色；
+ * 简洁——加载/空结果/需复核均一句话说明，不堆组件。 */
+.form-error { color: var(--danger); background: var(--danger-light); }
+.system-note { background: var(--surface-2); color: var(--text-2); }
+.review-badge, .need-review, [class*="review-tag"] { color: var(--danger) !important; background: var(--danger-light) !important; border-radius: var(--radius-sm) !important; }
+.loading-state, .empty-state, .error-state { color: var(--text-2); background: var(--surface); border-radius: var(--radius); padding: 24px; text-align: center; }
+
+/* ============ 13. 响应式 ============
+ * 理由：对齐——桌面字段网格保持，手机端表单字段纵向排列、按钮通栏。 */
+@media (max-width: 767px) {
+  .field-grid { grid-template-columns: 1fr; }
+  .fitness-form { padding: 24px 18px; }
+  .hero { padding: 40px 12px 24px; }
+  .hero-stats { gap: 16px; }
+  .stat strong { font-size: 26px; }
+  .form-nav { flex-direction: column-reverse; gap: 10px; }
+  .form-nav .btn { width: 100%; justify-content: center; }
+  .day-header { padding: 12px 14px; }
+  .exercise-list { padding: 8px 14px; }
+}
