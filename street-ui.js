@@ -439,7 +439,7 @@ const WenKeleStreetUI = {
                   <div class="st-session-info">
                     <div class="st-session-line1">
                       <span class="st-session-idx">${i + 1}</span>
-                      <b>${this._shortActionName(b.name)}</b>
+                      <b>${(typeof WenKeleStreetFeedback !== 'undefined' ? WenKeleStreetFeedback.shortActionName(b.name) : b.name)}</b>
                       <span class="st-session-phase">${b.phase}</span>
                     </div>
                     <div class="st-session-line2"><span>${b.dose}</span>${b.rest && b.rest !== '—' ? `<span class="st-session-rest">休息 ${b.rest}</span>` : ''}</div>
@@ -470,18 +470,6 @@ const WenKeleStreetUI = {
       <div class="st-practice-form" id="stDayCheckinForm" hidden></div>
       ${this._feedbackHTML()}
       <div class="st-adapt-result" id="stAdaptResult"></div>`;
-  },
-
-  // 动作名精简：去掉英文别名，避免中英混排换行（如"墙壁俯卧撑 Wall push-up"→"墙壁俯卧撑"）
-  _shortActionName(name) {
-    const s = String(name || '');
-    if (s.startsWith('热身')) return '热身活动';
-    if (s.startsWith('静态拉伸')) return '拉伸放松';
-    if (typeof WenKeleStreetBodyParts !== 'undefined') {
-      const key = WenKeleStreetBodyParts.keyOf(s);
-      if (key) return key; // 部位库的中文 key（含"团身 L-sit"这类）
-    }
-    return s.split(' ')[0] || s;
   },
 
   // 今天该练哪个训练日：按打卡历史循环推算（上次 day N → 下次 N+1；无记录→第1天）
@@ -660,9 +648,10 @@ const WenKeleStreetUI = {
                   <option value="hard">吃力</option>
                 </select>
               </label>
-              <label class="st-ck-note">备注（可选）<input type="text" id="stCkNote" maxlength="200" placeholder="如：引体比上次多2个"></label>
+              <label class="st-ck-note">训练感受（可选，写下来系统据此调整计划）<textarea id="stCkNote" maxlength="500" rows="3" placeholder="如：引体比上次多2个，最后两组肩有点酸；昨晚没睡好，今天状态差"></textarea></label>
             </div>
-            <button type="button" class="st-practice-save" data-ck-save="${day}" data-ck-total="${total}" data-ck-done="${checked}">保存打卡</button>`;
+            <div class="st-ck-preview" id="stCkPreview">系统会根据「勾选完成数 + 体感 + 感受里的关键词」自动调整下次计划</div>
+            <button type="button" class="st-practice-save" data-ck-save="${day}" data-ck-total="${total}" data-ck-done="${checked}">保存打卡并调整计划</button>`;
           box.scrollIntoView && box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
         return;
@@ -673,17 +662,29 @@ const WenKeleStreetUI = {
         const statusEl = document.getElementById('stCkStatus');
         const feelEl = document.getElementById('stCkFeel');
         const noteEl = document.getElementById('stCkNote');
-        WenKeleStreet.logPlanCheckin({
+        const rec = {
           day: Number(ckSave.dataset.ckSave),
           status: statusEl ? statusEl.value : 'done',
           feel: feelEl ? feelEl.value : 'ok',
           note: noteEl ? noteEl.value : '',
           doneActions: Number(ckSave.dataset.ckDone) || 0,
           totalActions: Number(ckSave.dataset.ckTotal) || 0
-        });
+        };
+        WenKeleStreet.logPlanCheckin(rec);
+        // 哥：根据留言+勾选动态调整。feedback 来自勾选/体感/感受关键词
+        const fb = (typeof WenKeleStreetFeedback !== 'undefined') ? WenKeleStreetFeedback.fromCheckin(rec) : {};
+        const res = WenKeleStreet.adapt(fb);
         this._checked = {}; // 清空勾选，准备下次
         this.render();
-        if (typeof showToast === 'function') showToast('打卡成功，已保存本机');
+        const box = document.getElementById('stAdaptResult');
+        if (box && res) {
+          const hits = (typeof WenKeleStreetFeedback !== 'undefined' && rec.note)
+            ? WenKeleStreetFeedback.hitWords(rec.note) : [];
+          const noteHit = hits.length ? `（从你写的感受里识别到：${hits.join('、')}）`
+            : (rec.note ? '（已参考你写的训练感受）' : '（按勾选与体感）');
+          box.innerHTML = `<div class="st-adapt-banner"><i class="fas fa-arrow-right"></i> ${res.explain}${noteHit}</div>`;
+        }
+        if (typeof showToast === 'function') showToast('打卡成功，计划已按反馈调整');
         return;
       }
       // F7：记录练习→展开表单

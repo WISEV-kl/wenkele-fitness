@@ -3305,3 +3305,8 @@ body {
 .st-session-line2 { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; font-size: 10px; color: var(--text-2); }
 .st-session-line2 .st-session-rest { color: var(--text-3); white-space: nowrap; }
 .st-session-row { min-width: 0; }
+
+/* 训练感受留言 + 动态反馈联动 */
+.st-practice-fields textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-family: var(--font); font-size: 12px; line-height: 1.6; background: var(--surface); color: var(--text); resize: vertical; min-height: 64px; }
+.st-practice-fields textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
+.st-ck-preview { font-size: 11px; color: var(--primary-dark); background: var(--primary-light); border-radius: 6px; padding: 7px 10px; margin: 8px 0; line-height: 1.5; }

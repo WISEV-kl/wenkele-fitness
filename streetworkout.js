@@ -90,7 +90,7 @@ const WenKeleStreet = {
       ts: new Date().toISOString(),
       status: rec.status || 'done',       // done | partial | skipped
       feel: rec.feel || 'ok',             // easy | ok | hard
-      note: String(rec.note || '').slice(0, 200),
+      note: String(rec.note || '').slice(0, 500), // 训练感受可写长些
       doneActions: Number(rec.doneActions) || 0,
       totalActions: Number(rec.totalActions) || 0
     });
