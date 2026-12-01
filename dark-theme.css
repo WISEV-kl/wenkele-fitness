@@ -197,3 +197,32 @@ body { background: var(--bg); color: var(--text); }
   .day-header { padding: 12px 14px; }
   .exercise-list { padding: 8px 14px; }
 }
+
+/* ============ 14. M3 校验反馈条 ============
+ * 理由：层级——通过用绿字一行、拦截用警示色小条，不抢主按钮；
+ * 简洁——一句话说明原因 + 重试次数，不堆组件。 */
+.val-bar { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: var(--radius-sm); font-size: 12px; margin-bottom: 16px; line-height: 1.6; }
+.val-bar i { flex-shrink: 0; margin-top: 2px; }
+.val-bar b { display: block; font-weight: 700; }
+.val-bar span { color: var(--text-2); }
+.val-bar small { color: var(--text-3); margin-left: 8px; }
+.val-pass { background: var(--primary-light); color: var(--primary); }
+.val-retry { background: var(--surface-2); color: var(--text); }
+.val-retry i { color: var(--primary); }
+.val-review { background: var(--danger-light); color: var(--danger); }
+
+/* ============ 15. M5 证据可见化 ============
+ * 理由：层级——来源编号用等宽小字降级为辅助信息，不与动作名争焦点；
+ * 克制——检索明细默认折叠，点击才展开，不占首屏。 */
+.evidence-panel { background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 16px; }
+.evidence-panel summary { cursor: pointer; list-style: none; color: var(--text-2); font-size: 12px; }
+.evidence-panel summary::-webkit-details-marker { display: none; }
+.evidence-panel summary i { color: var(--primary); margin-right: 5px; }
+.evidence-panel[open] summary { color: var(--text); margin-bottom: 10px; }
+.evidence-list { display: flex; flex-direction: column; gap: 6px; }
+.evidence-row { display: flex; gap: 10px; align-items: flex-start; font-size: 11px; }
+.evidence-id { flex-shrink: 0; color: var(--primary); font-family: ui-monospace, monospace; }
+.evidence-row b { color: var(--text); display: block; }
+.evidence-row span { color: var(--text-2); }
+.evidence-empty { color: var(--text-2); font-size: 12px; margin: 0; }
+.ex-source { font-size: 10px; color: var(--primary); background: var(--primary-light); border-radius: var(--radius-sm); padding: 2px 6px; font-family: ui-monospace, monospace; font-weight: 500; }

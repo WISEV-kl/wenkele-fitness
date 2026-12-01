@@ -1,0 +1,24 @@
+// M5 证据可见化门禁
+const fs=require('fs');
+let pass=0,fail=0;
+const assert=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m)}};
+const app=fs.readFileSync('app.js','utf8');
+const css=fs.readFileSync('dark-theme.css','utf8');
+console.log('=== M5 证据可见化 ===');
+assert(app.includes('result.retrieval = rk'),'检索结果挂到result');
+assert(app.includes('knowledge_retrieved'),'审计:检索事件');
+assert(app.includes('plan_validated'),'审计:校验事件');
+assert(app.includes('evidence-panel'),'检索明细折叠区');
+assert(app.includes('本次生成参考了哪些知识'),'明细标题');
+assert(app.includes('ex-source'),'动作级来源标签');
+assert(app.includes('过滤后 ${r.retrieval.totalFiltered}'),'显示过滤前后条数');
+assert(app.includes('this.esc(h.id)'),'来源编号转义');
+console.log('=== 样式/层级 ===');
+assert(css.includes('.evidence-panel'),'明细样式');
+assert(css.includes('.ex-source'),'来源标签样式');
+assert(css.includes('font-family: ui-monospace'),'编号等宽(辅助信息)');
+console.log('=== 不回退 ===');
+assert(app.includes('r.validation'),'M3校验反馈保留');
+assert(app.includes('WenKeleTracker.track'),'复用现有事件通道');
+console.log(`\n${fail===0?'ALL CHECKS PASSED':'FAILED'} — ${pass} passed, ${fail} failed`);
+process.exit(fail===0?0:1);

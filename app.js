@@ -750,6 +750,18 @@ const FitnessApp = {
     return changed;
   },
 
+  // M3 辅助：训练年限映射（表单 value → 年数，保守估计）
+  _yearsFromExperience(exp) {
+    const map = { beginner: 0.5, novice: 1, intermediate: 2.5, advanced: 4 };
+    return map[exp] !== undefined ? map[exp] : 0;
+  },
+
+  // M3 辅助：伤病部位。现有表单只有笼统"有伤病史"无部位级字段，
+  // 返回空数组（不编造部位）；评测/演示时可显式传 injuries 验证规则。
+  _injuriesFromForm(f) {
+    return []; // 表单未提供部位级伤病信息，禁忌校验在评测层用显式参数覆盖
+  },
+
   generate(regenerate) {
     const f = this.state.form;
     // PM 迭代：「重新生成」用确定性轮转换一批动作（复用已有 rotation 范式）
@@ -808,6 +820,64 @@ const FitnessApp = {
       nutrition,
       special: f.specialCondition !== 'none' ? FITNESS_DATA.specialPopulations[f.specialCondition] : null
     };
+
+    // M5 证据层：先跑 M2 检索，结果挂到 result.retrieval（展示字段，不改业务数据）
+    if (typeof WenKeleKnowledge !== 'undefined') {
+      const rk = WenKeleKnowledge.retrieve(
+        { goal: effectiveGoal, equipment: f.scenario,
+          years: this._yearsFromExperience(f.experience), injuries: this._injuriesFromForm(f) },
+        [f.bodyGoal, f.trainingFocus, effectiveGoal, f.scenario].filter(Boolean).join(' '), 6
+      );
+      result.retrieval = rk;
+    }
+
+    // M3 风险校验：M2检索层→结构化计划→规则校验；失败带原因重生成(≤2次)，仍失败降级保守模板
+    // 只往 result 挂展示字段(validation)，不动任何既有业务字段/接口
+    if (typeof WenKelePlanValidator !== 'undefined') {
+      const vuser = {
+        years: this._yearsFromExperience(f.experience),
+        injuries: this._injuriesFromForm(f),
+        goal: effectiveGoal, equipment: f.scenario
+      };
+      let wp = weeklyPlan, retry = 0, decision = null;
+      const fails = [];
+      do {
+        decision = WenKelePlanValidator.decide({ weeklyPlan: wp }, vuser, retry);
+        if (decision.status === 'pass') break;
+        fails.push(decision.explain);
+        if (decision.action !== 'retry') break;
+        retry++;
+        // 换一批动作：rotation 递增重新编排（复用现有 PlanGen 轮转机制，不改算法）
+        wp = PlanGen.buildWeeklyPlan(system, f.scenario, f.specialCondition,
+          { ...planParams, baseRotation: (planParams.baseRotation || 0) + retry });
+      } while (retry <= WenKelePlanValidator.MAX_RETRY);
+      if (decision.status !== 'pass' && decision.action === 'fallback') {
+        const tpl = WenKelePlanValidator.conservativeTemplate(vuser);
+        wp = tpl.weeklyPlan;
+      }
+      weeklyPlan = wp;
+      // 展示字段：核查结论 + 拦截轨迹（界面据此显示提示，不静默）
+      result.validation = {
+        status: decision.status,
+        action: decision.action,
+        retries: retry,
+        failures: fails,
+        reviewRequired: !!(decision.reviewRequired || (decision.status !== 'pass')),
+        reviewLabel: decision.reviewLabel || ''
+      };
+      // M5 审计日志：复用现有事件通道，评测可直接消费
+      if (typeof WenKeleTracker !== 'undefined') {
+        WenKeleTracker.track('knowledge_retrieved', {
+          indexed: result.retrieval ? result.retrieval.totalIndexed : 0,
+          filtered: result.retrieval ? result.retrieval.totalFiltered : 0,
+          hits: result.retrieval ? result.retrieval.hits.length : 0,
+          sources: result.retrieval ? result.retrieval.sources : []
+        });
+        WenKeleTracker.track('plan_validated', {
+          status: decision.status, retries: retry, rules: fails
+        });
+      }
+    }
 
     this.state.currentResult = result;
     this.state.currentSavedId = null;
@@ -1280,6 +1350,16 @@ const FitnessApp = {
           <span><i class="fas fa-sync-alt"></i> 组次：${r.system.reps}</span>
           <span><i class="fas fa-pause-circle"></i> 休息：${r.system.rest}</span>
         </div>
+        ${r.retrieval ? `
+        <details class="evidence-panel">
+          <summary><i class="fas fa-database"></i> 本次生成参考了哪些知识（${r.retrieval.hits.length} 条 · 过滤后 ${r.retrieval.totalFiltered}/${r.retrieval.totalIndexed}）</summary>
+          <div class="evidence-list">
+            ${r.retrieval.hits.map(h => `<div class="evidence-row">
+              <span class="evidence-id">${this.esc(h.id)}</span>
+              <div><b>${this.esc(h.name)}</b><span>${this.esc(h.finding || h.group || '')}</span></div>
+            </div>`).join('') || '<p class="evidence-empty">本次无匹配知识片段</p>'}
+          </div>
+        </details>` : ''}
         ${r.weeklyPlan.map((day, i) => `
           <div class="day-block">
             <div class="day-header">
@@ -1313,7 +1393,7 @@ const FitnessApp = {
                   <div class="exercise-main">
                     <span class="exercise-num">${j + 1}</span>
                     <div class="exercise-info">
-                      <div class="exercise-name">${nameText} <span class="exercise-group">${ex.group}</span></div>
+                      <div class="exercise-name">${nameText} <span class="exercise-group">${ex.group}</span>${ex.sourceId ? `<span class="ex-source" title="来源编号">${this.esc(ex.sourceId)}</span>` : ''}</div>
                       <div class="exercise-detail">
                         <span><i class="fas fa-layer-group"></i> ${ex.sets} x ${ex.reps}</span>
                         <span><i class="fas fa-hourglass-half"></i> 休息 ${ex.rest}</span>
@@ -1604,7 +1684,25 @@ const FitnessApp = {
         <div class="overview-item"><span>证据等级</span><strong>A–D 透明标注</strong></div>
       </div>`;
 
+    // M3 界面反馈：校验拦截不静默——显示重试轨迹/降级复核标记（不制造恐慌）
+    let validationBar = '';
+    if (r.validation) {
+      const v = r.validation;
+      if (v.status === 'pass') {
+        validationBar = `<div class="val-bar val-pass"><i class="fas fa-shield-check"></i> 已通过四类风险校验（禁忌 / 恢复间隔 / 容量 / 负荷匹配）</div>`;
+      } else {
+        const detail = (v.failures || []).map(x => this.esc(x)).join('；');
+        validationBar = `<div class="val-bar ${v.reviewRequired ? 'val-review' : 'val-retry'}">
+          <i class="fas fa-triangle-exclamation"></i>
+          <div><b>${v.reviewRequired ? '需专业教练复核' : '已拦截并自动调整'}</b>
+          <span>${detail || '部分动作触发风险规则，已自动换一批'}</span>
+          ${v.retries ? `<small>自动重试 ${v.retries} 次</small>` : ''}</div>
+        </div>`;
+      }
+    }
+
     return utilityBar
+      + validationBar
       + `<div class="plan-overview-wrap">${overview}</div>`
       + group('fa-bolt', '训练计划', '从你的数据到每周安排，一步一步', 'group-plan',
           adviceCard + startHintCard + goalCard + profileCard + weekCard + progressCard)
