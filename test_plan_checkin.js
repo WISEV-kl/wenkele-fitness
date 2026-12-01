@@ -38,6 +38,9 @@ assert(S.getPlanCheckins()[0].day === 2, '新记录在前');
 
 console.log('=== 3. 计划页打卡UI ===');
 assert(ui.includes('data-day-checkin='), '每训练日打卡按钮');
+assert(ui.includes('<details class="st-plan-day') && ui.includes('st-plan-day-summary'), '按天折叠');
+assert(ui.includes('_nextPlanDay'), '当天推算方法');
+assert(ui.includes('${isToday ? \'open\' : \'\'}') || ui.includes('isToday ? \'open\''), '仅当天展开');
 assert(ui.includes('data-sess-check='), '动作勾选');
 assert(ui.includes('data-ck-save='), '保存打卡');
 assert(ui.includes('stDayCheckinForm'), '打卡表单容器');

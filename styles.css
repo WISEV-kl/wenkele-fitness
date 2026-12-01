@@ -3275,3 +3275,17 @@ body {
 .st-checkin-note { color: var(--text-2); font-style: italic; }
 .st-practice-fields select { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-family: var(--font); font-size: 12px; background: var(--surface); color: var(--text); }
 .st-practice-fields .st-ck-note { flex: 1 1 100%; }
+
+/* 训练计划按天折叠：当天展开，其余折叠 */
+.st-plan-day { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0; margin-bottom: 10px; overflow: hidden; }
+.st-plan-day-summary { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; cursor: pointer; list-style: none; user-select: none; }
+.st-plan-day-summary::-webkit-details-marker { display: none; }
+.st-plan-day-summary:hover { background: var(--surface-2); }
+.st-plan-day-summary h4 { font-size: 14px; font-weight: 700; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.st-plan-day-summary h4 em { font-style: normal; font-size: 10px; background: var(--primary); color: #fff; padding: 2px 7px; border-radius: 4px; }
+.st-plan-day-summary h4 span { font-size: 11px; color: var(--text-3); font-weight: 400; }
+.st-day-chev { color: var(--text-3); font-size: 12px; transition: transform 0.2s; }
+.st-plan-day[open] .st-day-chev { transform: rotate(180deg); }
+.st-plan-day.st-day-today { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
+.st-plan-day-body { padding: 0 16px 16px; border-top: 1px solid var(--border); }
+@media (prefers-reduced-motion: reduce) { .st-day-chev { transition: none; } }

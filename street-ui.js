@@ -422,9 +422,15 @@ const WenKeleStreetUI = {
       <div class="st-plan-days">
         ${sch.days.map(d => {
           const sess = d.session;
+          const isToday = d.day === this._nextPlanDay(checkins, sch.days.length);
           return `
-          <div class="st-plan-day">
-            <h4>训练日 ${d.day} · ${d.name} <span>${sess.duration} · ${sess.totalActions} 个动作</span></h4>
+          <details class="st-plan-day ${isToday ? 'st-day-today' : ''}" ${isToday ? 'open' : ''}>
+            <summary class="st-plan-day-summary">
+              <h4>训练日 ${d.day} · ${d.name} ${isToday ? '<em>今天</em>' : ''}
+                <span>${sess.duration} · ${sess.totalActions} 个动作</span></h4>
+              <i class="fas fa-chevron-down st-day-chev"></i>
+            </summary>
+            <div class="st-plan-day-body">
             <p class="st-plan-reason">${d.reason}</p>
             <div class="st-session">
               ${sess.blocks.map((b, i) => `
@@ -443,7 +449,8 @@ const WenKeleStreetUI = {
               <span class="st-day-hint">可先点动作左边的圈标记完成，再打卡</span>
             </div>
             <p class="st-session-src">依据：${sess.src} · ${sess.note}</p>
-          </div>`;
+            </div>
+          </details>`;
         }).join('')}
       </div>
       ${this._checkinHistoryHTML(checkins)}
@@ -459,6 +466,14 @@ const WenKeleStreetUI = {
       <div class="st-practice-form" id="stDayCheckinForm" hidden></div>
       ${this._feedbackHTML()}
       <div class="st-adapt-result" id="stAdaptResult"></div>`;
+  },
+
+  // 今天该练哪个训练日：按打卡历史循环推算（上次 day N → 下次 N+1；无记录→第1天）
+  _nextPlanDay(checkins, totalDays) {
+    const n = totalDays || 3;
+    if (!checkins || !checkins.length) return 1;
+    const last = Number(checkins[0].day) || 0;
+    return (last % n) + 1;
   },
 
   // 打卡历史：最近5次（含状态/体感/完成数/备注）
