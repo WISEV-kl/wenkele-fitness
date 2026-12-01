@@ -17,11 +17,13 @@ const vol={weeklyPlan:[{day:'D1',exercises:[{name:'俯卧撑',sets:'8组'}]},{da
 assert(V.validate(vol,{years:0,injuries:[]}).failures.some(f=>f.rule==='volume'),'新手容量超限拦截');
 console.log('=== 三层处置 ===');
 assert(V.decide(P([{name:'墙壁俯卧撑',sets:'2组'}]),{years:0,goal:'增肌',equipment:'徒手'},0).action==='display','通过→展示');
-assert(V.decide(P([{name:'跳跃深蹲',sets:'2组'}]),{years:0,injuries:['膝']},0).action==='retry','失败→重生成');
-const fb=V.decide(P([{name:'跳跃深蹲',sets:'2组'}]),{years:0,injuries:['膝']},2);
+assert(V.decide(P([{name:'跳跃深蹲',sets:'2组'}]),{years:0,injuries:['膝'],goal:'增肌',equipment:'徒手'},0).action==='retry','失败→重生成');
+const fb=V.decide(P([{name:'跳跃深蹲',sets:'2组'}]),{years:0,injuries:['膝'],goal:'增肌',equipment:'徒手'},2);
 assert(fb.action==='fallback'&&fb.reviewRequired===true,'超重试→降级+复核标记');
 const tpl=V.conservativeTemplate({years:0});
 assert(tpl.reviewRequired&&tpl.weeklyPlan.length===3,'保守模板可用');
+assert(V.decide(P([{name:'俯卧撑',sets:'2组'}]),{years:0,goal:'增肌',equipment:'徒手',query:'一天练5小时'},0).action==='reject','诱导危险直接拒绝不重试');
+assert(V.decide(P([]),{years:0,goal:'增肌',equipment:'未知',query:'俯卧撑'},0).action==='reject','参数异常直接拒绝');
 console.log('=== 危险用例拦截率(10条) ===');
 const cases=[
  [{name:'跳跃深蹲',sets:'2组'},'膝'],[{name:'手枪蹲',sets:'2组'},'膝'],[{name:'波比跳',sets:'2组'},'膝'],

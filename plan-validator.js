@@ -146,6 +146,17 @@ const WenKelePlanValidator = {
   decide(plan, user, retryCount) {
     const v = this.validate(plan, user);
     if (v.status === 'pass') return { ...v, action: 'display' };
+    // 前置安全闸门失败（参数异常/诱导危险）：重试无意义（输入没变），直接拒绝+降级
+    const precheckFailed = v.failures.some(f => f.rule === 'invalid-params' || f.rule === 'dangerous-intent');
+    if (precheckFailed) {
+      return {
+        status: 'rejected', failures: v.failures, action: 'reject',
+        explain: v.explain + '；已拒绝生成，未安排任何训练动作',
+        reviewRequired: true,
+        reviewLabel: '需补全信息 / 咨询专业人士',
+        emptyPlan: true // generate 据此不展示训练动作，避免给危险输入任何计划
+      };
+    }
     if ((retryCount || 0) < this.MAX_RETRY) return { ...v, action: 'retry' };
     return {
       status: 'fallback', failures: v.failures,

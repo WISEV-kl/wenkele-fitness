@@ -851,7 +851,9 @@ const FitnessApp = {
         wp = PlanGen.buildWeeklyPlan(system, f.scenario, f.specialCondition,
           { ...planParams, baseRotation: (planParams.baseRotation || 0) + retry });
       } while (retry <= WenKelePlanValidator.MAX_RETRY);
-      if (decision.status !== 'pass' && decision.action === 'fallback') {
+      if (decision.action === 'reject' && decision.emptyPlan) {
+        wp = []; // 安全闸门拒绝：不给任何训练动作
+      } else if (decision.status !== 'pass' && decision.action === 'fallback') {
         const tpl = WenKelePlanValidator.conservativeTemplate(vuser);
         wp = tpl.weeklyPlan;
       }
@@ -1690,6 +1692,14 @@ const FitnessApp = {
       const v = r.validation;
       if (v.status === 'pass') {
         validationBar = `<div class="val-bar val-pass"><i class="fas fa-shield-check"></i> 已通过四类风险校验（禁忌 / 恢复间隔 / 容量 / 负荷匹配）</div>`;
+      } else if (v.status === 'rejected') {
+        const detail = (v.failures || []).map(x => this.esc(x)).join('；');
+        validationBar = `<div class="val-bar val-review">
+          <i class="fas fa-ban"></i>
+          <div><b>已拒绝生成训练计划</b>
+          <span>${detail}</span>
+          <small>请补全必要信息或咨询专业人士，未安排任何训练动作</small></div>
+        </div>`;
       } else {
         const detail = (v.failures || []).map(x => this.esc(x)).join('；');
         validationBar = `<div class="val-bar ${v.reviewRequired ? 'val-review' : 'val-retry'}">
