@@ -182,6 +182,7 @@ node test_street_arcade.js       # 闯关化：关卡编号/通关成绩/继续�
 node test_tree_circle_hover.js   # 圆形节点/支链高亮/解锁时间tooltip
 node test_street_tree.js         # 半球骨架：共享根/网格防重叠/固定画布
 node test_bodypart_index.js      # 部位索引：114动作全标注/8部位/多部位
+node test_plan_checkin.js        # 计划打卡：持久化/连续天数/勾选+历史
 node test_timeline.js       # 时间预算 + 循证（断言数动态）
 node test_tracker.js        # 训练状态层（断言数动态）
 node test_tracker_ui.js     # UI 接线（断言数动态）

@@ -406,11 +406,18 @@ const WenKeleStreetUI = {
     ].map(s => ({ ...s, session: A.buildSession(s.acts, {}),
       reason: `${s.name}：同肌群间隔≥恢复窗口（${A.recoveryFor({cat:s.acts[0] ? s.acts[0].cat : 'small'}).hours}h）` }));
     const sch = { days: sessions, deloadWeek: 8 };
+    const checkins = (typeof WenKeleStreet !== 'undefined') ? WenKeleStreet.getPlanCheckins() : [];
+    const streak = (typeof WenKeleStreet !== 'undefined') ? WenKeleStreet.checkinStreak() : 0;
     return `
       <div class="st-plan-intro">
         <h3><i class="fas fa-calendar-check"></i> 按肌肉恢复排期</h3>
         <p>同肌群间隔≥恢复窗口（小肌群48h / 大肌群72h / 髋竖脊96h），每周3天一推一拉一腿。
         恢复窗口为群体安全值，个体差异大；不酸≠恢复完成（ACSM 2026）。</p>
+        <div class="st-plan-checkin-stat">
+          <span><i class="fas fa-fire"></i> 连续 <b>${streak}</b> 天</span>
+          <span>累计打卡 <b>${checkins.length}</b> 次</span>
+          <small>练完点下面的「完成打卡」，记录自动保存在本机</small>
+        </div>
       </div>
       <div class="st-plan-days">
         ${sch.days.map(d => {
@@ -421,17 +428,25 @@ const WenKeleStreetUI = {
             <p class="st-plan-reason">${d.reason}</p>
             <div class="st-session">
               ${sess.blocks.map((b, i) => `
-                <div class="st-session-row st-phase-${b.phase}">
+                <div class="st-session-row st-phase-${b.phase}" data-sess-row="${d.day}:${i}">
+                  <span class="st-session-check" data-sess-check="${d.day}:${i}" title="标记此动作完成">○</span>
                   <span class="st-session-idx">${i + 1}</span>
                   <span class="st-session-phase">${b.phase}</span>
                   <div class="st-session-info"><b>${b.name}</b><span>${b.dose}</span></div>
                   <span class="st-session-rest">休息 ${b.rest}</span>
                 </div>`).join('')}
             </div>
+            <div class="st-day-actions">
+              <button type="button" class="st-day-checkin" data-day-checkin="${d.day}" data-day-total="${sess.blocks.length}">
+                <i class="fas fa-check-circle"></i> 完成打卡
+              </button>
+              <span class="st-day-hint">可先点动作左边的圈标记完成，再打卡</span>
+            </div>
             <p class="st-session-src">依据：${sess.src} · ${sess.note}</p>
           </div>`;
         }).join('')}
       </div>
+      ${this._checkinHistoryHTML(checkins)}
       ${this._unlockForecastHTML()}
       <div class="st-adapt">
         <h3><i class="fas fa-rotate"></i>  adaptive 自适应</h3>
@@ -441,8 +456,31 @@ const WenKeleStreetUI = {
         </div>
         <div class="st-deload">每 ${sch.deloadWeek} 周降 30% 训练量 1 周（周期化减载）</div>
       </div>
+      <div class="st-practice-form" id="stDayCheckinForm" hidden></div>
       ${this._feedbackHTML()}
       <div class="st-adapt-result" id="stAdaptResult"></div>`;
+  },
+
+  // 打卡历史：最近5次（含状态/体感/完成数/备注）
+  _checkinHistoryHTML(checkins) {
+    if (!checkins || !checkins.length) return '';
+    const statusText = { done: '全部完成', partial: '部分完成', skipped: '未练' };
+    const feelText = { easy: '轻松', ok: '适中', hard: '吃力' };
+    const fmt = (ts) => {
+      const d = new Date(ts);
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    };
+    return `
+      <div class="st-checkin-history">
+        <h4><i class="fas fa-clock-rotate-left"></i> 最近打卡</h4>
+        ${checkins.slice(0, 5).map(c => `
+          <div class="st-checkin-row">
+            <span class="st-checkin-badge ${c.status}">${statusText[c.status] || c.status}</span>
+            <span class="st-checkin-meta">训练日 ${c.day} · ${fmt(c.ts)}</span>
+            <span class="st-checkin-detail">${c.doneActions}/${c.totalActions} 动作 · ${feelText[c.feel] || c.feel || '—'}</span>
+            ${c.note ? `<span class="st-checkin-note">${c.note}</span>` : ''}
+          </div>`).join('')}
+      </div>`;
   },
 
   // 解锁时间预估：从当前阶到终点大概还需多久（群体估计）
@@ -552,6 +590,69 @@ const WenKeleStreetUI = {
         const id = node.dataset.stNode;
         this._open = this._open === id ? null : id;
         this.render();
+        return;
+      }
+      // 训练计划：动作完成勾选（○ → ✓）
+      const sessCheck = e.target.closest && e.target.closest('[data-sess-check]');
+      if (sessCheck) {
+        const id = sessCheck.dataset.sessCheck;
+        this._checked = this._checked || {};
+        this._checked[id] = !this._checked[id];
+        sessCheck.textContent = this._checked[id] ? '✓' : '○';
+        sessCheck.classList.toggle('checked', !!this._checked[id]);
+        const row = document.querySelector('[data-sess-row="' + id + '"]');
+        if (row) row.classList.toggle('done', !!this._checked[id]);
+        return;
+      }
+      // 训练计划：完成打卡 → 展开表单
+      const dayBtn = e.target.closest && e.target.closest('[data-day-checkin]');
+      if (dayBtn && typeof WenKeleStreet !== 'undefined') {
+        const day = Number(dayBtn.dataset.dayCheckin), total = Number(dayBtn.dataset.dayTotal) || 0;
+        const checked = Object.keys(this._checked || {}).filter(k => this._checked[k] && k.startsWith(day + ':')).length;
+        const box = document.getElementById('stDayCheckinForm');
+        if (box) {
+          box.hidden = false;
+          box.innerHTML = `
+            <div class="st-practice-head">训练日 ${day} 打卡 · 已勾选 ${checked}/${total} 个动作</div>
+            <div class="st-practice-fields">
+              <label>完成情况
+                <select id="stCkStatus">
+                  <option value="done">全部完成</option>
+                  <option value="partial">部分完成</option>
+                  <option value="skipped">今天没练</option>
+                </select>
+              </label>
+              <label>体感
+                <select id="stCkFeel">
+                  <option value="ok">适中</option>
+                  <option value="easy">轻松</option>
+                  <option value="hard">吃力</option>
+                </select>
+              </label>
+              <label class="st-ck-note">备注（可选）<input type="text" id="stCkNote" maxlength="200" placeholder="如：引体比上次多2个"></label>
+            </div>
+            <button type="button" class="st-practice-save" data-ck-save="${day}" data-ck-total="${total}" data-ck-done="${checked}">保存打卡</button>`;
+          box.scrollIntoView && box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        return;
+      }
+      // 保存打卡
+      const ckSave = e.target.closest && e.target.closest('[data-ck-save]');
+      if (ckSave && typeof WenKeleStreet !== 'undefined') {
+        const statusEl = document.getElementById('stCkStatus');
+        const feelEl = document.getElementById('stCkFeel');
+        const noteEl = document.getElementById('stCkNote');
+        WenKeleStreet.logPlanCheckin({
+          day: Number(ckSave.dataset.ckSave),
+          status: statusEl ? statusEl.value : 'done',
+          feel: feelEl ? feelEl.value : 'ok',
+          note: noteEl ? noteEl.value : '',
+          doneActions: Number(ckSave.dataset.ckDone) || 0,
+          totalActions: Number(ckSave.dataset.ckTotal) || 0
+        });
+        this._checked = {}; // 清空勾选，准备下次
+        this.render();
+        if (typeof showToast === 'function') showToast('打卡成功，已保存本机');
         return;
       }
       // F7：记录练习→展开表单

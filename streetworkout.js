@@ -74,6 +74,52 @@ const WenKeleStreet = {
     return t;
   },
 
+  // ---- 训练计划打卡（哥 2026-12-01：训练计划缺打卡功能）----
+  // 记录：{ day, ts, status, feel, note, doneActions, totalActions }
+  getPlanCheckins() {
+    const st = this._read();
+    return (st.planCheckins && Array.isArray(st.planCheckins)) ? st.planCheckins : [];
+  },
+
+  logPlanCheckin(rec) {
+    if (!rec || typeof rec !== 'object') return false;
+    const st = this._read();
+    if (!st.planCheckins) st.planCheckins = [];
+    st.planCheckins.unshift({
+      day: Number(rec.day) || 1,
+      ts: new Date().toISOString(),
+      status: rec.status || 'done',       // done | partial | skipped
+      feel: rec.feel || 'ok',             // easy | ok | hard
+      note: String(rec.note || '').slice(0, 200),
+      doneActions: Number(rec.doneActions) || 0,
+      totalActions: Number(rec.totalActions) || 0
+    });
+    if (st.planCheckins.length > 100) st.planCheckins.pop();
+    this._write(st);
+    return true;
+  },
+
+  // 连续打卡天数（按本地日历日，从今天或昨天往前数）
+  checkinStreak() {
+    const list = this.getPlanCheckins();
+    if (!list.length) return 0;
+    // 用本地日期构造 key（避免 toISOString 的 UTC 时区导致跨天偏移）
+    const localKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const dayKey = (iso) => localKey(new Date(iso));
+    const days = new Set(list.map(r => dayKey(r.ts)));
+    const cursor = new Date();
+    if (!days.has(localKey(cursor))) {
+      cursor.setDate(cursor.getDate() - 1); // 今天没练，从昨天算起
+      if (!days.has(localKey(cursor))) return 0;
+    }
+    let streak = 0;
+    while (days.has(localKey(cursor))) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  },
+
   // ---- 街健自练记录（F7：技能不在周计划里，需自己的练习打卡）----
   getPractice(key) {
     const st = this._read();

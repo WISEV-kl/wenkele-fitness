@@ -3246,3 +3246,32 @@ body {
 .st-bp-note { font-size: 11px; color: var(--text-3); background: var(--surface-2); border-radius: 8px; padding: 10px 12px; line-height: 1.6; }
 .st-bp-note i { color: var(--primary); margin-right: 5px; }
 @media (max-width: 767px) { .st-bp-parts { grid-template-columns: repeat(2, 1fr); } }
+
+/* 训练计划打卡 */
+.st-plan-checkin-stat { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 12px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; font-size: 12px; color: var(--text-2); }
+.st-plan-checkin-stat b { color: var(--primary-dark); font-size: 15px; }
+.st-plan-checkin-stat i { color: var(--accent); margin-right: 4px; }
+.st-plan-checkin-stat small { color: var(--text-3); font-size: 10px; margin-left: auto; }
+.st-session-check { flex-shrink: 0; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--border); border-radius: 50%; color: var(--text-3); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+.st-session-check:hover { border-color: var(--primary); }
+.st-session-check.checked { background: var(--primary); color: #fff; border-color: var(--primary); }
+.st-session-row.done { opacity: 0.72; }
+.st-session-row.done .st-session-info b { text-decoration: line-through; color: var(--text-3); }
+.st-day-actions { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; }
+.st-day-checkin { display: inline-flex; align-items: center; gap: 6px; background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 600; font-family: var(--font); cursor: pointer; }
+.st-day-checkin:hover { filter: brightness(1.08); }
+.st-day-hint { font-size: 10px; color: var(--text-3); }
+.st-checkin-history { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px; }
+.st-checkin-history h4 { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 7px; }
+.st-checkin-history h4 i { color: var(--primary); }
+.st-checkin-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 11px; }
+.st-checkin-row:last-child { border-bottom: none; }
+.st-checkin-badge { padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+.st-checkin-badge.done { background: #E1F5EE; color: #0F6E56; }
+.st-checkin-badge.partial { background: #FAEEDA; color: #854F0B; }
+.st-checkin-badge.skipped { background: #F1EFE8; color: #5F5E5A; }
+.st-checkin-meta { color: var(--text-2); }
+.st-checkin-detail { color: var(--text-3); }
+.st-checkin-note { color: var(--text-2); font-style: italic; }
+.st-practice-fields select { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-family: var(--font); font-size: 12px; background: var(--surface); color: var(--text); }
+.st-practice-fields .st-ck-note { flex: 1 1 100%; }
