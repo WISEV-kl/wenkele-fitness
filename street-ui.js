@@ -24,6 +24,7 @@ const WenKeleStreetUI = {
       ${this._baselineHTML()}
       <div class="st-tabs" id="stTabs">
         <button type="button" class="st-tab active" data-st="tree">技能树</button>
+        <button type="button" class="st-tab" data-st="bodypart">部位索引</button>
         <button type="button" class="st-tab" data-st="plan">我的训练计划</button>
         <button type="button" class="st-tab" data-st="evidence">循证资料库</button>
       </div>
@@ -59,6 +60,7 @@ const WenKeleStreetUI = {
     const body = document.getElementById('stBody');
     if (!body) return;
     body.innerHTML = this._tab === 'tree' ? this._treeHTML()
+      : this._tab === 'bodypart' ? this._bodypartHTML()
       : this._tab === 'evidence' ? this._evidenceHTML()
       : this._planHTML();
     // 树状图需要 DOM 就位后 mount（原生SVG缩放拖拽）
@@ -225,6 +227,52 @@ const WenKeleStreetUI = {
         </div>
         ${isOpen && guide ? this._detailHTML(key, guide, state, a) : ''}
       </div>`;
+  },
+
+  // 部位索引：按身体部位分类徒手动作（多部位动作在每个部位都显示）
+  _bodypartHTML() {
+    if (typeof WenKeleStreetBodyParts === 'undefined' || typeof WenKeleStreetData === 'undefined') {
+      return '<p class="st-empty">部位索引未加载</p>';
+    }
+    const B = WenKeleStreetBodyParts, D = WenKeleStreetData;
+    const all = D.ALL;
+    const sel = this._part || 'chest';
+    const list = B.byPart(sel, all);
+    return `
+      <div class="st-bp-intro">
+        <h3><i class="fas fa-person"></i> 部位索引</h3>
+        <p>按「练身体哪个部分」分类——技能树是按「怎么练」分的，这里是互补视角。
+        一个动作练多个部位，就在多个部位里都出现（如俯卧撑=胸+肩+手臂）。</p>
+      </div>
+      <div class="st-bp-parts">
+        ${B.PARTS.map(p => {
+          const n = B.byPart(p.key, all).length;
+          return `<button type="button" class="st-bp-part ${p.key === sel ? 'active' : ''}"
+            data-bp="${p.key}" style="--bp:${p.color}">
+            <i class="fas ${p.icon}"></i><b>${p.name}</b><span>${n} 个动作</span>
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="st-bp-detail">
+        <h4>${B.partName(sel)} · ${list.length} 个动作</h4>
+        <p class="st-bp-desc">${(B.PARTS.find(p => p.key === sel) || {}).desc || ''}</p>
+        <div class="st-bp-list">
+          ${list.map(item => {
+            const a = item.action;
+            const others = item.parts.filter(p => p !== sel).map(p => B.partName(p));
+            return `<div class="st-bp-row" data-bp-action="${a.n}">
+              <span class="st-bp-lv lv-${a.lv}">${a.lv}</span>
+              <div class="st-bp-info">
+                <b>${a.n}</b>
+                <span>${item.primary ? '主练' : '协同'} · ${a.kind || '动态'}${others.length ? ' · 也练 ' + others.join('、') : ''}</span>
+                <small>依据：${item.basis}</small>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="st-bp-note"><i class="fas fa-info-circle"></i> 部位依据动作解剖学归类，主要肌群+协同肌；
+      不标"XX% 激活"之类无来源数字。筛选不改动技能树的解锁进度。</div>`;
   },
 
   // 循证资料库视图：每个标准的来源可追溯 + 剔除清单防回流
@@ -451,6 +499,12 @@ const WenKeleStreetUI = {
       if (tab) {
         this._tab = tab.dataset.st;
         root.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('active', b === tab));
+        this.render();
+        return;
+      }
+      const bp = e.target.closest && e.target.closest('[data-bp]');
+      if (bp) {
+        this._part = bp.dataset.bp;
         this.render();
         return;
       }
