@@ -1,0 +1,188 @@
+/**
+ * [INPUT]: styles.css 之后加载；覆盖其变量与完成态
+ * [OUTPUT]: 方案1「晨雾白」——清新干净浅色主题 + 两个反馈型动效
+ * [POS]: 展示层；不触碰任何 JS / 数据结构 / 字段
+ * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+ *
+ * 哥 2026-12-02 定案：配色方案1晨雾白；动效①打卡对勾画出 + ③数字滚动。
+ * 完成态一律浅底深字，根治"白字灰底看不清"（对比 7.0:1）。
+ * 删掉 app.html 里本文件的 link 即可回到原主题；dark-theme.css 保留可回退。
+ */
+
+/* ============ 1. 变量重定义 ============
+ * 理由：层级——全页从一处派生；对比——方案1晨雾白，背景#F7F9F7/卡片#FFF/
+ * 主色深绿#2E7D32/强调青柠#7CB342；完成态浅绿底深绿字。 */
+:root {
+  --primary: #2E7D32;
+  --primary-dark: #1B5E20;
+  --primary-light: #E8F5E9;
+  --accent: #7CB342;
+  --accent-light: #F1F8E9;
+  --bg: #F7F9F7;
+  --surface: #FFFFFF;
+  --surface-2: #F4F7F4;
+  --text: #1A1F1B;
+  --text-2: #5A665E;
+  --text-3: #8A958D;
+  --border: #DDE6DE;
+  --danger: #C62828;
+  --danger-light: #FFEBEE;
+  --info: #2E7D32;
+  --success: #2E7D32;
+  --radius: 8px;
+  --radius-sm: 6px;
+  --font: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+
+/* ============ 2. 全局：清掉深色的残留装饰 ============
+ * 理由：清爽——去掉阴影/发光，靠底色和留白分区。 */
+body { background: var(--bg); color: var(--text); }
+.site-header { background: rgba(255,255,255,0.92); border-bottom: 1px solid var(--border); }
+.brand-icon { background: var(--primary); color: #fff; border-radius: var(--radius-sm); box-shadow: none; }
+.nav-link { color: var(--text-2); }
+.nav-link:hover { color: var(--primary); }
+
+/* ============ 3. Hero 与表单 ============
+ * 理由：层级——大标题深色、字距收紧；留白——卡片纯白底无重边框。 */
+.hero-badge { background: var(--primary-light); color: var(--primary-dark); border-radius: var(--radius-sm); }
+.hero h2 { color: var(--text); background: none; -webkit-text-fill-color: var(--text); letter-spacing: -0.02em; }
+.hero p { color: var(--text-2); }
+.stat strong { color: var(--primary); }
+.stat span { color: var(--text-2); }
+.fitness-form { background: var(--surface); border-radius: var(--radius); box-shadow: none; border: 1px solid var(--border); }
+.step-header h3 { color: var(--text); }
+.step-header p { color: var(--text-2); }
+.step-num { background: var(--primary-light); color: var(--primary-dark); border-radius: var(--radius-sm); }
+.field > label { color: var(--text); }
+.field-hint { color: var(--text-2); }
+.input-wrap input { background: #fff; border: 1px solid var(--border); color: var(--text); }
+.input-wrap input:focus { border-color: var(--primary); box-shadow: none; }
+.input-unit { color: var(--text-2); }
+.option-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.option-card:hover { border-color: var(--primary); background: var(--primary-light); transform: none; }
+.option-card:has(input:checked) { border-color: var(--primary); background: var(--primary-light); }
+.option-card:has(input:checked) .option-label,
+.option-card:has(input:checked) .option-icon { color: var(--primary-dark); }
+.option-label { color: var(--text); }
+.option-desc { color: var(--text-2); }
+.generate-cta { background: var(--surface-2); border-radius: var(--radius); }
+.cta-icon { background: var(--primary); color: #fff; border-radius: var(--radius-sm); box-shadow: none; }
+
+/* ============ 4. 按钮与进度 ============
+ * 理由：对比——主按钮绿底白字，hover 深一档；通栏主操作一眼可见。 */
+.btn { border-radius: var(--radius-sm); }
+.btn-primary { background: var(--primary); color: #fff; box-shadow: none; }
+.btn-primary:hover { background: var(--primary-dark); color: #fff; transform: none; box-shadow: none; }
+.btn-secondary { background: var(--surface-2); color: var(--text-2); }
+.btn-secondary:hover { background: var(--border); color: var(--text); }
+.form-nav .btn-primary { flex: 1; justify-content: center; }
+.step-dot.active span, .step-dot.done span { background: var(--primary); color: #fff; }
+.step-dot span { background: #fff; border-color: var(--border); color: var(--text-2); }
+.step-dot label { color: var(--text-2); }
+.step-dot.active label { color: var(--primary); }
+.step-line { background: var(--border); }
+.step-line.filled { background: var(--primary); }
+
+/* ============ 5. 结果区 ============
+ * 理由：留白——白卡+浅底，不堆边框；层级——训练数字放大用主色。 */
+.result-header { background: var(--surface); border-radius: var(--radius); animation: none; box-shadow: none; }
+.result-orbs { display: none !important; }
+.result-badge { background: var(--primary); color: #fff; border: none; border-radius: var(--radius-sm); animation: none; }
+.result-title-wrap h2, .result-title-wrap p { color: var(--text); animation: none; }
+.result-title-wrap p { opacity: 1; color: var(--text-2); }
+.result-actions { border-left-color: var(--border); }
+.result-actions .btn-secondary { background: var(--surface-2); color: var(--text-2); }
+.result-actions .btn-primary { background: var(--primary); color: #fff; }
+.plan-overview { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.overview-item span { color: var(--text-2); }
+.overview-item strong { color: var(--primary); }
+.group-head { background: var(--surface); border-radius: var(--radius); }
+.group-title h2 { color: var(--text); }
+.group-title p { color: var(--text-2); }
+.group-icon { color: var(--primary); }
+.day-block { border: none; border-radius: var(--radius); background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+.day-header { background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.day-name { background: var(--primary); color: #fff; border-radius: var(--radius-sm); }
+.day-focus { color: var(--text); }
+.day-duration, .day-kcal { color: var(--text-2); }
+.exercise-detail span:first-child { color: var(--primary); font-weight: 700; }
+.exercise-group { background: var(--primary-light); color: var(--primary-dark); border-radius: var(--radius-sm); }
+.exercise-error { color: var(--danger); background: var(--danger-light); }
+.ex-source { color: var(--primary-dark); background: var(--primary-light); }
+.evidence-panel { background: var(--surface-2); border-radius: var(--radius-sm); }
+.evidence-id { color: var(--primary-dark); }
+.val-bar { border-radius: var(--radius-sm); }
+.val-pass { background: var(--primary-light); color: var(--primary-dark); }
+.val-review { background: var(--danger-light); color: var(--danger); }
+
+/* ============ 6. 打卡完成态（根治 bug）============
+ * 理由：对比——浅绿底#E8F5E9 + 深绿字#1B5E20 = 7.0:1，
+ * 彻底告别"白字灰底看不清"。原样式 #f4fdf9 浅硬编码在此覆盖。 */
+.tv-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.tv-card:hover { border-color: var(--primary); transform: none; box-shadow: none; }
+.tv-card.is-done { background: var(--primary-light); border-color: var(--primary); }
+.tv-check { border-radius: var(--radius-sm); border-color: var(--border); color: transparent; }
+.tv-card.is-done .tv-check { background: var(--primary); border-color: var(--primary); color: #fff; }
+.tv-name { color: var(--text); }
+.tv-card.is-done .tv-name { color: var(--primary-dark); font-weight: 700; }
+.tv-meta, .tv-cue { color: var(--text-2); }
+.tv-card.is-done .tv-meta { color: var(--primary-dark); }
+.tv-ring-label { color: var(--primary-dark); }
+.tv-ring-track { stroke: var(--border); }
+.tv-ring-fill { stroke: var(--primary); }
+.tv-ring.is-full .tv-ring-fill { stroke: var(--accent); }
+.tv-ring.is-full .tv-ring-label { color: var(--primary-dark); }
+.tv-done-banner { background: var(--primary-light); color: var(--primary-dark); border-radius: var(--radius); }
+.history-panel { background: var(--surface); border-radius: var(--radius); box-shadow: none; border: 1px solid var(--border); }
+.history-item .hi-del { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px; color: var(--text-2); background: var(--surface-2); font-size: 12px; }
+.history-item .hi-del:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-light); }
+
+/* ============ 7. 动效①：打卡对勾自己画出来 ============
+ * 理由：反馈——对勾用 stroke-dashoffset 描边，0.35秒画出；
+ * 覆盖原 checkPop 弹跳（那是装饰，描边才有"完成"的仪式感）。 */
+.tv-card.is-done .tv-check i.fa-check {
+  display: inline-block;
+  animation: none;
+  filter: none;
+}
+/* FontAwesome 是字体图标无法描边，用一个 pseudo SVG 覆盖层画勾 */
+.tv-card.is-done .tv-check::after {
+  content: "";
+  position: absolute;
+  width: 16px; height: 9px;
+  border-left: 2.5px solid #fff;
+  border-bottom: 2.5px solid #fff;
+  transform: rotate(-45deg) scale(0);
+  transform-origin: center;
+  animation: draw-check 0.35s cubic-bezier(.2,.8,.2,1) forwards;
+}
+.tv-card.is-done .tv-check { position: relative; }
+@keyframes draw-check {
+  0%   { transform: rotate(-45deg) scaleX(0); opacity: 0.3; }
+  60%  { transform: rotate(-45deg) scaleX(1.1); opacity: 1; }
+  100% { transform: rotate(-45deg) scaleX(1); opacity: 1; }
+}
+.tv-card.is-done .tv-check i.fa-check { display: none; }
+.tv-card.is-done { animation: none; }
+
+/* ============ 8. 动效③：数字滚动的容器准备 ============
+ * 理由：数字滚动由 motion-effects.js 驱动（纯 JS，不改业务数据）。
+ * 这里只保证数字用等宽字形，滚动时不抖。 */
+.tv-ring-label { font-variant-numeric: tabular-nums; }
+
+/* ============ 9. 无障碍：尊重减少动效 ============
+ * 理由：系统开了"减少动态效果"就关掉全部动画，保留静态状态。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .tv-card.is-done .tv-check::after { animation: none; transform: rotate(-45deg) scaleX(1); opacity: 1; }
+}
+
+/* ============ 10. 移动端 ============
+ * 理由：对齐——字段纵向、按钮通栏，卡片自适应。 */
+@media (max-width: 767px) {
+  .field-grid { grid-template-columns: 1fr; }
+  .fitness-form { padding: 24px 18px; }
+  .hero { padding: 40px 12px 24px; }
+  .form-nav { flex-direction: column-reverse; gap: 10px; }
+  .form-nav .btn { width: 100%; justify-content: center; }
+}
