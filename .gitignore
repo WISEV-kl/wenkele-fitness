@@ -18,3 +18,7 @@ npm-debug.log*
 
 # 本地临时文件
 .cache/
+
+# 评测数据产物（由 eval-export.js + sql-verify.py 重建，不入库）
+eval-results.db
+eval-export.json

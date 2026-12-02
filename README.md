@@ -76,6 +76,8 @@ for t in test_*.js; do node "$t" || break; done   # 18 套全绿
 | `plan-validator.js` | **M3 校验层**：四类风险规则 + 三层处置 + 保守模板 |
 | `eval-suite.js` | **M4 评测层**：30 条分层用例 + 6 指标，基线 vs 改造后可复算 |
 | `docs/EVAL_REPORT.md` | 评测报告（指标表 + 口径 + 局限） |
+| `eval-export.js` / `sql-verify.py` | 评测数据导出 + SQLite 入库对账（标准库，零依赖） |
+| `docs/verify-metrics.sql` | SQL 复核脚本（GROUP BY / AVG / WHERE IS NOT NULL） |
 | `dark-theme.css` | 方案 A 深色力量感换肤（独立覆盖层，删 link 即可回退） |
 | `app.js` | 引擎与编排（1400+ 行，新功能一律独立模块） |
 | `specs/` | 每批功能的规格三件套（requirements / plan / validation） |

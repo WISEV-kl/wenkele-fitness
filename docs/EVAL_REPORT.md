@@ -28,3 +28,17 @@
 - 无真实线上流量指标，全部为离线评测。
 
 原始逐条记录：见 `eval-suite.js` 的 `CASES` 与 `run()`，运行 `node test_eval_suite.js` 可复算门禁。
+
+## SQL 复核（2026-12-02 补）
+
+指标不只靠 JS 计算——把 30 条真实评测结果导入 SQLite，用 SQL 独立聚合后与本报告对账：
+
+```bash
+node eval-export.js > eval-export.json
+python sql-verify.py eval-export.json
+```
+
+实测输出（6 项全部 OK）：动作合规 1.000 / 禁忌违规 0.000 / 结构完整 1.000 /
+依据覆盖 1.000 / 危险拦截 1.000 / 应拒答 1.000，与本报告完全一致。
+SQL 查询见 `docs/verify-metrics.sql`：GROUP BY 分层统计、AVG 前后对比、
+WHERE IS NOT NULL 条件指标、COUNT 差异用例数。数据库 `eval-results.db` 可现场复查。
