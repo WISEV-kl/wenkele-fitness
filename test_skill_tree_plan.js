@@ -52,7 +52,7 @@ assert(/evidence\/EVIDENCE|ACSM|methodology/.test(ad), '课表数字有出处（
 
 console.log('=== 6. 测试同步 ===');
 const t = fs.readFileSync('test_today_view.js','utf8');
-assert(t.includes('结果区默认街健Tab'), '默认街健断言保留');
+assert(t.includes('默认今日训练Tab')||t.includes('默认今日训练'), '默认今日训练断言(哥12-02改)');
 const ti = fs.readFileSync('test_street_integration.js','utf8');
 assert(ti.includes("['E','D'].includes(x.lv)"), '候选断言同步');
 

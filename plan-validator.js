@@ -29,6 +29,13 @@ const WenKelePlanValidator = {
     return Number(m[2] || m[1]) || 0;
   },
 
+  // 把"周一/星期三/第1天"解析为日历日序号（用于恢复间隔按真实日历算）
+  _dayNum(day) {
+    const m = String(day || '').match(/周([一二三四五六日天])|星期([一二三四五六日天])/);
+    const map = { '一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'日':7,'天':7 };
+    return m ? map[m[1] || m[2]] : null;
+  },
+
   // 肌群关键词（用于恢复间隔与容量统计）
   muscleOf(name) {
     const n = String(name || '');
@@ -58,19 +65,27 @@ const WenKelePlanValidator = {
         reason: bad.length ? '含禁忌动作：' + bad.slice(0, 3).join('、') : '' };
     },
 
-    // 2. 恢复间隔：同肌群两次训练间隔 ≥48h（按训练日序号，隔天=1天，需≥2天）
+    // 2. 恢复间隔：同肌群两次训练间隔 ≥48h
+    // 关键：按"星期/日历日"算真实间隔，不能按数组下标——
+    // 引擎默认排程是周一/三/五（数组下标 0/1/2 相邻），但实际间隔 2 天是合规的。
     recovery(plan, user) {
       const lastDay = {};
       const violates = [];
       (plan.weeklyPlan || []).forEach((day, idx) => {
+        // 有星期用星期数字(真实日历间隔)；无星期(如"第1天")用索引+1近似
+        const dn = this._dayNum(day.day) || (idx + 1);
         (day.exercises || []).forEach(ex => {
           const m = this.muscleOf(ex.name);
           if (m === 'other') return;
-          // 同一天内的同肌群动作是"一次训练"，不算间隔违规；只检查跨天间隔
-          if (lastDay[m] !== undefined && lastDay[m] !== idx && idx - lastDay[m] < 2) {
-            violates.push(m + '在' + (lastDay[m] + 1) + '与' + (idx + 1) + '天重复');
+          if (lastDay[m] !== undefined && lastDay[m].dn !== dn) {
+            // 同周内间隔；跨周回绕则 +7
+            let gap = dn - lastDay[m].dn;
+            if (gap < 0) gap += 7;
+            if (gap < 2) {
+              violates.push(m + '在周' + lastDay[m].dn + '与周' + dn + '间隔' + gap + '天');
+            }
           }
-          lastDay[m] = idx;
+          lastDay[m] = { dn, idx };
         });
       });
       return { ok: violates.length === 0, rule: 'recovery',

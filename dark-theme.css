@@ -226,3 +226,10 @@ body { background: var(--bg); color: var(--text); }
 .evidence-row span { color: var(--text-2); }
 .evidence-empty { color: var(--text-2); font-size: 12px; margin: 0; }
 .ex-source { font-size: 10px; color: var(--primary); background: var(--primary-light); border-radius: var(--radius-sm); padding: 2px 6px; font-family: ui-monospace, monospace; font-weight: 500; }
+
+/* ============ 16. UF-14 删除入口可发现性 ============
+ * 理由：层级——删除是低频破坏操作，用描边按钮而非强色，但必须有文字才可发现。 */
+.history-item .hi-del { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px; color: var(--text-2); background: var(--surface-2); font-size: 12px; font-family: var(--font); }
+.history-item .hi-del span { font-size: 12px; }
+.history-item .hi-del:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-light); }
+.history-panel { border-radius: var(--radius); box-shadow: none; border: 1px solid var(--border); }

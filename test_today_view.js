@@ -121,7 +121,7 @@ console.log('=== T9 回访直达与 Tab 接线（静态核对）===');
   const html = fs.readFileSync('app.html', 'utf8');
   assert(app.includes('restoreLastPlan()'), 'init 应调用回访直达');
   assert(app.includes('bindViewTabs()'), 'init 应绑定 Tab');
-  assert(app.includes('switchView(\'street\')'), '哥2026-11-27指示：结果区默认街健Tab');
+  assert(app.includes('switchView(\'today\')'), '哥2026-12-02指示：结果区默认今日训练Tab');
   assert(app.includes('restored: true'), '回访恢复不应误记 plan_generated');
   assert(app.includes('saveLastPlan'), '生成方案后应缓存');
   assert(app.includes('clearLastPlan'), '删除最近方案应清缓存');

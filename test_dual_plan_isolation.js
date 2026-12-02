@@ -55,7 +55,7 @@ assert(swSrc.includes('.slice(0, 100)'), 'FIFO上限');
 
 console.log('=== 6. 不回退 ===');
 assert(uiSrc.includes('data-st="tree"') && uiSrc.includes('data-st="bodypart"'), '树/部位索引保留');
-assert(appSrc.includes("switchView('street')"), '默认街健Tab保留');
+assert(appSrc.includes("switchView('today')"), '默认今日训练Tab(哥2026-12-02改)');
 
 console.log(`\n${fail === 0 ? 'ALL CHECKS PASSED' : 'FAILED'} — ${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

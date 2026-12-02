@@ -470,7 +470,7 @@ const FitnessApp = {
     // T5：还原体型方向与派生目标，否则回访后表单状态与方案不一致
     if (typeof WenKeleBodyGoal !== 'undefined') this.restoreBodyGoal(result);
     this.renderResult(result, { planId: cached.planId, restored: true });
-    // renderResult 已统一 switchView('street')——回访也默认街健，不重复调用
+    // renderResult 已统一 switchView('today')——回访也默认今日训练，不重复调用
     // R3 回访温度：按离开天数给不同文案，避免千篇一律、不制造断练愧疚
     const d = this.state.daysSinceLast;
     if (d === 1) showToast('欢迎回来，接着上次继续');
@@ -797,7 +797,8 @@ const FitnessApp = {
     const effectiveGoal = bgParams && bgParams.goal ? bgParams.goal : f.goal;
     const baseSystem = PlanGen.getSystem(effectiveGoal, f.experience, bmi, f.specialCondition);
     const system = PlanGen.applyTimeBudget(baseSystem, effectiveGoal, f.daysPerWeek);
-    const weeklyPlan = PlanGen.buildWeeklyPlan(system, f.scenario, f.specialCondition, planParams);
+    // let：M3 校验层会根据拦截结果替换计划（重生成/降级/拒绝），故不能是 const
+    let weeklyPlan = PlanGen.buildWeeklyPlan(system, f.scenario, f.specialCondition, planParams);
     const nutrition = NutritionGen.buildPlan(f, tdee, bmi, bgParams ? bgParams.heat : undefined);
 
     const result = {
@@ -995,7 +996,7 @@ const FitnessApp = {
             <div class="hi-title">${s.goal || '健身方案'} · ${s.split || ''}</div>
             <div class="hi-meta">${dateStr} · BMI ${s.bmi || '-'}（${s.bmiLabel || '-'}） · ${s.targetCal || '-'} kcal</div>
           </div>
-          <button class="hi-del" data-del="${item.id}" data-plan="${pid}" title="删除"><i class="fas fa-trash"></i></button>
+          <button class="hi-del" data-del="${item.id}" data-plan="${pid}" title="删除此方案"><i class="fas fa-trash"></i><span>删除</span></button>
         </div>`;
     }).join('');
 
@@ -1036,7 +1037,7 @@ const FitnessApp = {
     if (item.plan.planId && typeof WenKeleTracker !== 'undefined') {
       WenKeleTracker.saveLastPlan(item.plan.planId, item.plan, 'body'); // 历史方案属全身域
     }
-    // 哥 2026-11-27：统一默认街健（renderResult 已切，此处不覆盖）
+    // 哥 2026-12-02：统一默认今日训练（renderResult 已切，此处不覆盖）
     showToast('已加载历史方案');
   },
 
@@ -1276,8 +1277,8 @@ const FitnessApp = {
 
     // 生成分享文本
     this.buildShareText(result);
-    // 哥 2026-11-27 指示：结果区默认打开「街健进阶」Tab（switchView 统一同步 tab/内容）
-    this.switchView('street');
+    // 哥 2026-12-02 新指示：结果区默认停在「今日训练」（覆盖 11-27 的街健默认）
+    this.switchView('today');
   },
 
   buildResultHTML(r) {
