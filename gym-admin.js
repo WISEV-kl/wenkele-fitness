@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  // 与 cloud-llm.js 同一个 client（publicConfig 为公开配置，非密钥）
+  // 与 cloud-llm-v3.js 同一个 client（publicConfig 为公开配置，非密钥）
   var CONFIG = {
     endpoint: 'https://d7816fb82fa146648c81b449025496b9.app.workbuddy.link',
     publishableKey: 'wbpk_Gn66HkEBQU7OCY0hejc6Hc_ji4huPM2NUbjgUXfaCn4V8pkda3gz38k',
