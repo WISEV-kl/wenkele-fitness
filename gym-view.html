@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>今日训练 · 温可乐健身</title>
+<link rel="stylesheet" href="gym-view-v3.css?sharecode=LYXM5YZHNX">
+<script src="workbuddy-cloud-sdk-v3.js?sharecode=LYXM5YZHNX"></script>
+</head>
+<body>
+<div class="wrap">
+  <header id="shopBar">
+    <h1 id="shopName">正在读取门店…</h1>
+    <p id="shopSub">扫码进店，直接看今天练什么</p>
+  </header>
+
+  <section id="loading" class="state">正在加载本店器械…</section>
+  <section id="errorView" class="state error" hidden></section>
+
+  <section id="surveyView" class="card" hidden>
+    <h2>3 个问题，30 秒搞定</h2>
+    <div class="q">
+      <label>哪里不舒服？（没有就选"都好"）</label>
+      <div class="chips" id="qInjury">
+        <button type="button" class="chip active" data-v="无">都好</button>
+        <button type="button" class="chip" data-v="腰">腰</button>
+        <button type="button" class="chip" data-v="膝">膝</button>
+        <button type="button" class="chip" data-v="肩">肩</button>
+      </div>
+    </div>
+    <div class="q">
+      <label>之前练过吗？</label>
+      <div class="chips" id="qExp">
+        <button type="button" class="chip active" data-v="零基础">第一次</button>
+        <button type="button" class="chip" data-v="练过">练过</button>
+      </div>
+    </div>
+    <div class="q">
+      <label>今天有多少时间？</label>
+      <div class="chips" id="qTime">
+        <button type="button" class="chip" data-v="20">20 分钟</button>
+        <button type="button" class="chip active" data-v="40">40 分钟</button>
+        <button type="button" class="chip" data-v="60">60 分钟</button>
+      </div>
+    </div>
+    <button id="btnGo" class="primary big">看今天练什么 →</button>
+  </section>
+
+  <section id="planView" hidden>
+    <div id="notice" class="notice" hidden></div>
+    <div id="debugBox" class="debug" hidden></div>
+    <h2 class="today-title">今天练这些</h2>
+    <div id="actionList"></div>
+
+    <details id="weekBox" class="week">
+      <summary>想看本周怎么安排？点这里</summary>
+      <p class="hint">每周 3 天：周一 / 周三 / 周五 各来一次，隔天休息。</p>
+    </details>
+    <button id="btnAgain" class="ghost big">重新选条件</button>
+  </section>
+</div>
+<script src="data.js?sharecode=LYXM5YZHNX"></script>
+<script src="gym-catalog-v2.js?sharecode=LYXM5YZHNX"></script>
+<script src="gym-match-v2.js?sharecode=LYXM5YZHNX"></script>
+<script src="gym-fallback-data.js?sharecode=LYXM5YZHNX"></script>
+<script src="gym-view-v3.js?sharecode=LYXM5YZHNX&v2card=2"></script>
+</body>
+</html>

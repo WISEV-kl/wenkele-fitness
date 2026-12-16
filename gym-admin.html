@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>健身房管理 · 温可乐健身</title>
+<link rel="stylesheet" href="gym-admin-v3.css?sharecode=LYXM5YZHNX">
+<script src="qrcode-v3.min.js?sharecode=LYXM5YZHNX"></script>
+<script src="workbuddy-cloud-sdk-v3.js?sharecode=LYXM5YZHNX"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>健身房器械管理</h1>
+    <p class="sub">添加本店器械 → 生成二维码 → 贴店里，小白扫码就能看到专属训练方案</p>
+  </header>
+
+  <section id="loginView" class="card">
+    <h2>老板登录</h2>
+    <p>用 WorkBuddy 账号登录，才能创建和管理你的门店。</p>
+    <button id="btnLogin" class="primary">使用 WorkBuddy 登录</button>
+    <p class="hint">登录后回到本页继续设置。</p>
+  </section>
+
+  <section id="setupView" class="card" hidden>
+    <div id="userBar"></div>
+    <h2>1. 创建门店</h2>
+    <div class="row">
+      <input type="text" id="shopName" placeholder="输入健身房名称，如：力量工厂" maxlength="30">
+      <button id="btnCreate" class="primary">创建门店</button>
+    </div>
+    <p id="shopMsg" class="msg"></p>
+
+    <div id="shopInfo" hidden>
+      <h2>2. 勾选本店器械</h2>
+      <p class="hint">点器械图片选中（再点取消），只选店里实际有的；小白端只从这些器械里挑动作。</p>
+      <div id="equipList" class="equip-grid"></div>
+      <button id="btnSave" class="primary">保存器械清单</button>
+      <p id="saveMsg" class="msg"></p>
+      <a id="previewLink" href="gym-view.html?loc=DEMO01&sharecode=LYXM5YZHNX" class="ghost" style="display:inline-block;text-align:center;text-decoration:none;line-height:56px">看小白端效果 →</a>
+
+      <h2>3. 生成门店二维码</h2>
+      <p class="hint">下载打印，塑封后贴在器械区。小白扫码直接进本店方案。</p>
+      <div id="qrcode"></div>
+      <button id="btnDownloadQR" class="ghost">下载二维码打印版</button>
+      <p id="storeLink" class="link-line"></p>
+    </div>
+  </section>
+</div>
+<script src="gym-catalog-v2.js?sharecode=LYXM5YZHNX"></script>
+<script src="gym-admin-v3.js?sharecode=LYXM5YZHNX&cb=card1"></script>
+</body>
+</html>
