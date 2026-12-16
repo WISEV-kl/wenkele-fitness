@@ -93,6 +93,7 @@ for t in test_*.js; do node "$t" || break; done   # 56 套全绿（54 主产品 
 | `INTERVIEW.md` | **面试叙事主文档**（先看这个） |
 | `ai-coach.js` | AI 解释层：上下文脱敏 / prompt / 校验 / 降级 / 置信度 / 评测候选 |
 | `ai-runtime.js` | AI 控制面：kill switch / 灰度 / 应急本地 / 宿主云通道注入 / 变体轮转 |
+| `cloud-llm-v3.js` | LLM 接线层：云服务 keyless LLM（deepseek-v4.1-flash）+ 知识库 RAG，经 `setCloudCall` 注入到 ai-runtime |
 | `ai-grounding.js` | 事实核验：数字 groundedness（完成率/组数/训练日句式锚定，防编造） |
 | `ai-templates.js` | 3 个确定性解读变体（同一批事实、换角度组织，可复现的多样性） |
 | `ai-feedback.js` | 反馈可追溯：解读指纹 + 去抖 + eval 候选导出（数据飞轮闭环） |
@@ -150,7 +151,8 @@ node test_evidence_visible.js      # 证据可见化门禁
 
 - ❌ **AI 教练解读**未上线商业运营，没有真实用户线上指标（漏斗已埋点，但不讲未发生的转化率）
 - ✅ **健身房门店模块已上线**（WorkBuddy 域名），云服务已激活，馆主/会员端真实可用
-- ⚠️ 主产品检索为加权关键词召回而非向量检索（原因见 `INTERVIEW.md` §4）；AI 通道是可插拔注入契约
+- ✅ AI 教练解读已接 WorkBuddy 云服务 keyless LLM（`cloud-llm-v3.js`，deepseek-v4.1-flash + 知识库检索 RAG），失败时降级本地规则解读
+- ⚠️ 主产品检索为加权关键词召回而非向量检索（原因见 `INTERVIEW.md` §4）
 - ❌ 无摄像头动作纠正（安全决策）
 - ✅ 56 套自动化测试（54 主产品 + 2 健身房）、规格驱动、决策可追溯——这些是真的，可现场复现
 
