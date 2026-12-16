@@ -1,0 +1,48 @@
+/**
+ * [INPUT]: 无
+ * [OUTPUT]: 小白端样式：手机优先、单手操作、一屏一动作、大按钮
+ * [POS]: 展示层
+ * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+ */
+:root{--bg:#F7F9F7;--surface:#FFF;--primary:#2E7D32;--primary-dark:#1B5E20;--primary-light:#E8F5E9;--text:#1A1F1B;--muted:#666;--border:#DDE6DE;--radius:12px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;line-height:1.7;font-size:16px}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+header{padding:8px 0 18px}
+header h1{font-size:22px;color:var(--primary);margin:0 0 4px}
+header p{color:var(--muted);font-size:14px;margin:0}
+.state{padding:30px 10px;text-align:center;color:var(--muted)}
+.state.error{color:#C62828;background:#FFEBEE;border-radius:var(--radius);padding:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+h2{font-size:18px;margin:0 0 16px}
+.q{margin-bottom:20px}
+.q label{display:block;font-size:15px;color:var(--muted);margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{padding:12px 18px;min-height:48px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font-size:15px;cursor:pointer;font-family:inherit}
+.chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.primary,.ghost,.big{width:100%;min-height:56px;border-radius:12px;font-size:17px;font-weight:600;cursor:pointer;font-family:inherit;border:1px solid var(--border)}
+.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.primary:hover{background:var(--primary-dark)}
+.ghost{background:var(--surface);color:var(--primary)}
+.big{margin-top:10px}
+.notice{padding:14px 16px;background:#FFF8E1;border:1px solid #F0E0A0;border-radius:var(--radius);color:#7A5B00;font-size:14px;margin-bottom:14px}
+.today-title{font-size:20px;color:var(--primary);margin:8px 0 16px}
+.action{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+.action .name{font-size:20px;font-weight:700;color:var(--text);margin-bottom:6px}
+.action .equip-figure{width:100%;max-width:240px;margin:0 auto 12px;background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.action .equip-figure img{width:100%;height:170px;object-fit:contain;display:block}
+.action .equip{display:inline-block;background:var(--primary-light);color:var(--primary-dark);padding:3px 10px;border-radius:6px;font-size:13px;margin-bottom:10px}
+.action .dose{font-size:17px;color:var(--primary);font-weight:600;margin-bottom:8px}
+.action .meta{font-size:14px;color:var(--muted)}
+.action .cue{font-size:14px;color:var(--muted);margin-top:8px}
+details.use{margin-top:12px;border-top:1px solid var(--border);padding-top:10px}
+details.use summary{cursor:pointer;color:var(--primary);font-size:15px;min-height:44px;display:flex;align-items:center}
+details.use .body{font-size:14px;color:var(--text);padding:8px 0}
+details.use .body p{margin:6px 0}
+.demo{display:block;text-align:center;margin-top:12px;padding:14px;border:2px solid var(--primary);border-radius:10px;color:var(--primary);font-size:16px;font-weight:600;text-decoration:none;min-height:48px}
+.demo:hover{background:var(--primary-light)}
+.debug{background:#F3E5F5;border:1px dashed #6A1B9A;border-radius:8px;padding:12px;font-size:12px;color:#4A148C;word-break:break-all;margin-bottom:14px;font-family:ui-monospace,monospace}
+.week{margin-top:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.week summary{cursor:pointer;color:var(--primary);font-size:15px;min-height:44px;display:flex;align-items:center}
+.hint{color:var(--muted);font-size:13px;margin:8px 0}
+@media(max-width:400px){.wrap{padding:16px 12px 50px}.chip{padding:10px 14px;font-size:14px}}
